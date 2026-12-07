@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Livewire\Setup;
+use App\Mail\DispatchSubscribedMessage;
+use App\Mail\SmtpAdapter;
 use App\Models\ApiToken;
 use App\Models\User;
 use Illuminate\Pagination\Paginator;
@@ -12,6 +14,9 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use RuntimeException;
 use Sendportal\Base\Facades\Sendportal;
+use Sendportal\Base\Factories\MailAdapterFactory;
+use Sendportal\Base\Models\EmailServiceType;
+use Sendportal\Base\Services\Messages\DispatchMessage;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,12 +25,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(DispatchMessage::class, DispatchSubscribedMessage::class);
     }
 
     public function boot(): void
     {
         Paginator::useBootstrap();
+        MailAdapterFactory::$adapterMap[EmailServiceType::SMTP] = SmtpAdapter::class;
 
         Sendportal::setCurrentWorkspaceIdResolver(
             static function () {

@@ -3,6 +3,7 @@
 }
 https://localhost {
     tls internal
+    reverse_proxy /preview-inbox/* mailpit:8025
     @websocket path /app/*
     reverse_proxy @websocket reverb:8080
     reverse_proxy web:80

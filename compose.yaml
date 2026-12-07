@@ -15,6 +15,18 @@ x-app: &app
       condition: service_completed_successfully
 
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    profiles: [pilot]
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      MP_WEBROOT: /preview-inbox/
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 500
+    volumes:
+      - previews:/data
+
   db:
     image: postgres:16-bookworm
     restart: unless-stopped
@@ -119,6 +131,7 @@ networks:
   edge: {}
 
 volumes:
+  previews: {}
   files: {}
   database: {}
   certificates: {}

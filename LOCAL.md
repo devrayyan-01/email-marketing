@@ -12,6 +12,21 @@ Compose binds only the HTTPS gateway to the loopback interface. The application,
 
 ## Check the installation
 
+### Local campaign previews
+
+From the project directory, enable the optional SMTP capture service and prepare the two owner workspaces:
+
+```powershell
+docker compose --profile pilot up --build -d --wait
+docker compose exec -T web php infra/prepare-pilot.php
+```
+
+In SendPortal, switch to **Business** or **Agency**, then choose **Local preview** as the campaign's email service. Mailpit captures outgoing messages for both workspaces in the [local operator inbox](https://localhost:8443/preview-inbox/). Anyone with access to this computer's loopback endpoint can read those previews. Use synthetic contacts for this pilot. Mailpit has no external relay, and its capture history is disposable.
+
+Run `docker compose exec -T web php infra/check-campaigns.php` to create two uniquely tagged example campaigns, process them with the worker, and verify three captured messages. The test checks opt-outs before queuing and immediately before the worker processes a queued message. It leaves the campaigns in their workspaces for inspection. A later opt-out cannot recall a message already handed to SMTP.
+
+### Installation health
+
 ```powershell
 docker compose ps
 docker compose exec -T web php artisan schedule:list
