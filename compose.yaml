@@ -1,0 +1,124 @@
+name: email-marketing
+
+x-app: &app
+  image: email-marketing-local:phase1
+  env_file: .env
+  environment:
+    APP_URL: https://localhost:${HTTPS_PORT:-8443}
+  restart: unless-stopped
+  user: www-data
+  networks: [private]
+  volumes:
+    - files:/var/www/html/storage/app
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      POSTGRES_DB: sendportal
+      POSTGRES_USER: sendportal
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run infra/start.ps1}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sendportal", "-d", "sendportal"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  init:
+    <<: *app
+    build: .
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - files:/var/www/html/storage/app
+      - ./.local/owner-password:/run/secrets/owner-password:ro
+    command: ["sh", "-ec", "php artisan migrate --force && php infra/owner.php"]
+
+  web:
+    <<: *app
+    user: root
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://localhost/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "database", "--queue=sendportal-message-dispatch,sendportal-webhook-process,default", "--sleep=1", "--tries=3", "--timeout=60"]
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks: [edge, private]
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      web:
+        condition: service_healthy
+      reverb:
+        condition: service_started
+
+  restore:
+    image: postgres:16-bookworm
+    profiles: [recovery]
+    networks: [private]
+    environment:
+      PGHOST: db
+      PGUSER: sendportal
+      PGDATABASE: sendportal
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./infra/restore.sh:/opt/restore.sh:ro
+      - ./backups:/backup:ro
+      - files:/app-files
+    entrypoint: ["/bin/sh", "/opt/restore.sh"]
+
+  backup:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      PGHOST: db
+      PGUSER: sendportal
+      PGDATABASE: sendportal
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./infra/backup.sh:/opt/backup.sh:ro
+      - ./backups:/backup
+      - files:/app-files:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["while true; do /bin/sh /opt/backup.sh; sleep 86400; done"]
+
+networks:
+  private:
+    internal: true
+  edge: {}
+
+volumes:
+  files: {}
+  database: {}
+  certificates: {}

@@ -1,0 +1,74 @@
+"""Verify the installed HTTPS login and a Laravel-to-browser WebSocket event."""
+import argparse
+import http.cookiejar
+import json
+import re
+import ssl
+import subprocess
+import uuid
+from pathlib import Path
+from urllib import parse, request
+
+import websocket  # pip install websocket-client
+
+
+def verify(project, port, cert):
+    base = f"https://localhost:{port}"
+    context = ssl.create_default_context(cafile=str(cert))
+
+    class LocalRedirect(request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if not newurl.startswith(base + "/"):
+                raise RuntimeError(f"Unexpected redirect from local app to {newurl}")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    client = request.build_opener(
+        request.ProxyHandler({}), LocalRedirect(),
+        request.HTTPSHandler(context=context),
+        request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+    )
+    login = client.open(base + "/login", timeout=10).read().decode()
+    token = re.search(r'name="_token" value="([^"]+)"', login).group(1)
+    form = parse.urlencode({
+        "_token": token, "email": "owner@example.test",
+        "password": Path(".local/owner-password").read_text().strip(),
+    }).encode()
+    with client.open(base + "/login", form, timeout=15) as result:
+        body = result.read().decode()
+        if result.url == base + "/login" or "Business" not in body or "Campaigns" not in body:
+            raise RuntimeError("Login did not open the owner workspace")
+    print("Verified HTTPS login and authenticated Business workspace", flush=True)
+
+    key = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines()
+               if line.startswith("REVERB_APP_KEY="))
+    token = uuid.uuid4().hex
+    channel = "installation-" + token
+    ws = websocket.create_connection(
+        f"wss://localhost:{port}/app/{key}?protocol=7&client=installation-test&version=1.0",
+        sslopt={"context": context}, timeout=15, http_no_proxy=["localhost"],
+    )
+    try:
+        if json.loads(ws.recv())["event"] != "pusher:connection_established":
+            raise RuntimeError("WebSocket handshake failed")
+        ws.send(json.dumps({"event": "pusher:subscribe", "data": {"channel": channel}}))
+        if json.loads(ws.recv())["event"] != "pusher_internal:subscription_succeeded":
+            raise RuntimeError("WebSocket subscription failed")
+        subprocess.run(["docker", "compose", "-p", project, "exec", "-T", "web",
+                        "php", "infra/probe.php", "broadcast", token], check=True)
+        event = json.loads(ws.recv())
+        if (event["channel"], event["event"], json.loads(event["data"])["id"]) != (
+            channel, "installation.test", token
+        ):
+            raise RuntimeError("WebSocket event mismatch")
+    finally:
+        ws.close()
+    print("Verified server push through Reverb over WSS", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", default="email-marketing")
+    parser.add_argument("--port", type=int, default=8443)
+    parser.add_argument("--ca", type=Path, default=Path(".local/root.crt"))
+    args = parser.parse_args()
+    verify(args.project, args.port, args.ca)

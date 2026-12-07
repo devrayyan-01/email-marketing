@@ -16,7 +16,11 @@ yarn-error.log
 public/vendor/
 resources/lang/vendor/
 resources/views/vendor/
-composer.lock
+/.local/
+/backups/
 phpunit.xml
 
 /.phpunit.cache
+app/graphify-out/*
+!app/graphify-out/graph.json
+!app/graphify-out/GRAPH_REPORT.md

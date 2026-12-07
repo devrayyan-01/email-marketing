@@ -1,0 +1,9 @@
+{
+    auto_https disable_redirects
+}
+https://localhost {
+    tls internal
+    @websocket path /app/*
+    reverse_proxy @websocket reverb:8080
+    reverse_proxy web:80
+}
