@@ -20,7 +20,7 @@ if (!(Test-Path .env)) {
         'DB_DATABASE=sendportal', 'DB_USERNAME=sendportal', ('DB_PASSWORD=' + (New-LocalSecret)),
         'SESSION_SECURE_COOKIE=true', 'QUEUE_CONNECTION=database', 'MAIL_MAILER=log',
         'SENDPORTAL_REGISTER=false', 'SENDPORTAL_PASSWORD_RESET=false',
-        'BROADCAST_DRIVER=reverb', 'REVERB_HOST=reverb', 'REVERB_PORT=8080',
+        'BROADCAST_DRIVER=reverb', 'REVERB_HOST=127.0.0.1', 'REVERB_PORT=8080',
         'REVERB_SCHEME=http', 'REVERB_APP_ID=local-campaigns',
         ('REVERB_APP_KEY=' + [guid]::NewGuid().ToString('N')), ('REVERB_APP_SECRET=' + (New-LocalSecret))
     )
@@ -30,12 +30,12 @@ if (!(Test-Path .local/owner-password)) {
     [IO.File]::WriteAllText((Join-Path $PWD '.local/owner-password'), (New-LocalSecret))
 }
 if ($PrepareOnly) { return }
-docker compose up --build -d
+docker compose up --build -d --wait --remove-orphans
 if ($LASTEXITCODE) { throw 'Compose startup failed.' }
 foreach ($attempt in 1..30) {
-    docker compose exec -T gateway test -s /data/caddy/pki/authorities/local/root.crt
+    docker compose exec -T frontend test -s /data/caddy/pki/authorities/local/root.crt
     if (!$LASTEXITCODE) { break }
     Start-Sleep 1
 }
-docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt .local/root.crt
+docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt .local/root.crt
 if ($LASTEXITCODE) { throw 'Could not export the public local CA certificate.' }

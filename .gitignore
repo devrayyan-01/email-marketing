@@ -15,7 +15,13 @@ yarn-error.log
 .idea
 public/vendor/
 resources/lang/vendor/
-resources/views/vendor/
+resources/views/vendor/*
+!resources/views/vendor/sendportal/
+resources/views/vendor/sendportal/*
+!resources/views/vendor/sendportal/messages/
+resources/views/vendor/sendportal/messages/*
+!resources/views/vendor/sendportal/messages/index.blade.php
+!resources/views/vendor/sendportal/messages/show.blade.php
 /.local/
 /backups/
 phpunit.xml

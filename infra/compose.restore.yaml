@@ -1,0 +1,10 @@
+# Mounted only while restoring into a fresh recovery project.
+services:
+  db:
+    environment:
+      PGUSER: sendportal
+      PGDATABASE: sendportal
+    volumes:
+      - ./infra/restore.sh:/opt/restore.sh:ro
+      - ./backups:/backup:ro
+      - files:/app-files

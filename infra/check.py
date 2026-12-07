@@ -12,7 +12,25 @@ from urllib import parse, request
 import websocket  # pip install websocket-client
 
 
+def verify_containers(project, port):
+    compose = ["docker", "compose", "-p", project]
+    services = subprocess.check_output(compose + ["ps", "--all", "--services"], text=True).split()
+    if sorted(services) != ["backend", "db", "frontend"]:
+        raise RuntimeError(f"Unexpected container layout: {services}")
+    for service in services:
+        container = subprocess.check_output(compose + ["ps", "-q", service], text=True).strip()
+        bindings = subprocess.check_output(
+            ["docker", "inspect", "--format", "{{json .NetworkSettings.Ports}}", container], text=True
+        )
+        published = {p: hosts for p, hosts in json.loads(bindings).items() if hosts}
+        expected = {"443/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(port)}]} if service == "frontend" else {}
+        if published != expected:
+            raise RuntimeError(f"Unexpected published ports for {service}: {published}")
+    print("Verified three containers and the frontend-only HTTPS host port", flush=True)
+
+
 def verify(project, port, cert):
+    verify_containers(project, port)
     base = f"https://localhost:{port}"
     context = ssl.create_default_context(cafile=str(cert))
 
@@ -35,9 +53,9 @@ def verify(project, port, cert):
     }).encode()
     with client.open(base + "/login", form, timeout=15) as result:
         body = result.read().decode()
-        if result.url == base + "/login" or "Business" not in body or "Campaigns" not in body:
+        if result.url == base + "/login" or "Campaigns" not in body:
             raise RuntimeError("Login did not open the owner workspace")
-    print("Verified HTTPS login and authenticated Business workspace", flush=True)
+    print("Verified HTTPS login and authenticated workspace", flush=True)
 
     key = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines()
                if line.startswith("REVERB_APP_KEY="))
@@ -53,7 +71,7 @@ def verify(project, port, cert):
         ws.send(json.dumps({"event": "pusher:subscribe", "data": {"channel": channel}}))
         if json.loads(ws.recv())["event"] != "pusher_internal:subscription_succeeded":
             raise RuntimeError("WebSocket subscription failed")
-        subprocess.run(["docker", "compose", "-p", project, "exec", "-T", "web",
+        subprocess.run(["docker", "compose", "-p", project, "exec", "-T", "backend",
                         "php", "infra/probe.php", "broadcast", token], check=True)
         event = json.loads(ws.recv())
         if (event["channel"], event["event"], json.loads(event["data"])["id"]) != (

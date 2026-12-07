@@ -1,31 +1,55 @@
 name: email-marketing
 
-x-app: &app
-  image: email-marketing-local:phase1
-  env_file: .env
-  environment:
-    APP_URL: https://localhost:${HTTPS_PORT:-8443}
-  restart: unless-stopped
-  user: www-data
-  networks: [private]
-  volumes:
-    - files:/var/www/html/storage/app
-  depends_on:
-    init:
-      condition: service_completed_successfully
-
 services:
-  mailpit:
-    image: axllent/mailpit:v1.27.8
-    profiles: [pilot]
+  frontend:
+    image: caddy:2-alpine
     restart: unless-stopped
+    networks: [edge, private]
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /data/caddy/pki/authorities/local/root.crt && wget -qO /dev/null http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: .
+    image: email-marketing-local:backend
+    restart: unless-stopped
+    stop_grace_period: 90s
+    stop_signal: SIGTERM
     networks: [private]
+    extra_hosts:
+      - "mailpit=127.0.0.1"
+    env_file: .env
     environment:
+      APP_URL: https://localhost:${HTTPS_PORT:-8443}
+      REVERB_HOST: 127.0.0.1
       MP_WEBROOT: /preview-inbox/
       MP_DATABASE: /data/mailpit.db
+      MP_SMTP_BIND_ADDR: 127.0.0.1:1025
       MP_MAX_MESSAGES: 500
     volumes:
+      - files:/var/www/html/storage/app
       - previews:/data
+      - ${BACKUP_DIRECTORY:-./backups}:/backup
+      - ./.local/owner-password:/run/secrets/owner-password:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "sh", "infra/backend-health.sh"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
 
   db:
     image: postgres:16-bookworm
@@ -42,88 +66,6 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-
-  init:
-    <<: *app
-    build: .
-    restart: "no"
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - files:/var/www/html/storage/app
-      - ./.local/owner-password:/run/secrets/owner-password:ro
-    command: ["sh", "-ec", "php artisan migrate --force && php infra/owner.php"]
-
-  web:
-    <<: *app
-    user: root
-    healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://localhost/login"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
-  worker:
-    <<: *app
-    command: ["php", "artisan", "queue:work", "database", "--queue=sendportal-message-dispatch,sendportal-webhook-process,default", "--sleep=1", "--tries=3", "--timeout=60"]
-
-  scheduler:
-    <<: *app
-    command: ["php", "artisan", "schedule:work"]
-
-  reverb:
-    <<: *app
-    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
-
-  gateway:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    networks: [edge, private]
-    ports:
-      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
-    volumes:
-      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
-      - certificates:/data
-    depends_on:
-      web:
-        condition: service_healthy
-      reverb:
-        condition: service_started
-
-  restore:
-    image: postgres:16-bookworm
-    profiles: [recovery]
-    networks: [private]
-    environment:
-      PGHOST: db
-      PGUSER: sendportal
-      PGDATABASE: sendportal
-      PGPASSWORD: ${DB_PASSWORD}
-    volumes:
-      - ./infra/restore.sh:/opt/restore.sh:ro
-      - ./backups:/backup:ro
-      - files:/app-files
-    entrypoint: ["/bin/sh", "/opt/restore.sh"]
-
-  backup:
-    image: postgres:16-bookworm
-    restart: unless-stopped
-    networks: [private]
-    environment:
-      PGHOST: db
-      PGUSER: sendportal
-      PGDATABASE: sendportal
-      PGPASSWORD: ${DB_PASSWORD}
-    volumes:
-      - ./infra/backup.sh:/opt/backup.sh:ro
-      - ./backups:/backup
-      - files:/app-files:ro
-    depends_on:
-      init:
-        condition: service_completed_successfully
-    entrypoint: ["/bin/sh", "-ec"]
-    command: ["while true; do /bin/sh /opt/backup.sh; sleep 86400; done"]
 
 networks:
   private:

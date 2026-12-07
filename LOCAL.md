@@ -1,63 +1,60 @@
 # Private local installation
 
-Run commands in this project folder with Docker Desktop running in Linux container mode. Start the stack in PowerShell.
+With Docker Desktop running in Linux container mode, open PowerShell in this project and run:
 
 ```powershell
 .\infra\start.ps1
 ```
 
-Open https://localhost:8443/login and sign in as `owner@example.test`. The initial password is in `.local/owner-password`. Change it in your profile. The original password file is used only when creating the first owner. Caddy issues a local TLS certificate. The public CA is exported to `.local/root.crt`. Verification uses this CA directly. You may explicitly trust it on this computer if you want your browser to recognize the certificate.
+Open [SendPortal](https://localhost:8443/login). The initial owner is `owner@example.test` and the initial password is in `.local/owner-password`. Existing accounts keep their passwords on restart or restore. Caddy issues the local TLS certificate. The startup script exports its public CA to `.local/root.crt` for verification or explicit trust on this computer.
 
-Compose binds only the HTTPS gateway to the loopback interface. The application, database, scheduler, queue, and Reverb use an internal Docker network. Outbound campaign delivery requires a separate configuration. Keep Docker Desktop running and the computer awake for scheduled work. Services resume when the Docker engine starts, except services you stopped explicitly.
+## Container layout
 
-## Check the installation
+| Container | Responsibility | Access |
+| --- | --- | --- |
+| frontend | Caddy terminates HTTPS and routes requests to Laravel, Reverb and the local inbox | Only published port, `127.0.0.1:8443` by default |
+| backend | Laravel/Apache, queue worker, scheduler, Reverb, preview inbox and automatic backups | Project-private network. SMTP preview accepts connections on backend loopback |
+| db | PostgreSQL 16 and its persistent database volume | Project-private network |
 
-### Local campaign previews
-
-From the project directory, enable the optional SMTP capture service and prepare the two owner workspaces:
-
-```powershell
-docker compose --profile pilot up --build -d --wait
-docker compose exec -T web php infra/prepare-pilot.php
-```
-
-In SendPortal, switch to **Business** or **Agency**, then choose **Local preview** as the campaign's email service. Mailpit captures outgoing messages for both workspaces in the [local operator inbox](https://localhost:8443/preview-inbox/). Anyone with access to this computer's loopback endpoint can read those previews. Use synthetic contacts for this pilot. Mailpit has no external relay, and its capture history is disposable.
-
-Run `docker compose exec -T web php infra/check-campaigns.php` to create two uniquely tagged example campaigns, process them with the worker, and verify three captured messages. The test checks opt-outs before queuing and immediately before the worker processes a queued message. It leaves the campaigns in their workspaces for inspection. A later opt-out cannot recall a message already handed to SMTP.
-
-### Installation health
+The backend migrates the database before serving requests. Supervisor restarts individual background processes. The frontend and backend reuse the existing certificate, application-file and preview volumes. The app runs scheduled work while the computer is awake and Docker is running.
 
 ```powershell
 docker compose ps
-docker compose exec -T web php artisan schedule:list
-docker compose logs --tail 10 scheduler
+docker compose exec -T backend supervisorctl status
+docker compose exec -T backend php artisan schedule:list
 ```
 
-With Python and the `websocket-client` package installed, run `py -3 infra/check.py` from the project directory. It signs in, verifies the Business workspace, and checks delivery of a uniquely identified Laravel event over a TLS WebSocket. The login probe uses the bootstrap owner's local password file. If you change the password, update the local probe credential before using this check.
+With Python and `websocket-client` installed, `py -3 infra/check.py` checks the three containers, host ports, HTTPS owner login and a Laravel event pushed over a TLS WebSocket. If you change the owner password, update the local probe credential file before using this check.
+
+## Local campaigns and message previews
+
+To prepare the Business and Agency pilot workspaces, run `docker compose exec -T backend php infra/prepare-pilot.php`. Choose **Local preview** as the campaign's sending service for synthetic contacts. The local capture service has no external relay.
+
+In **Messages**, select a subject to open the sender, recipient and personalized body for the active workspace. SendPortal renders this view using the campaign content. The [local operator inbox](https://localhost:8443/preview-inbox/) shows the actual SMTP copies captured for both workspaces, including formatting and headers. Anyone with access to this computer's loopback endpoint can read those previews.
+
+To exercise the full local send path, run `docker compose exec -T backend php infra/check-campaigns.php`. The test leaves two uniquely tagged campaigns and verifies the three expected captured emails, including the case where a contact opts out in one workspace after queuing.
 
 ## Backups and recovery
 
-The backup service runs at startup and every 24 hours. Each completed directory under `backups/` contains a PostgreSQL dump, the application file volume archive, and a checksum manifest. To take a snapshot after a change:
+The backend takes a backup on startup and every 24 hours. Each completed directory in `backups/` contains a PostgreSQL dump, the application file archive and their checksums. The local preview history lives in a separate volume and is disposable. Take an additional snapshot with:
 
 ```powershell
-docker compose exec -T backup sh /opt/backup.sh
+docker compose exec -T backend sh infra/backup.sh
 ```
 
-Keep a separate protected copy of the backups and the original `.env`, including the Laravel encryption key. Backups on this disk alone cannot recover from disk loss. File and database snapshots are sequential. For a coordinated snapshot during active writes, briefly stop the web, worker, and scheduler services, run the backup, then start them again.
+Keep a separate protected copy of `backups/` and the original `.env`, including the Laravel encryption key. The database and file snapshots are sequential. For a coordinated snapshot, briefly stop the writer processes with `docker compose exec -T backend supervisorctl stop web worker scheduler`, run the backup, then start the same processes with `supervisorctl start web worker scheduler` inside the backend.
 
-To restore, supply the directory name printed by the backup command:
+To restore into a separate local installation:
 
 ```powershell
 .\infra\restore.ps1 -Backup <backup-directory> -Port 18443
 ```
 
-The script verifies the checksums, creates a uniquely named Compose project with fresh database and file volumes, restores it, and starts the recovered app. On a replacement machine, restore the saved `.env` and backup directory first, run `.\infra\start.ps1 -PrepareOnly`, then build with `docker compose build init`. The restored database retains its existing accounts and passwords.
-
-Use the project name printed by the restore script to verify and stop that copy:
+The script restores into an empty PostgreSQL database and application-file volume before starting the backend. It prints the recovery project's name and exports its public CA. On a replacement machine, supply the saved `.env` and backup directory first, run `.\infra\start.ps1 -PrepareOnly`, then build with `docker compose build backend`. The recovered installation uses the accounts and passwords in the database dump.
 
 ```powershell
 py -3 infra/check.py --project <recovery-project> --port 18443 --ca .local/<recovery-project>.crt
-docker compose -p <recovery-project> stop
+docker compose -p <recovery-project> down
 ```
 
-The primary installation continues at port 8443. Database data, uploaded files and TLS state persist in Docker volumes. Use `docker compose stop` and `docker compose start` for routine shutdown and startup.
+This removes the recovery containers and keeps their volumes. The main installation continues at port 8443. For routine shutdown and startup of the main project, use `docker compose stop` and `docker compose start`.

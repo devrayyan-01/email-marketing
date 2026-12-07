@@ -1,4 +1,6 @@
 FROM composer:2 AS composer
+FROM postgres:16-bookworm AS pgclient
+FROM axllent/mailpit:v1.27.8 AS preview
 FROM php:8.4-apache-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libxml2-dev libonig-dev libicu-dev curl \
     && docker-php-ext-install -j4 pdo_pgsql zip gd pcntl bcmath intl sockets \
@@ -11,7 +13,15 @@ WORKDIR /var/www/html
 ENV COMPOSER_ALLOW_SUPERUSER=1
 COPY composer.* ./
 RUN composer install --prefer-dist --no-dev --no-scripts --no-autoloader --no-interaction
+RUN apt-get update && apt-get install -y --no-install-recommends supervisor liblz4-1 libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=pgclient /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump
+COPY --from=preview /mailpit /usr/local/bin/mailpit
+RUN pg_dump --version && mailpit version
 COPY . .
+COPY infra/supervisord.conf /etc/supervisor/supervisord.conf
 RUN composer dump-autoload --no-dev --optimize \
     && php artisan vendor:publish --provider='Sendportal\Base\SendportalBaseServiceProvider' --force \
     && chown -R www-data:www-data storage bootstrap/cache
+COPY resources/views/vendor/sendportal/messages/ resources/views/vendor/sendportal/messages/
+CMD ["sh", "infra/backend-start.sh"]
