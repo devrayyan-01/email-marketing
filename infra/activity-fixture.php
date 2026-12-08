@@ -29,6 +29,20 @@ if ($input['action'] === 'user') {
     $email = bin2hex(random_bytes(6)).'@example.test';
     Subscriber::forceCreate(['workspace_id' => $id, 'email' => $email]);
     echo json_encode(['email' => $email], JSON_THROW_ON_ERROR);
+} elseif ($input['action'] === 'campaign') {
+    $workspace = Workspace::where('name', $name)->sole()->id;
+    $service = DB::table('sendportal_email_services')->insertGetId([
+        'workspace_id' => $workspace, 'name' => 'Activity fixture SMTP', 'type_id' => 6,
+        'settings' => encrypt('{}'), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $campaign = DB::table('sendportal_campaigns')->insertGetId([
+        'workspace_id' => $workspace, 'name' => 'Activity fixture campaign '.$input['side'],
+        'status_id' => 1, 'email_service_id' => $service, 'subject' => 'Local <script>alert(1)</script> preview',
+        'content' => '<h1>Local preview</h1><p>Fixture content</p><img src="https://example.invalid/never-load.png"><script>alert(1)</script>',
+        'from_name' => 'Fixture', 'from_email' => 'sender@example.invalid',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    echo json_encode(['campaign' => $campaign], JSON_THROW_ON_ERROR);
 } elseif ($input['action'] === 'reply-history') {
     $workspace = Workspace::where('name', $name)->sole()->id;
     $contact = Subscriber::where('workspace_id', $workspace)->firstOrFail();

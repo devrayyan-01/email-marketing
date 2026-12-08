@@ -60,7 +60,9 @@ def verify(project, port, cert):
     for path, marker in [
         ("/", 'data-dashboard'), ("/analytics", 'id="workspace-activity"'),
         ("/campaign-reports", 'class="workbench-overview"'),
-        ("/editor", "draft"), ("/outreach", "Follow-up sequences"), ("/audience", "segment"),
+        ("/campaigns", 'class="campaign-workbench"'),
+        ("/campaigns/sent", 'class="campaign-workbench"'), ("/editor", "draft"),
+        ("/outreach", "Follow-up sequences"), ("/audience", "segment"),
     ]:
         with client.open(base + path, timeout=15) as result:
             if marker.lower() not in result.read().decode().lower():
@@ -68,7 +70,7 @@ def verify(project, port, cert):
     with client.open(base + "/live-activity?days=90", timeout=15) as result:
         if result.url != base + "/analytics?days=90":
             raise RuntimeError(f"Legacy activity link did not preserve the period: {result.url}")
-    print("Verified dashboard, Analytics and its legacy redirect, historical campaign reports, editor, outreach and audience pages", flush=True)
+    print("Verified dashboard, Analytics and its legacy redirect, historical reports, Campaigns, editor, outreach and audience pages", flush=True)
 
     key = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines()
                if line.startswith("REVERB_APP_KEY="))

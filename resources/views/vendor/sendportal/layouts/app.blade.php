@@ -14,7 +14,6 @@
         ['Dashboard', 'sendportal.dashboard', 'sendportal.dashboard', 'th-large'],
         ['Analytics', 'activity.show', 'activity.show', 'signal'],
         ['Campaigns', 'sendportal.campaigns.index', 'sendportal.campaigns.*', 'paper-plane'],
-        ['Campaign editor', 'editor.index', 'editor.*', 'pen-nib'],
         ['Templates', 'sendportal.templates.index', 'sendportal.templates.*', 'clone'],
         ['Subscribers', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
         ['Messages', 'sendportal.messages.index', 'sendportal.messages.*', 'envelope'],
@@ -57,7 +56,7 @@
                             @php
                                 $active = request()->routeIs('activity.reports')
                                     ? $name === 'sendportal.dashboard'
-                                    : request()->routeIs($pattern);
+                                    : request()->routeIs($pattern) || ($name === 'sendportal.campaigns.index' && request()->routeIs('editor.*'));
                             @endphp
                             <a class="wb-nav-link" href="{{ route($name) }}" aria-label="{{ $label }}" @if($active) aria-current="page" @endif>
                                 @include('workbench.nav-icon', ['icon' => $icon])

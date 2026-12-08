@@ -28,6 +28,12 @@ resources/views/vendor/sendportal/layouts/*
 !resources/views/vendor/sendportal/dashboard/
 resources/views/vendor/sendportal/dashboard/*
 !resources/views/vendor/sendportal/dashboard/index.blade.php
+!resources/views/vendor/sendportal/campaigns/
+resources/views/vendor/sendportal/campaigns/*
+!resources/views/vendor/sendportal/campaigns/index.blade.php
+!resources/views/vendor/sendportal/campaigns/reports/
+resources/views/vendor/sendportal/campaigns/reports/*
+!resources/views/vendor/sendportal/campaigns/reports/index.blade.php
 !resources/views/vendor/sendportal/templates/
 resources/views/vendor/sendportal/templates/*
 !resources/views/vendor/sendportal/templates/partials/

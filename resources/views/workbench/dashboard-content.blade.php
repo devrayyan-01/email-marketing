@@ -83,7 +83,6 @@
                     <noscript><button type="submit">Apply</button></noscript>
                 </form>
             </div>
-            <div class="dashboard-chart-legend" aria-hidden="true"><span class="is-sent">Sent</span><span class="is-delivered">Delivered</span><span class="is-opened">Opened</span></div>
             <div class="dashboard-chart-area" role="img" aria-label="Share of monthly events by sent, delivered and opened type">
                 <div class="dashboard-chart-gridlines" aria-hidden="true">@foreach([100, 75, 50, 25, 0] as $tick)<span><small>{{ $tick }}%</small></span>@endforeach</div>
                 @forelse ($monthItems as $month)
@@ -93,7 +92,7 @@
                         $deliveredHeight = $monthTotal ? (int) ($month['delivered'] ?? 0) / $monthTotal * 100 : 0;
                         $openedHeight = $monthTotal ? (int) ($month['opened'] ?? 0) / $monthTotal * 100 : 0;
                     @endphp
-                    <div class="dashboard-chart-month" title="{{ $month['label'] ?? '' }}: {{ number_format((int) ($month['sent'] ?? 0)) }} sent, {{ number_format((int) ($month['delivered'] ?? 0)) }} delivered, {{ number_format((int) ($month['opened'] ?? 0)) }} opened">
+                    <div class="dashboard-chart-month" role="img" aria-label="{{ $month['label'] ?? '' }}: {{ number_format((int) ($month['sent'] ?? 0)) }} sent, {{ number_format((int) ($month['delivered'] ?? 0)) }} delivered, {{ number_format((int) ($month['opened'] ?? 0)) }} opened">
                         <div class="dashboard-chart-stack" aria-hidden="true"><span class="is-sent" style="height:{{ $sentHeight }}%"></span><span class="is-delivered" style="height:{{ $deliveredHeight }}%"></span><span class="is-opened" style="height:{{ $openedHeight }}%"></span></div>
                         <span class="dashboard-chart-month-label">{{ $month['label'] ?? '' }}</span>
                     </div>
@@ -101,6 +100,7 @@
                     <p class="dashboard-chart-empty">No email activity for this period.</p>
                 @endforelse
             </div>
+            <div class="dashboard-chart-legend" aria-label="Chart legend"><span class="is-sent">Sent</span><span class="is-delivered">Delivered</span><span class="is-opened">Opened</span></div>
         </section>
     </div>
 

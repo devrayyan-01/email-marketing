@@ -35,7 +35,6 @@
 
     <section class="analytics-panel analytics-trend-chart" aria-labelledby="analytics-trend-title">
         <div class="analytics-panel-heading"><div><span class="analytics-panel-kicker">Email activity</span><h3 id="analytics-trend-title">Delivery and engagement trend</h3><p>Daily event counts from {{ $dailyRows->first()['label'] ?? 'the period start' }} to {{ $dailyRows->last()['label'] ?? 'today' }}</p></div><span class="analytics-period-pill">Last {{ $days }} days</span></div>
-        <div class="analytics-legend" aria-hidden="true">@foreach($series as $key => $label)<span class="analytics-legend-{{ $key }}">{{ $label }}</span>@endforeach</div>
         <div class="analytics-chart-scroll">
             <svg viewBox="0 0 800 270" role="img" aria-label="Daily sent, delivered, opened and clicked counts with date and count axes">
                 @for($tick = 0; $tick <= 4; $tick++)
@@ -52,9 +51,12 @@
                 @foreach($series as $key => $label)
                     <polyline class="analytics-series analytics-series-{{ $key }}" points="{{ $axisPoints[$key] }}" />
                 @endforeach
+                @foreach($dailyRows as $row)
+                    <g data-analytics-day="{{ $row['date'] }}"><desc>{{ $row['date'] }}@foreach($series as $key => $label), {{ $label }} {{ number_format((int) $row[$key]) }}@endforeach</desc></g>
+                @endforeach
             </svg>
         </div>
-        <section aria-labelledby="analytics-daily-heading" id="analytics-chart-data" class="analytics-chart-data"><h4 id="analytics-daily-heading" class="analytics-data-title">Daily counts</h4><div class="analytics-table-scroll wb-records" tabindex="0" aria-label="Daily email activity counts, scroll for more rows"><table><thead><tr><th scope="col">Date</th>@foreach($series as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead><tbody>@foreach($dailyRows as $row)<tr><th scope="row">{{ $row['date'] }}</th>@foreach($series as $key => $label)<td>{{ number_format((int) ($row[$key] ?? 0)) }}</td>@endforeach</tr>@endforeach</tbody></table></div></section>
+        <div class="analytics-legend" aria-label="Chart legend">@foreach($series as $key => $label)<span class="analytics-legend-{{ $key }}">{{ $label }}</span>@endforeach</div>
     </section>
 
     <div class="analytics-insight-grid">

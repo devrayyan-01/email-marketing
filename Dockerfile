@@ -14,7 +14,8 @@ COPY resources/live/activity.js .
 RUN npm run build && cp node_modules/laravel-echo/LICENSE.md ../../public/js/laravel-echo-LICENSE.txt \
     && cp node_modules/pusher-js/LICENCE ../../public/js/pusher-LICENSE.txt
 FROM php:8.4-apache-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libxml2-dev libonig-dev libicu-dev curl \
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libxml2-dev libonig-dev libicu-dev curl \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install -j4 pdo_pgsql zip gd pcntl bcmath intl sockets \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite headers \
@@ -38,6 +39,8 @@ RUN composer dump-autoload --no-dev --optimize \
 COPY resources/views/vendor/sendportal/messages/ resources/views/vendor/sendportal/messages/
 COPY resources/views/vendor/sendportal/layouts/app.blade.php resources/views/vendor/sendportal/layouts/app.blade.php
 COPY resources/views/vendor/sendportal/dashboard/index.blade.php resources/views/vendor/sendportal/dashboard/index.blade.php
+COPY resources/views/vendor/sendportal/campaigns/index.blade.php resources/views/vendor/sendportal/campaigns/index.blade.php
+COPY resources/views/vendor/sendportal/campaigns/reports/index.blade.php resources/views/vendor/sendportal/campaigns/reports/index.blade.php
 COPY resources/views/vendor/sendportal/templates/partials/grid.blade.php resources/views/vendor/sendportal/templates/partials/grid.blade.php
 COPY --from=assets /build/public/ public/
 CMD ["sh", "infra/backend-start.sh"]

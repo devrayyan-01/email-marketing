@@ -179,8 +179,8 @@
             responsive: true,
             maintainAspectRatio: false,
             animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240 },
-            legend: { labels: { fontColor: colors.muted, boxWidth: 10, padding: 18, fontSize: 11 } },
-            tooltips: { mode: 'index', intersect: false, backgroundColor: colors.ink, titleFontColor: colors.surface, bodyFontColor: colors.surface },
+            legend: { position: 'bottom', labels: { fontColor: colors.muted, boxWidth: 10, padding: 18, fontSize: 11 } },
+            tooltips: { enabled: false },
             scales: {
                 xAxes: [{ gridLines: { display: false }, ticks: { fontColor: colors.muted, fontSize: 11, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } }],
                 yAxes: [{ gridLines: { color: colors.line, drawBorder: false, zeroLineColor: colors.line }, ticks: { beginAtZero: true, precision: 0, fontColor: colors.muted, fontSize: 11 } }]
@@ -194,8 +194,6 @@
         var growth = id === 'growthChart' && document.getElementById('growthChart');
         if (growth) {
             var growthOptions = chartOptions(colors);
-            growthOptions.legend.display = false;
-            growthOptions.tooltips.callbacks = { label: function (item) { return 'Subscribers: ' + Number(item.yLabel).toLocaleString(); } };
             charts.growthChart = new Chart(growth, {
                 type: 'line',
                 data: { labels: data.growthLabels, datasets: [{
@@ -215,7 +213,6 @@
             comparisonOptions.scales.xAxes[0].barPercentage = .78;
             comparisonOptions.scales.xAxes[0].categoryPercentage = .7;
             comparisonOptions.scales.xAxes[0].ticks.callback = function (label) { return label.length > 16 ? label.slice(0, 15) + '…' : label; };
-            comparisonOptions.tooltips.callbacks = { title: function (items) { return data.campaignLabels[items[0].index]; } };
             var context = comparison.getContext('2d');
             var second = blend(colors.accent, colors.ink, .35);
             var third = blend(colors.accent, colors.surface, .45);

@@ -30,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(DispatchMessage::class, DispatchSubscribedMessage::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\DashboardController::class, \App\Http\Controllers\PerformanceDashboardController::class);
+        $this->app->bind(\Sendportal\Base\Http\Controllers\Campaigns\CampaignsController::class, \App\Http\Controllers\CampaignWorkbenchController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\MessagesController::class, \App\Http\Controllers\MessageHistoryController::class);
     }
 

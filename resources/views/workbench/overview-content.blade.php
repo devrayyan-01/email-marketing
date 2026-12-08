@@ -81,31 +81,9 @@
             </div>
             @if ($hasGrowthData)
                 <div class="overview-chart-wrap">
-                    <canvas id="growthChart" role="img" aria-label="Line chart showing active subscriber totals over the last 30 days"></canvas>
+                    <canvas id="growthChart" aria-describedby="growthChart-values" role="img" aria-label="Line chart showing active subscriber totals over the last 30 days"></canvas>
                 </div>
-                <div class="overview-chart-data">
-                    <h4>Subscriber data</h4>
-                    <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Daily subscriber data, scroll for more rows">
-                        <table class="overview-chart-table">
-                            <caption>Daily active subscriber totals</caption>
-                            <thead><tr><th scope="col">Date</th><th scope="col">Subscribers</th></tr></thead>
-                            <tbody>
-                                @foreach ($growthLabels as $index => $label)
-                                    <tr>
-                                        <td>{{ $label }}</td>
-                                        <td>
-                                            @if (isset($growthValues[$index]))
-                                                {{ number_format($growthValues[$index]) }}
-                                            @else
-                                                @include('workbench.empty', ['message' => 'Subscriber count unavailable'])
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <ul id="growthChart-values" class="sr-only">@foreach($growthLabels as $index => $label)<li>{{ $label }}: Subscribers {{ number_format((int) ($growthValues[$index] ?? 0)) }}</li>@endforeach</ul>
             @else
                 <div class="overview-empty-chart">
                     @include('workbench.empty', ['message' => 'No subscriber activity yet'])
@@ -122,34 +100,9 @@
             </div>
             @if ($chartCampaigns->count())
                 <div class="overview-chart-wrap">
-                    <canvas id="campaignComparisonChart" role="img" aria-label="Bar chart comparing sent, opened and clicked counts across recent completed campaigns"></canvas>
+                    <canvas id="campaignComparisonChart" aria-describedby="campaignComparisonChart-values" role="img" aria-label="Bar chart comparing sent, opened and clicked counts across recent completed campaigns"></canvas>
                 </div>
-                <div class="overview-chart-data">
-                    <h4>Campaign data</h4>
-                    <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Campaign chart data, scroll for more rows">
-                        <table class="overview-chart-table">
-                            <caption>Sent, opened and clicked counts by campaign</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Campaign</th>
-                                    <th scope="col">Sent</th>
-                                    <th scope="col">Opened</th>
-                                    <th scope="col">Clicked</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($chartCampaigns as $index => $campaign)
-                                    <tr>
-                                        <th scope="row">{{ $campaign->name }}</th>
-                                        <td>{{ number_format($comparisonSent[$index]) }}</td>
-                                        <td>{{ number_format($comparisonOpened[$index]) }}</td>
-                                        <td>{{ number_format($comparisonClicked[$index]) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <ul id="campaignComparisonChart-values" class="sr-only">@foreach($comparisonLabels as $index => $label)<li>{{ $label }}: Sent {{ number_format($comparisonSent[$index]) }}, opened {{ number_format($comparisonOpened[$index]) }}, clicked {{ number_format($comparisonClicked[$index]) }}</li>@endforeach</ul>
             @else
                 <div class="overview-empty-chart">
                     @include('workbench.empty', ['message' => 'No completed campaigns yet'])

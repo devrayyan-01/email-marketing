@@ -12,7 +12,7 @@ switches workspaces, changes preferences, or creates records.
 import argparse
 import csv
 import os
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -167,12 +167,22 @@ def verify_reports(page, base_url):
         panel = page.get_by_role("region", name=title)
         expect(panel).to_be_visible()
         if panel.locator("canvas").count():
-            expect(panel.locator("#" + canvas_id)).to_be_visible()
+            canvas = panel.locator("#" + canvas_id)
+            expect(canvas).to_be_visible()
             page.wait_for_function(
                 "id => !!window.Chart && Object.values(Chart.instances || {}).some(chart => chart.canvas?.id === id)",
                 arg=canvas_id,
             )
-            verify_records(panel, title + " chart data", expect_rows=True)
+            values_id = canvas_id + "-values"
+            expect(canvas).to_have_attribute("aria-describedby", values_id)
+            assert panel.locator(f"#{values_id} li").count(), f"{title}: chart values missing"
+            options = page.evaluate(
+                "id => { const chart = Object.values(Chart.instances).find(item => item.canvas?.id === id); "
+                "return {legend: chart.options.legend.position, tooltip: chart.options.tooltips.enabled}; }",
+                canvas_id,
+            )
+            assert options == {"legend": "bottom", "tooltip": False}, f"{title}: chart options differ: {options}"
+            expect(panel.locator("table:visible")).to_have_count(0)
         else:
             expect(panel.locator(".overview-empty-chart")).to_be_visible()
             expect(panel.locator(".wb-records")).to_have_count(0)
@@ -196,7 +206,9 @@ def verify_analytics(page, base_url, filters=False):
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
     expect(content.locator(".analytics-trend-chart svg polyline")).to_have_count(4)
-    expect(content.locator("#analytics-chart-data tbody tr")).to_have_count(30)
+    expect(content.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(30)
+    expect(content.locator(".analytics-trend-chart [data-analytics-day] desc")).to_have_count(30)
+    expect(content.locator(".analytics-trend-chart table:visible")).to_have_count(0)
     period = page.locator("form.analytics-period-form select[name=days]")
     expect(period).to_have_value("30")
     if filters:
@@ -207,7 +219,83 @@ def verify_analytics(page, base_url, filters=False):
             period = page.locator("form.analytics-period-form select[name=days]")
             expect(period).to_have_value(days)
             expect(page.locator("#analytics-content .analytics-trend-chart")).to_be_visible()
-            expect(page.locator("#analytics-chart-data tbody tr")).to_have_count(int(days))
+            expect(page.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(int(days))
+
+
+def verify_campaigns(page, base_url, filters=False):
+    open_page(page, base_url + "/campaigns")
+    workbench = page.locator(".campaign-workbench")
+    expect(workbench).to_have_attribute("data-tab", "draft")
+    live = workbench.locator("#campaigns-live")
+    expect(live.locator("#campaigns-status")).to_have_text("Live", timeout=15000)
+    assert "/campaigns/workbench/live/" in (live.get_attribute("data-snapshot") or "")
+    content = workbench.locator("#campaign-list-content")
+    expect(content).to_have_attribute("data-workspace", live.get_attribute("data-workspace"))
+    for selector in (".campaign-trend-chart", ".campaign-engagement-chart", ".campaign-table"):
+        expect(content.locator(selector)).to_be_visible()
+    expect(content.locator(".campaign-health-card")).to_have_count(4)
+    expect(content.locator(".campaign-trend-line")).to_have_count(4)
+    expect(content.locator(".campaign-trend-chart table:visible")).to_have_count(0)
+    chart = content.locator('.campaign-trend-chart svg[aria-describedby="campaign-chart-values"]')
+    expect(chart).to_be_visible()
+    expect(content.locator(".campaign-chart-legend")).to_be_visible()
+    assert content.locator("#campaign-chart-values").text_content().strip(), "Chart values are missing"
+    expect(content.locator(".campaign-table thead th").filter(has_text="Type")).to_have_count(1)
+    nav = workbench.locator(".nav-pills a.nav-link")
+    assert nav.count() >= 2, "Native Draft/Sent navigation is missing"
+    editor = workbench.locator("a.campaign-editor-link")
+    expect(editor).to_be_visible()
+    assert urlparse(editor.get_attribute("href")).path == "/editor"
+    assert page.request.get(urljoin(base_url, editor.get_attribute("href"))).ok
+    new_campaign = workbench.locator("a.campaign-new-link")
+    expect(new_campaign).to_be_visible()
+    assert urlparse(new_campaign.get_attribute("href")).path.startswith("/campaigns/")
+    for row in content.locator(".campaign-table tbody tr[data-campaign-id]").all():
+        expect(row.locator(".campaign-name-link")).to_be_visible()
+        expect(row.locator(".campaign-type")).to_be_visible()
+        expect(row.locator(".campaign-rate-bars")).to_have_count(2)
+        thumbnail = row.locator(".campaign-thumbnail img")
+        if thumbnail.count():
+            src = thumbnail.get_attribute("src")
+            assert urlparse(src).path.startswith("/campaigns/workbench/thumbnail/")
+            response = page.request.get(urljoin(base_url, src))
+            assert response.ok and response.headers.get("content-type", "").startswith("image/svg+xml")
+            assert b"<script" not in response.body().lower(), "Thumbnail contains script"
+    first_row = content.locator(".campaign-table tbody tr[data-campaign-id]").first
+    if first_row.count():
+        href = first_row.locator(".campaign-name-link").get_attribute("href")
+        assert urlparse(href).path.startswith("/campaigns/")
+        assert page.request.get(urljoin(base_url, href)).ok, "Campaign row detail link failed"
+
+    if filters:
+        query = "no-such-campaign-for-workbench-check"
+        page.locator("#campaign-search").fill(query)
+        page.locator("#campaign-days-filter").select_option("7")
+        workbench.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
+        page.wait_for_function("q => new URL(location.href).searchParams.get('q') === q", arg=query)
+        expect(page.locator("#campaign-search")).to_have_value(query)
+        expect(page.locator("#campaign-days-filter")).to_have_value("7")
+        expect(page.locator(".campaign-trend-chart svg")).to_be_visible()
+        expect(page.locator(".campaign-table tbody .campaign-empty")).to_be_visible()
+
+        open_page(page, base_url + "/campaigns/sent")
+        expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "sent")
+        expect(page.locator("#campaign-status-filter option[value='4']")).to_have_count(1)
+        page.locator("#campaign-status-filter").select_option("4")
+        page.locator("#campaign-days-filter").select_option("90")
+        page.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
+        page.wait_for_function("new URL(location.href).searchParams.get('days') === '90'")
+        assert urlparse(page.url).path == "/campaigns/sent"
+        expect(page.locator("#campaign-status-filter")).to_have_value("4")
+        expect(page.locator(".campaign-trend-chart svg")).to_be_visible()
+
+        page.locator("#campaign-status-filter").select_option("all")
+        page.locator("#campaign-days-filter").select_option("all")
+        page.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
+        page.wait_for_function("new URL(location.href).searchParams.get('days') === 'all'")
+        expect(page.locator("#campaign-days-filter")).to_have_value("all")
+        expect(page.locator(".campaign-trend-chart")).to_contain_text("90 days")
+        expect(page.locator(".campaign-table")).to_be_visible()
 
 
 def verify_native_tables(page, label):
@@ -331,7 +419,8 @@ def verify(base_url, email, password, channel):
             font = verify_font_and_header(page)
             assert_no_visible_overflow(page, "campaign reports desktop")
             nav = {link.get_attribute("aria-label"): link.get_attribute("href") for link in page.locator(".mail-sidebar-nav .wb-nav-link").all()}
-            assert "Dashboard" in nav and "Analytics" in nav, f"Main navigation incomplete: {nav}"
+            assert "Dashboard" in nav and "Analytics" in nav and "Campaigns" in nav, f"Main navigation incomplete: {nav}"
+            assert "Campaign editor" not in nav, "Editor still occupies a sidebar slot"
             menu_links = verify_menus(page)
             for label, href in {**nav, **menu_links}.items():
                 if label == "Dashboard":
@@ -342,6 +431,9 @@ def verify(base_url, email, password, channel):
                 if label == "Analytics":
                     verify_analytics(page, base_url, filters=True)
                     assert_no_visible_overflow(page, "Analytics desktop")
+                elif label == "Campaigns":
+                    verify_campaigns(page, base_url, filters=True)
+                    assert_no_visible_overflow(page, "Campaigns desktop")
                 verify_native_tables(page, label)
             verify_forms(page, base_url, nav)
             page.set_viewport_size({"width": 390, "height": 844})
@@ -354,6 +446,9 @@ def verify(base_url, email, password, channel):
                 elif label == "Analytics":
                     verify_analytics(page, base_url)
                     assert_no_visible_overflow(page, "Analytics at 390px")
+                elif label == "Campaigns":
+                    verify_campaigns(page, base_url)
+                    assert_no_visible_overflow(page, "Campaigns at 390px")
                 else:
                     verify_native_tables(page, f"{label} at 390px")
             verify_reports(page, base_url)

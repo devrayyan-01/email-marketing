@@ -31,7 +31,7 @@ def verify_overview(page, workspace, subscribers, own_email=None, other_email=No
             const values = JSON.parse(element.textContent).growthValues;
             return values.length && Number(values[values.length - 1]) === expected;
         }""", arg=subscribers)
-        expect(overview.locator('section[aria-labelledby="growth-title"] tbody tr').last).to_contain_text(str(subscribers))
+        expect(overview.locator('#growthChart-values li').last).to_contain_text(f"Subscribers {subscribers}")
 
 
 def verify_dashboard(page, workspace, subscribers):
@@ -60,12 +60,37 @@ def verify_analytics(page, workspace):
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
     expect(content.locator(".analytics-trend-chart svg polyline")).to_have_count(4)
-    expect(content.locator("#analytics-chart-data tbody tr")).to_have_count(30)
+    expect(content.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(30)
+    expect(content.locator(".analytics-trend-chart [data-analytics-day] desc")).to_have_count(30)
 
 
 def wait_analytics_revision(page, previous):
     page.wait_for_function(
         "previous => Number(document.querySelector('#analytics-content')?.dataset.revision) > previous",
+        arg=previous, timeout=15000,
+    )
+
+
+def verify_campaigns(page, workspace):
+    workbench = page.locator(".campaign-workbench")
+    live = workbench.locator("#campaigns-live")
+    content = workbench.locator("#campaign-list-content")
+    expect(workbench).to_have_attribute("data-tab", "draft")
+    expect(live).to_have_attribute("data-workspace", str(workspace))
+    expect(live.locator("#campaigns-status")).to_have_text("Live", timeout=15000)
+    snapshot = urlparse(live.get_attribute("data-snapshot"))
+    assert snapshot.path.endswith(f"/campaigns/workbench/live/{workspace}")
+    assert parse_qs(snapshot.query).get("tab") == ["draft"]
+    expect(content).to_have_attribute("data-workspace", str(workspace))
+    expect(content.locator(".campaign-trend-chart")).to_be_visible()
+    expect(content.locator(".campaign-engagement-chart")).to_be_visible()
+    expect(content.locator(".campaign-table")).to_be_visible()
+    expect(content.locator(".campaign-health-card")).to_have_count(4)
+
+
+def wait_campaign_revision(page, previous):
+    page.wait_for_function(
+        "previous => Number(document.querySelector('#campaign-list-content')?.dataset.revision) > previous",
         arg=previous, timeout=15000,
     )
 
@@ -118,12 +143,16 @@ def verify(project, port, replies_only=False):
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel="msedge")
         accounts = []
+        campaign_ids = []
         pages = []
         overviews = []
         dashboards = []
+        campaigns = []
         for side in ["left", "right"]:
             account = fixture(side, "user")
             accounts.append(account)
+            if not replies_only:
+                campaign_ids.append(fixture(side, "campaign")["campaign"])
             context = browser.new_context(ignore_https_errors=True)
             page = context.new_page()
             page.goto(base + "/login", wait_until="domcontentloaded")
@@ -149,6 +178,17 @@ def verify(project, port, replies_only=False):
             verify_dashboard(dashboard, account["workspace"], 0)
             dashboard.evaluate("window.__dashboardTestMarker = true")
             dashboards.append(dashboard)
+            campaign_page = context.new_page()
+            fragments = []
+            campaign_page.on("response", lambda response: fragments.append(response)
+                             if "/campaigns/workbench/live/" in response.url else None)
+            loaded = campaign_page.goto(base + "/campaigns", wait_until="domcontentloaded")
+            assert loaded and loaded.status < 400, f"Campaigns page returned {loaded.status if loaded else 'no response'}"
+            verify_campaigns(campaign_page, account["workspace"])
+            assert len(fragments) == 1 and fragments[0].ok and 'id="campaign-list-content"' in fragments[0].text(), \
+                "Campaigns did not receive a valid initial HTML fragment"
+            campaign_page.evaluate("window.__campaignTestMarker = true")
+            campaigns.append(campaign_page)
 
         left, right = pages
         if replies_only:
@@ -158,6 +198,7 @@ def verify(project, port, replies_only=False):
             return
         left_overview, right_overview = overviews
         left_dashboard, right_dashboard = dashboards
+        left_campaigns, right_campaigns = campaigns
         contacts = '[data-count=contacts]'
         mirror = left.context.new_page()
         with mirror.expect_response(lambda response: "/analytics/content/" in response.url) as fragment:
@@ -167,6 +208,21 @@ def verify(project, port, replies_only=False):
         other = accounts[1]["workspace"]
         assert left.request.get(f"{base}/live-activity/{other}").status == 403
         assert left.request.get(f"{base}/analytics/content/{other}").status == 403
+        assert left.request.get(f"{base}/campaigns/workbench/live/{other}").status == 403
+        thumbnail_url = f"{base}/campaigns/workbench/thumbnail/{campaign_ids[0]}"
+        thumbnail = left.request.get(thumbnail_url)
+        assert thumbnail.ok and thumbnail.headers.get("content-type", "").startswith("image/svg+xml")
+        assert b"<script" not in thumbnail.body().lower()
+        assert b"&lt;script&gt;" in thumbnail.body().lower(), "Thumbnail did not escape subject markup"
+        assert b"https://example.invalid/never-load.png" not in thumbnail.body()
+        assert right.request.get(thumbnail_url).status == 404
+        guest = browser.new_context(ignore_https_errors=True)
+        try:
+            assert urlparse(guest.request.get(thumbnail_url).url).path == "/login"
+        finally:
+            guest.close()
+        expect(left_campaigns.locator(f'.campaign-table tr[data-campaign-id="{campaign_ids[0]}"] .campaign-thumbnail img')).to_be_visible()
+        expect(right_campaigns.locator(f'.campaign-table tr[data-campaign-id="{campaign_ids[1]}"] .campaign-thumbnail img')).to_be_visible()
         assert left.request.get(f"{base}/dashboard/overview/{other}").status == 403
         csrf = left.locator("#workspace-activity").get_attribute("data-token")
         forbidden = left.request.post(base + "/broadcasting/auth", form={
@@ -191,9 +247,14 @@ def verify(project, port, replies_only=False):
         for index, dashboard in enumerate(dashboards):
             dashboard.on("request", lambda req, index=index: dashboard_requests[index].append(req.url)
                          if "/dashboard/overview/" in req.url else None)
+        campaign_requests = [[], []]
+        for index, campaign_page in enumerate(campaigns):
+            campaign_page.on("request", lambda req, index=index: campaign_requests[index].append(req.url)
+                             if "/campaigns/workbench/live/" in req.url else None)
         left.wait_for_timeout(5500)
-        assert not requests and not any(overview_requests) and not any(dashboard_requests) and not any(analytics_requests), "Idle page made a periodic snapshot request"
+        assert not requests and not any(overview_requests) and not any(dashboard_requests) and not any(analytics_requests) and not any(campaign_requests), "Idle page made a periodic snapshot request"
         analytics_revisions = [int(page.locator("#analytics-content").get_attribute("data-revision")) for page in pages]
+        campaign_revisions = [int(page.locator("#campaign-list-content").get_attribute("data-revision")) for page in campaigns]
         left_overview.bring_to_front()
         start = time.monotonic()
         left_contact = fixture("left", "contact")["email"]
@@ -201,6 +262,9 @@ def verify(project, port, replies_only=False):
         expect(mirror.locator(contacts)).to_have_text("1", timeout=5000)
         wait_analytics_revision(left, analytics_revisions[0])
         verify_analytics(left, accounts[0]["workspace"])
+        wait_campaign_revision(left_campaigns, campaign_revisions[0])
+        verify_campaigns(left_campaigns, accounts[0]["workspace"])
+        assert left_campaigns.evaluate("window.__campaignTestMarker"), "Campaigns page reloaded after push"
         verify_overview(left_overview, accounts[0]["workspace"], 1, left_contact)
         verify_dashboard(left_dashboard, accounts[0]["workspace"], 1)
         assert left_dashboard.evaluate("window.__dashboardTestMarker"), "Dashboard page reloaded after push"
@@ -213,12 +277,15 @@ def verify(project, port, replies_only=False):
         assert not overview_requests[1], "Other workspace fetched an overview after left push"
         assert len(dashboard_requests[0]) == 1 and not dashboard_requests[1], "Dashboard workspace isolation failed after left push"
         assert len(analytics_requests[0]) == 1 and not analytics_requests[1], "Analytics workspace isolation failed after left push"
+        assert len(campaign_requests[0]) == 1 and not campaign_requests[1], "Campaign workspace isolation failed after left push"
         assert int(right.locator("#analytics-content").get_attribute("data-revision")) == analytics_revisions[1]
+        assert int(right_campaigns.locator("#campaign-list-content").get_attribute("data-revision")) == campaign_revisions[1]
         left.wait_for_timeout(5500)
         assert not requests, "Live update made a snapshot request"
         assert len(overview_requests[0]) == 1 and not overview_requests[1], "Overview polled while idle"
         assert len(dashboard_requests[0]) == 1 and not dashboard_requests[1], "Dashboard polled while idle"
         assert len(analytics_requests[0]) == 1 and not analytics_requests[1], "Analytics polled while idle"
+        assert len(campaign_requests[0]) == 1 and not campaign_requests[1], "Campaigns polled while idle"
         print(f"Committed contact update appeared in {elapsed:.2f}s via WebSocket; overview metric, list and chart refreshed without navigation.", flush=True)
 
         right_overview.bring_to_front()
@@ -226,6 +293,9 @@ def verify(project, port, replies_only=False):
         expect(right.locator(contacts)).to_have_text("1", timeout=5000)
         wait_analytics_revision(right, analytics_revisions[1])
         verify_analytics(right, other)
+        wait_campaign_revision(right_campaigns, campaign_revisions[1])
+        verify_campaigns(right_campaigns, other)
+        assert right_campaigns.evaluate("window.__campaignTestMarker"), "Other Campaigns page reloaded after push"
         verify_overview(right_overview, other, 1, right_contact, left_contact)
         verify_dashboard(right_dashboard, other, 1)
         assert right_dashboard.evaluate("window.__dashboardTestMarker"), "Other dashboard page reloaded after push"
@@ -235,6 +305,7 @@ def verify(project, port, replies_only=False):
         assert len(overview_requests[1]) == 1 and len(overview_requests[0]) == 1, "Workspace overview isolation failed"
         assert len(dashboard_requests[1]) == 1 and len(dashboard_requests[0]) == 1, "Workspace dashboard isolation failed"
         assert len(analytics_requests[1]) == 1 and len(analytics_requests[0]) == 1, "Workspace analytics isolation failed"
+        assert len(campaign_requests[1]) == 1 and len(campaign_requests[0]) == 1, "Workspace Campaigns isolation failed"
         print("Verified both workspaces keep their own recent subscriber rows and overview snapshots.", flush=True)
 
         # Stop only the disposable stack's socket server. HTTP and PostgreSQL stay available.
@@ -249,6 +320,7 @@ def verify(project, port, replies_only=False):
         expect(left.locator(contacts)).to_have_text("2")
         expect(mirror.locator(contacts)).to_have_text("2")
         verify_analytics(left, accounts[0]["workspace"])
+        verify_campaigns(left_campaigns, accounts[0]["workspace"])
         verify_overview(left_overview, accounts[0]["workspace"], 2, missed_contact, right_contact)
         verify_dashboard(left_dashboard, accounts[0]["workspace"], 2)
         assert left_overview.evaluate("window.__overviewTestMarker"), "Overview page reloaded on reconnect"
@@ -259,6 +331,7 @@ def verify(project, port, replies_only=False):
         assert len(overview_requests[1]) == 2, "Other workspace should refresh once on reconnect"
         assert len(dashboard_requests[0]) == 2 and len(dashboard_requests[1]) == 2, "Dashboards should refresh once on reconnect"
         assert len(analytics_requests[0]) == 2 and len(analytics_requests[1]) == 2, "Analytics should refresh once on reconnect"
+        assert len(campaign_requests[0]) == 2 and len(campaign_requests[1]) == 2, "Campaigns should refresh once on reconnect"
         print("Verified reconnect catches up the missed change with one snapshot.", flush=True)
 
         browser.close()

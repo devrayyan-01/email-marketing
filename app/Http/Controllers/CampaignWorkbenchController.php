@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\Workspace;
+use App\Services\CampaignWorkbench;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Sendportal\Base\Http\Controllers\Campaigns\CampaignsController;
+
+final class CampaignWorkbenchController extends CampaignsController
+{
+    public function index(): View
+    {
+        return view('sendportal::campaigns.index', $this->viewData(request(), 'draft'));
+    }
+
+    public function sent(): View
+    {
+        return view('sendportal::campaigns.index', $this->viewData(request(), 'sent'));
+    }
+
+    public function live(Request $request, Workspace $workspace): View
+    {
+        $user = $request->user();
+        abort_unless($user->currentWorkspaceId() === (int) $workspace->id
+            && $user->workspaces()->whereKey($workspace->id)->exists(), 403);
+
+        $tab = $request->query('tab') === 'sent' ? 'sent' : 'draft';
+
+        return view('workbench.campaigns-content', $this->viewData($request, $tab));
+    }
+
+    private function viewData(Request $request, string $tab): array
+    {
+        $workspace = $request->user()->currentWorkspace();
+        abort_unless($workspace, 403);
+        $options = $tab === 'sent'
+            ? [4 => 'Sent', 5 => 'Cancelled']
+            : [1 => 'Draft', 2 => 'Queued', 3 => 'Sending'];
+        $status = $request->query('status', 'all');
+        $statusFilter = is_scalar($status) && array_key_exists((int) $status, $options)
+            ? (string) (int) $status : 'all';
+        $days = $request->query('days') === 'all' ? 'all' : $request->integer('days', 30);
+        $days = $days === 'all' || in_array($days, [7, 30, 90], true) ? $days : 30;
+        $query = $request->query('q');
+        $search = is_string($query) ? mb_substr(trim($query), 0, 255) : '';
+        $path = route($tab === 'sent' ? 'sendportal.campaigns.sent' : 'sendportal.campaigns.index');
+        $statuses = $statusFilter === 'all' ? array_keys($options) : [(int) $statusFilter];
+
+        return app(CampaignWorkbench::class)->data((int) $workspace->id, $search, $days, $statuses, $path)
+            + [
+                'workspace' => $workspace,
+                'revision' => (int) (DB::table('workspace_activity')->where('workspace_id', $workspace->id)->value('revision') ?? 0),
+                'tab' => $tab,
+                'statusOptions' => $options,
+                'statusFilter' => $statusFilter,
+                'days' => $days,
+                'search' => $search,
+            ];
+    }
+}

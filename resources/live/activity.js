@@ -6,27 +6,30 @@ const status = document.getElementById('activity-status');
 const overview = document.getElementById('overview-live');
 const replies = document.getElementById('replies-live');
 const analytics = root?.hasAttribute('data-analytics-snapshot') ? root : null;
-const panel = overview || replies || analytics;
+const campaigns = document.getElementById('campaigns-live');
+const panel = overview || replies || analytics || campaigns;
 const dashboard = document.querySelector('[data-dashboard]');
-const panelStatus = analytics ? status : document.getElementById(overview ? 'overview-status' : 'replies-status');
+const panelStatus = analytics ? status : document.getElementById(overview ? 'overview-status' : campaigns ? 'campaigns-status' : 'replies-status');
 const context = root || panel;
 
-function updateAnalytics(updated) {
-    const current = document.getElementById('analytics-content');
-    const open = new Set([...current.querySelectorAll('details[id][open]')].map(item => item.id));
+function updateReport(updated) {
+    const current = document.getElementById(updated.id);
     const active = document.activeElement;
     const focusId = current.contains(active) && active.id;
+    const focusedLink = current.contains(active) && active.closest('a')?.href;
     const regions = [...current.querySelectorAll('.wb-records')];
     const positions = regions.map(el => [el.scrollLeft, el.scrollTop]);
     const focusedRegion = regions.indexOf(active);
     current.replaceWith(updated);
-    updated.querySelectorAll('details[id]').forEach(item => { item.open = open.has(item.id); });
     document.dispatchEvent(new Event('workspace:records-updated'));
     updated.querySelectorAll('.wb-records').forEach((el, i) => {
         if (positions[i]) el.scrollTo(...positions[i]);
         if (i === focusedRegion) el.focus({preventScroll:true});
     });
     if (focusId) document.getElementById(focusId)?.focus({preventScroll:true});
+    else if (focusedLink) updated.querySelectorAll('a').forEach(link => {
+        if (link.href === focusedLink) link.focus({preventScroll:true});
+    });
 }
 
 function updateReplyList(updated) {
@@ -126,7 +129,7 @@ if (context) {
         }).then(async (response) => {
             if (!response.ok) throw new Error('Snapshot unavailable');
             const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const selector = overview ? '.workbench-overview' : (analytics ? '#analytics-content' : '#reply-list');
+            const selector = overview ? '.workbench-overview' : analytics ? '#analytics-content' : campaigns ? '#campaign-list-content' : '#reply-list';
             const updated = fragment.querySelector(selector + '[data-workspace]');
             const returnedRevision = Number(updated?.dataset.revision);
             if (!updated || (dashboard && !updated.hasAttribute('data-dashboard')) ||
@@ -155,8 +158,8 @@ if (context) {
             panelRevision = Number.isFinite(returnedRevision)
                 ? returnedRevision : targetRevision;
             if (!analytics) panel.dataset.revision = String(panelRevision);
-            if (analytics) {
-                updateAnalytics(updated);
+            if (analytics || campaigns) {
+                updateReport(updated);
             } else if (dashboard) {
                 updateDashboard(updated);
             } else if (overview) {
