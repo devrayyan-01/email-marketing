@@ -36,5 +36,7 @@ RUN composer dump-autoload --no-dev --optimize \
     && php artisan vendor:publish --provider='Sendportal\Base\SendportalBaseServiceProvider' --force \
     && chown -R www-data:www-data storage bootstrap/cache
 COPY resources/views/vendor/sendportal/messages/ resources/views/vendor/sendportal/messages/
+COPY resources/views/vendor/sendportal/layouts/app.blade.php resources/views/vendor/sendportal/layouts/app.blade.php
+COPY resources/views/vendor/sendportal/dashboard/index.blade.php resources/views/vendor/sendportal/dashboard/index.blade.php
 COPY --from=assets /build/public/ public/
 CMD ["sh", "infra/backend-start.sh"]

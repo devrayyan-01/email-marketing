@@ -1,0 +1,120 @@
+@font-face {
+    font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap;
+    src: url("space-grotesk.ttf") format("truetype");
+}
+:root {
+    --wb-gap: .85rem; --wb-rail: 14.5rem; --wb-radius: 1.15rem;
+    --wb-shadow: 0 5px 20px color-mix(in srgb, var(--ui-text) 5%, transparent);
+}
+body:has(.mail-workbench), body:has(.wb-login) {
+    background: var(--ui-shell,#f6f5f9); color: var(--ui-text,#262331);
+    font-family: "Space Grotesk", system-ui, sans-serif;
+}
+.mail-workbench *, .wb-login * {box-sizing:border-box}
+.mail-workbench {min-height:100vh; color:var(--ui-text); font-size:.9375rem}
+.mail-workbench :focus-visible,.wb-login :focus-visible {outline:3px solid var(--ui-ink);outline-offset:3px}
+.wb-skip {position:fixed;left:1rem;top:-6rem;z-index:1100;padding:.6rem 1rem;background:var(--ui-surface);border-radius:.7rem}
+.wb-skip:focus {top:1rem}
+.mail-sidebar {
+    position:fixed;z-index:60;inset:var(--wb-gap) auto var(--wb-gap) var(--wb-gap);
+    width:var(--wb-rail);display:flex;flex-direction:column;min-height:0;
+    background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:1.35rem;
+    box-shadow:var(--wb-shadow); transition:width 180ms ease, transform 180ms ease;
+}
+.wb-brand {display:flex;align-items:center;gap:.65rem;min-height:4.55rem;padding:0 1.15rem;font-size:1.34rem;font-weight:700;letter-spacing:-.06em;color:var(--ui-text)!important}
+.wb-brandmark,.wb-avatar {display:inline-grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.72rem;background:var(--ui-soft);color:var(--ui-ink)}
+.wb-brandmark {background:var(--ui-accent);color:var(--ui-on-accent);font-size:1rem}
+.mail-sidebar-nav {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 .55rem .5rem}
+.wb-nav-group {display:grid;gap:.15rem}
+.wb-nav-group + .wb-nav-group {border-top:1px solid var(--ui-line);padding-top:.65rem;margin-top:.7rem}
+.wb-nav-link {display:flex;align-items:center;gap:.8rem;min-height:2.65rem;padding:.5rem .85rem;border-radius:.78rem;color:var(--ui-muted)!important;font-size:.88rem;font-weight:550;line-height:1.22;transition:background 150ms,color 150ms}
+.wb-nav-link i {width:1.15rem;text-align:center;flex:none}
+.wb-nav-link:hover,.wb-nav-link:focus-visible {background:var(--ui-raised);color:var(--ui-text)!important;text-decoration:none}
+.wb-nav-link[aria-current=page] {background:var(--ui-soft);color:var(--ui-ink)!important;font-weight:700}
+.wb-menu {position:relative}
+.wb-menu summary {display:flex;align-items:center;gap:.6rem;list-style:none;cursor:pointer}
+.wb-menu summary::-webkit-details-marker {display:none}
+.wb-account {border-top:1px solid var(--ui-line);margin:0 .55rem;padding:.55rem 0}
+.wb-account summary {min-height:3rem;padding:.26rem .3rem;border-radius:.85rem}
+.wb-account summary:hover,.wb-switcher summary:hover {background:var(--ui-raised)}
+.wb-account-name {display:grid;flex:1;min-width:0}
+.wb-account-name strong,.wb-switcher summary span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-account-name strong {font-size:.875rem}
+.wb-account-name small {font-size:.72rem;color:var(--ui-muted)}
+.wb-account summary>i,.wb-switcher summary i:last-child {font-size:.65rem;color:var(--ui-muted)}
+.wb-popover {position:absolute;z-index:70;min-width:12rem;max-width:min(20rem,85vw);max-height:65vh;overflow:auto; background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:.95rem;box-shadow:0 8px 34px #10101b25;padding:.35rem}
+.wb-account .wb-popover {bottom:calc(100% + .35rem);left:0}
+.wb-switcher .wb-popover {top:calc(100% + .35rem);right:0}
+.wb-popover a,.wb-popover button {display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;border:0;background:transparent;color:var(--ui-text);text-align:left;padding:.6rem .75rem;border-radius:.6rem}
+.wb-popover a:hover,.wb-popover button:hover {background:var(--ui-raised);text-decoration:none}
+.wb-popover a[aria-current] {color:var(--ui-ink)}
+.wb-popover form {margin:0;border-top:1px solid var(--ui-line)}
+.wb-page {margin-left:calc(var(--wb-rail) + var(--wb-gap) * 2);min-width:0;transition:margin 180ms ease}
+.wb-header {display:flex;align-items:center;gap:.72rem;min-height:4.4rem;padding:.5rem clamp(1rem,2vw,2rem);position:sticky;top:0;z-index:35;background:var(--ui-shell);border-bottom:1px solid var(--ui-line)}
+.wb-header h1 {margin:0;min-width:0;font-size:clamp(1.15rem,2vw,1.56rem);font-weight:680;letter-spacing:-.045em;line-height:1.2}
+#wb-nav-toggle,.wb-switcher summary {border:1px solid var(--ui-line);color:var(--ui-text);background:var(--ui-surface);border-radius:.7rem}
+#wb-nav-toggle {min-height:2.4rem;width:2.4rem;flex:none;color:var(--ui-muted)}
+#wb-nav-toggle:hover {background:var(--ui-raised);color:var(--ui-text)}
+.wb-switcher {margin-left:auto;max-width:45%;font-size:.84rem}
+.wb-switcher summary {padding:.52rem .7rem;min-height:2.4rem}
+.wb-switcher summary i:first-child {color:var(--ui-ink)}
+.mail-workbench .main-content {width:100%;max-width:102rem;margin:0 auto;padding:clamp(1rem,2vw,2rem);min-width:0;color:var(--ui-text)}
+.mail-workbench .main-content>.container-fluid {padding:0}
+.mail-workbench .card,.wb-login .card {color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--wb-radius);box-shadow:var(--wb-shadow)}
+.mail-workbench .card-header,.mail-workbench .card-footer {background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
+.mail-workbench .card-header:first-child {border-radius:var(--wb-radius) var(--wb-radius) 0 0}
+.mail-workbench .card-header-accent {border-top:0}
+.mail-workbench .card-body,.mail-workbench .table,.mail-workbench label,.mail-workbench .list-group-item {color:var(--ui-text)}
+.mail-workbench .list-group-item,.mail-workbench .modal-content,.mail-workbench .dropdown-menu {background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
+.mail-workbench .table td,.mail-workbench .table th,.mail-workbench hr {border-color:var(--ui-line)}
+.mail-workbench .table thead th,.mail-workbench .text-muted,.mail-workbench .empty-table-text {color:var(--ui-muted)!important}
+.mail-workbench .table-hover tbody tr:hover {color:var(--ui-text);background:var(--ui-raised)}
+.mail-workbench .form-control,.mail-workbench .custom-select,.wb-login .form-control {background-color:var(--ui-surface);border:1px solid color-mix(in srgb,var(--ui-muted) 46%,var(--ui-line));color:var(--ui-text);border-radius:.65rem}
+.mail-workbench .form-control::placeholder,.wb-login .form-control::placeholder {color:var(--ui-muted)}
+.mail-workbench .form-control:focus,.wb-login .form-control:focus {border-color:var(--ui-ink);box-shadow:0 0 0 .16rem var(--ui-soft)}
+.mail-workbench .main-content a:not(.btn):not(.badge):not(.nav-link):not(.dropdown-item):not(.overview-primary-link),.wb-login a {color:var(--ui-ink)}
+.mail-workbench .btn,.wb-login .btn {border-radius:.65rem}
+.mail-workbench .btn-primary,.wb-login .btn-primary {background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+.mail-workbench .btn-primary:hover,.wb-login .btn-primary:hover {filter:brightness(.93)}
+.mail-workbench .btn-light,.mail-workbench .btn-secondary,.mail-workbench .input-group-text,.mail-workbench .page-link {background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-text)}
+.mail-workbench .dropdown-item {color:var(--ui-text)}
+.mail-workbench .dropdown-item:hover,.mail-workbench .btn-light:hover {background:var(--ui-soft);color:var(--ui-ink)}
+.mail-workbench .btn-outline-primary {color:var(--ui-ink);border-color:var(--ui-ink)}
+.mail-workbench .btn-outline-primary:hover,.mail-workbench .nav-pills .nav-link.active,.mail-workbench .page-item.active .page-link {background:var(--ui-accent);color:var(--ui-on-accent)}
+.mail-workbench .nav-tabs .nav-link.active {background:var(--ui-surface);color:var(--ui-ink);border-color:var(--ui-line)}
+.mail-workbench .nav-tabs {border-color:var(--ui-line)}
+.mail-workbench .progress {background:var(--ui-raised)}
+.mail-workbench .badge-light {color:var(--ui-text);background:var(--ui-raised)}
+.wb-backdrop {display:none}
+.wb-drawer-close {display:none}
+.wb-drawer-open {overflow:hidden}
+@media(min-width:52.01rem) and (hover:hover) {
+    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) {width:14.5rem;box-shadow:0 12px 36px #16122525}
+    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) .wb-nav-label {display:inline}
+    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) .wb-account-name {display:grid}
+    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) :is(.wb-brand,.wb-nav-link,.wb-account summary) {justify-content:flex-start;padding-inline:.85rem}
+}
+@media(min-width: 52.01rem){
+    .wb-header h1 {order:0}
+    #wb-nav-toggle {order:1;margin-left:auto}
+    .wb-switcher {order:2;margin-left:0}
+    html[data-nav=compact] {--wb-rail:4.3rem}
+    html[data-nav=compact] .wb-nav-label {display:none}
+    html[data-nav=compact] .wb-brand,html[data-nav=compact] .wb-nav-link,html[data-nav=compact] .wb-account summary {justify-content:center;padding-inline:0}
+}
+@media(max-width:52rem){
+    .wb-drawer-close {display:grid;place-items:center;position:absolute;top:.9rem;right:.45rem;width:2.4rem;height:2.4rem;border:0;border-radius:.65rem;background:transparent;color:var(--ui-muted)}
+    .wb-page {margin-left:0;transition:none}
+    .mail-sidebar {z-index:1020;width:min(17rem,84vw);transform:translateX(calc(-100% - var(--wb-gap) * 2));visibility:hidden}
+    .mail-workbench[data-drawer=open] .mail-sidebar {transform:none;visibility:visible}
+    .wb-backdrop:not([hidden]) {display:block;position:fixed;inset:0;z-index:1015;border:0;background:#17142169}
+    .wb-header {padding:.55rem .8rem;min-height:3.85rem}
+    .mail-workbench .main-content {padding:.85rem}
+    .mail-workbench .table-responsive {max-width:100%;overflow-x:auto}
+}
+.wb-login {min-height:100dvh;display:grid;place-items:center;padding:1.3rem;background:var(--ui-shell);color:var(--ui-text)}
+.wb-login .card {width:min(100%,25rem);padding:clamp(1.5rem,5vw,2.4rem)}
+.wb-login .wb-brand {padding:0;min-height:0;margin-bottom:2rem}
+.wb-login h1 {font-size:1.65rem;letter-spacing:-.04em;margin:0 0 1.5rem}
+.wb-login .btn {width:100%;min-height:2.65rem;font-weight:600}
+@media(prefers-reduced-motion:reduce){.mail-sidebar,.wb-page,.wb-nav-link{transition:none}}

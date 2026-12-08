@@ -1,0 +1,204 @@
+"""Read-only Playwright regression for the local Email Marketing workbench.
+
+Usage:
+    $env:WORKBENCH_EMAIL = "existing-user@example.test"
+    $env:WORKBENCH_PASSWORD = "..."
+    py -3 infra/check-workbench.py --base-url https://localhost:8443
+
+The script uses an existing account. It changes only preferences in its fresh
+browser context; it does not create, edit, or send application data.
+"""
+
+import argparse
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def chart_id(page, canvas_id):
+    return page.evaluate(
+        """id => {
+            if (!window.Chart || !Chart.instances) return null;
+            const chart = Object.values(Chart.instances).find(item => item.canvas?.id === id);
+            return chart ? chart.id : null;
+        }""",
+        canvas_id,
+    )
+
+
+def verify_chart_panel(page, canvas_id, panel_title):
+    panel = page.get_by_role("region", name=panel_title)
+    expect(panel).to_be_visible()
+    canvas = panel.locator(f"#{canvas_id}")
+    if canvas.count():
+        expect(canvas).to_be_visible()
+        page.wait_for_function(
+            "id => !!window.Chart && Object.values(Chart.instances || {}).some(chart => chart.canvas?.id === id)",
+            arg=canvas_id,
+        )
+        return chart_id(page, canvas_id)
+    expect(panel.locator(".overview-empty-chart")).to_be_visible()
+    return None
+
+
+def verify(base_url, email, password, channel):
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(channel=channel)
+        context = browser.new_context(ignore_https_errors=True, viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        try:
+            page.goto(base_url + "/login", wait_until="domcontentloaded")
+            page.locator('[name="email"]').fill(email)
+            page.locator('[name="password"]').fill(password)
+            page.locator('button[type="submit"]').click()
+            page.goto(base_url + "/", wait_until="domcontentloaded")
+            expect(page.locator("[data-workbench]")).to_be_visible(timeout=15000)
+            expect(page.locator(".workbench-overview")).to_be_visible()
+            expect(page.get_by_role("navigation", name="Main navigation")).to_be_visible()
+
+            # The compact rail persists, and mouse or keyboard focus reveals labels.
+            sidebar = page.locator(".mail-sidebar")
+            toggle = page.locator("#wb-nav-toggle")
+            toggle.click()
+            expect(page.locator("html")).to_have_attribute("data-nav", "compact")
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("html")).to_have_attribute("data-nav", "compact")
+            sidebar = page.locator(".mail-sidebar")
+            page.mouse.move(1100, 300)
+            compact_width = sidebar.bounding_box()["width"]
+            sidebar.hover()
+            page.wait_for_function(
+                "width => document.querySelector('.mail-sidebar').getBoundingClientRect().width > width + 80",
+                arg=compact_width,
+            )
+            page.mouse.move(1100, 300)
+            page.locator(".wb-nav-link").first.focus()
+            page.wait_for_function(
+                "width => document.querySelector('.mail-sidebar').getBoundingClientRect().width > width + 80",
+                arg=compact_width,
+            )
+            page.locator("#wb-nav-toggle").click()
+            expect(page.locator("html")).to_have_attribute("data-nav", "expanded")
+
+            # The top handle reveals the controls for hover and keyboard users.
+            dock = page.locator("[data-workbench-appearance]")
+            trigger = dock.get_by_role("button", name="Appearance")
+            trigger.hover()
+            expect(dock).to_have_attribute("data-open", "true")
+            expect(dock.locator(".workbench-appearance__toolbar")).to_be_visible()
+            page.mouse.move(1100, 300)
+            trigger.focus()
+            expect(dock).to_have_attribute("data-open", "true")
+            dock.get_by_role("button", name="Dark theme").click()
+            expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+            dock.get_by_role("button", name="Theme color").click()
+            dock.get_by_role("button", name="Blue", exact=True).click()
+            expect(page.locator("html")).to_have_attribute("data-palette", "blue")
+            accent = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim()")
+            assert accent.lower() == "#579dff", f"Unexpected dark blue accent: {accent}"
+
+            growth_before = verify_chart_panel(page, "growthChart", "Subscriber growth")
+            reach_before = verify_chart_panel(page, "campaignComparisonChart", "Campaign reach")
+            dock.get_by_role("button", name="Pink", exact=True).click()
+            expect(page.locator("html")).to_have_attribute("data-palette", "pink")
+            if growth_before is not None:
+                page.wait_for_function(
+                    "id => Object.values(Chart.instances).some(chart => chart.canvas?.id === 'growthChart' && chart.id !== id)",
+                    arg=growth_before,
+                )
+            if reach_before is not None:
+                page.wait_for_function(
+                    "id => Object.values(Chart.instances).some(chart => chart.canvas?.id === 'campaignComparisonChart' && chart.id !== id)",
+                    arg=reach_before,
+                )
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+            expect(page.locator("html")).to_have_attribute("data-palette", "pink")
+
+            # A real fine-pointer move at the viewport edge reveals the page handle.
+            page.wait_for_function("document.scrollingElement.scrollHeight > innerHeight + 20")
+            edge_x = page.viewport_size["width"] - 3
+            page.mouse.move(edge_x, 350)
+            vertical_handle = page.get_by_role("scrollbar", name="Scroll vertically")
+            expect(vertical_handle).to_be_visible()
+            vertical_handle.focus()
+            page.keyboard.press("End")
+            page.wait_for_function(
+                "document.scrollingElement.scrollTop >= document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight - 2"
+            )
+            page.keyboard.press("Home")
+            page.wait_for_function("document.scrollingElement.scrollTop <= 2")
+            vertical_handle.evaluate("element => element.blur()")
+            page.mouse.move(700, 300)
+            expect(vertical_handle).to_be_hidden()
+
+            # The custom color chooser updates the active palette and survives reload.
+            dock = page.locator("[data-workbench-appearance]")
+            dock.get_by_role("button", name="Appearance").hover()
+            dock.get_by_role("button", name="Theme color").click()
+            dock.get_by_role("button", name="Custom color").click()
+            dock.get_by_label("Custom main color").fill("#2277aa")
+            expect(page.locator("html")).to_have_attribute("data-palette", "custom")
+            assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim()") == "#2277aa"
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("html")).to_have_attribute("data-palette", "custom")
+            assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim()") == "#2277aa"
+
+            # The mobile drawer opens above content, then Escape restores focus.
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.reload(wait_until="domcontentloaded")
+            shell = page.locator("[data-workbench]")
+            expect(shell).to_have_attribute("data-drawer", "closed")
+            toggle = page.locator("#wb-nav-toggle")
+            expect(toggle).to_have_attribute("aria-label", "Open navigation")
+            toggle.click()
+            expect(shell).to_have_attribute("data-drawer", "open")
+            expect(page.locator(".wb-backdrop")).to_be_visible()
+            expect(page.locator(".mail-sidebar")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(shell).to_have_attribute("data-drawer", "closed")
+            expect(toggle).to_be_focused()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile page overflows horizontally"
+
+            # A separate touch context reuses the authenticated origin state.
+            phone_context = browser.new_context(
+                ignore_https_errors=True,
+                viewport={"width": 390, "height": 844},
+                is_mobile=True,
+                has_touch=True,
+                storage_state=context.storage_state(),
+            )
+            try:
+                phone = phone_context.new_page()
+                phone.on("pageerror", lambda error: errors.append(str(error)))
+                phone.goto(base_url + "/", wait_until="domcontentloaded")
+                expect(phone.locator("[data-workbench]")).to_be_visible()
+                assert not phone.locator("html").evaluate("element => element.classList.contains('mail-custom-scrollbars')")
+                phone.locator("#wb-nav-toggle").tap()
+                expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "open")
+                phone.get_by_role("link", name="Live activity").tap()
+                phone.wait_for_url("**/live-activity")
+                expect(phone.locator("[data-workbench]")).to_be_visible()
+                expect(phone.locator(".wb-header h1")).to_contain_text("Live activity")
+            finally:
+                phone_context.close()
+
+            assert not errors, f"Browser JavaScript errors: {errors}"
+            print("Workbench UI passed: sidebar, appearance and custom color, charts, scroll handle, mobile drawer and touch navigation.")
+        finally:
+            context.close()
+            browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base-url", default="https://localhost:8443", help="Local HTTPS origin")
+    parser.add_argument("--channel", default="msedge", help="Installed Chromium channel")
+    args = parser.parse_args()
+    email = os.getenv("WORKBENCH_EMAIL")
+    password = os.getenv("WORKBENCH_PASSWORD")
+    if not email or not password:
+        parser.error("Set WORKBENCH_EMAIL and WORKBENCH_PASSWORD for an existing account")
+    verify(args.base_url.rstrip("/"), email, password, args.channel)

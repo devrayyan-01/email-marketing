@@ -1,0 +1,48 @@
+/* Scoped to the authenticated workbench; coarse pointers and forced colors use native bars. */
+html.mail-custom-scrollbars,
+html.mail-custom-scrollbars * {
+    scrollbar-width: none !important;
+}
+
+html.mail-custom-scrollbars::-webkit-scrollbar,
+html.mail-custom-scrollbars *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+
+.mail-scroll-handle {
+    position: fixed;
+    z-index: 10000;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ui-ink, #71839a);
+    opacity: .8;
+    cursor: grab;
+    touch-action: none;
+    box-shadow: none;
+}
+
+.mail-scroll-handle[hidden] { display: none !important; }
+.mail-scroll-handle::before { content: ''; position: absolute; inset: -10px; }
+.mail-scroll-handle:hover,
+.mail-scroll-handle:focus-visible { opacity: 1; }
+.mail-scroll-handle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.mail-scroll-handle[data-dragging='true'] { cursor: grabbing; }
+
+@media (forced-colors: active), (hover: none), (pointer: coarse) {
+    html.mail-custom-scrollbars,
+    html.mail-custom-scrollbars * { scrollbar-width: auto !important; }
+    html.mail-custom-scrollbars::-webkit-scrollbar,
+    html.mail-custom-scrollbars *::-webkit-scrollbar {
+        display: revert !important;
+        width: revert !important;
+        height: revert !important;
+    }
+    .mail-scroll-handle { display: none !important; }
+}

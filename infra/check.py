@@ -53,13 +53,13 @@ def verify(project, port, cert):
     }).encode()
     with client.open(base + "/login", form, timeout=15) as result:
         body = result.read().decode()
-        if result.url != base + "/" or 'id="growthChart"' not in body:
+        if result.url != base + "/" or 'class="workbench-overview"' not in body:
             raise RuntimeError("Login did not open the campaign overview dashboard")
     print("Verified HTTPS login and authenticated workspace", flush=True)
 
     for path, marker in [
-        ("/", 'id="growthChart"'), ("/live-activity", 'id="workspace-activity"'),
-        ("/campaign-reports", "growthChart"),
+        ("/", 'class="workbench-overview"'), ("/live-activity", 'id="workspace-activity"'),
+        ("/campaign-reports", 'class="workbench-overview"'),
         ("/editor", "draft"), ("/outreach", "Follow-up sequences"), ("/audience", "segment"),
     ]:
         with client.open(base + path, timeout=15) as result:

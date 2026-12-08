@@ -1,0 +1,290 @@
+@extends('sendportal::layouts.app')
+
+@section('title', __('Dashboard'))
+@section('heading', __('Dashboard'))
+
+@section('content')
+@php
+    $growthLabels = json_decode($subscriberGrowthChartLabels, true) ?: [];
+    $growthValues = json_decode($subscriberGrowthChartData, true) ?: [];
+    $latestSubscribers = (int) (end($growthValues) ?: 0);
+    $startingSubscribers = (int) ($growthValues[0] ?? 0);
+    $subscriberChange = $latestSubscribers - $startingSubscribers;
+    $growthStartLabel = isset($growthLabels[0]) ? \Carbon\Carbon::createFromFormat('d-m-Y', $growthLabels[0])->format('M j') : 'period start';
+    $hasGrowthData = collect($growthValues)->contains(fn ($count) => (int) $count > 0);
+    $campaignCount = $completedCampaigns->count();
+    $sentTotal = $completedCampaigns->sum(fn ($campaign) => $campaignStats[$campaign->id]['counts']['sent'] ?? 0);
+    $openTotal = $completedCampaigns->sum(fn ($campaign) => $campaignStats[$campaign->id]['counts']['open'] ?? 0);
+    $openRate = $sentTotal ? $openTotal / $sentTotal * 100 : 0;
+    $chartCampaigns = $completedCampaigns->sortByDesc('created_at')->take(6)->reverse()->values();
+    $comparisonLabels = $chartCampaigns->pluck('name')->all();
+    $comparisonSent = $chartCampaigns->map(fn ($campaign) => (int) ($campaignStats[$campaign->id]['counts']['sent'] ?? 0))->all();
+    $comparisonOpened = $chartCampaigns->map(fn ($campaign) => (int) ($campaignStats[$campaign->id]['counts']['open'] ?? 0))->all();
+    $comparisonClicked = $chartCampaigns->map(fn ($campaign) => (int) ($campaignStats[$campaign->id]['counts']['click'] ?? 0))->all();
+    $chartData = [
+        'growthLabels' => $growthLabels,
+        'growthValues' => $growthValues,
+        'campaignLabels' => $comparisonLabels,
+        'sent' => $comparisonSent,
+        'opened' => $comparisonOpened,
+        'clicked' => $comparisonClicked,
+    ];
+@endphp
+
+<div class="workbench-overview">
+    <div class="overview-intro">
+        <h2>Campaign performance</h2>
+        <a class="overview-primary-link" href="{{ route('sendportal.campaigns.create') }}">
+            <i class="fas fa-plus" aria-hidden="true"></i> Create campaign
+        </a>
+    </div>
+
+    <div class="overview-kpis" aria-label="Workspace key metrics">
+        <div class="overview-kpi">
+            <span class="overview-kpi-icon"><i class="fas fa-users" aria-hidden="true"></i></span>
+            <strong>{{ number_format($latestSubscribers) }}</strong>
+            <span>Subscribers</span>
+            <small>{{ $subscriberChange >= 0 ? '+' : '' }}{{ number_format($subscriberChange) }} since {{ $growthStartLabel }}</small>
+        </div>
+        <div class="overview-kpi">
+            <span class="overview-kpi-icon"><i class="fas fa-paper-plane" aria-hidden="true"></i></span>
+            <strong>{{ number_format($campaignCount) }}</strong>
+            <span>Completed campaigns</span>
+            <small>Across this workspace</small>
+        </div>
+        <div class="overview-kpi">
+            <span class="overview-kpi-icon"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+            <strong>{{ number_format($sentTotal) }}</strong>
+            <span>Emails sent</span>
+            <small>From completed campaigns</small>
+        </div>
+        <div class="overview-kpi">
+            <span class="overview-kpi-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+            <strong>{{ number_format($openRate, 1) }}%</strong>
+            <span>Open rate</span>
+            <small>{{ number_format($openTotal) }} opens</small>
+        </div>
+    </div>
+
+    <div class="overview-chart-grid">
+        <section class="overview-panel overview-chart-panel" aria-labelledby="growth-title">
+            <div class="overview-panel-heading">
+                <div>
+                    <h3 id="growth-title">Subscriber growth</h3>
+                    <p>Active subscribers · last 30 days</p>
+                </div>
+                <span class="overview-panel-icon"><i class="fas fa-chart-area" aria-hidden="true"></i></span>
+            </div>
+            @if ($hasGrowthData)
+                <div class="overview-chart-wrap">
+                    <canvas id="growthChart" role="img" aria-label="Line chart showing active subscriber totals over the last 30 days"></canvas>
+                </div>
+                <details class="overview-data-details">
+                    <summary>View subscriber data</summary>
+                    <div class="overview-data-scroll">
+                        <table>
+                            <caption>Daily active subscriber totals</caption>
+                            <thead><tr><th scope="col">Date</th><th scope="col">Subscribers</th></tr></thead>
+                            <tbody>
+                                @foreach ($growthLabels as $index => $label)
+                                    <tr>
+                                        <td>{{ $label }}</td>
+                                        <td>{{ number_format($growthValues[$index] ?? 0) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            @else
+                <div class="overview-empty-chart">
+                    <i class="fas fa-users" aria-hidden="true"></i>
+                    <strong>No subscriber activity yet</strong>
+                    <span>Your subscriber trend will appear here as your audience grows.</span>
+                    <a href="{{ route('sendportal.subscribers.index') }}">View subscribers</a>
+                </div>
+            @endif
+        </section>
+        <section class="overview-panel overview-chart-panel" aria-labelledby="comparison-title">
+            <div class="overview-panel-heading">
+                <div>
+                    <h3 id="comparison-title">Campaign reach</h3>
+                    <p>Last {{ $chartCampaigns->count() }} completed campaigns</p>
+                </div>
+                <span class="overview-panel-icon"><i class="fas fa-chart-bar" aria-hidden="true"></i></span>
+            </div>
+            @if ($chartCampaigns->count())
+                <div class="overview-chart-wrap">
+                    <canvas id="campaignComparisonChart" role="img" aria-label="Bar chart comparing sent, opened and clicked counts across recent completed campaigns"></canvas>
+                </div>
+                <details class="overview-data-details">
+                    <summary>View campaign data</summary>
+                    <div class="overview-data-scroll">
+                        <table>
+                            <caption>Sent, opened and clicked counts by campaign</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Campaign</th>
+                                    <th scope="col">Sent</th>
+                                    <th scope="col">Opened</th>
+                                    <th scope="col">Clicked</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($chartCampaigns as $index => $campaign)
+                                    <tr>
+                                        <th scope="row">{{ $campaign->name }}</th>
+                                        <td>{{ number_format($comparisonSent[$index]) }}</td>
+                                        <td>{{ number_format($comparisonOpened[$index]) }}</td>
+                                        <td>{{ number_format($comparisonClicked[$index]) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            @else
+                <div class="overview-empty-chart">
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                    <strong>No completed campaigns yet</strong>
+                    <span>Sent, opened and clicked counts will appear after your first campaign.</span>
+                    <a href="{{ route('sendportal.campaigns.create') }}">Create campaign</a>
+                </div>
+            @endif
+        </section>
+    </div>
+
+    <section class="overview-panel overview-table-panel" aria-labelledby="campaigns-title">
+        <div class="overview-panel-heading">
+            <div>
+                <h3 id="campaigns-title">Completed campaigns</h3>
+                <p>Delivery and engagement for completed sends</p>
+            </div>
+            <a href="{{ route('sendportal.campaigns.index') }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="overview-data-scroll">
+            <table class="overview-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Campaign</th>
+                        <th scope="col">Sent</th>
+                        <th scope="col">Opened</th>
+                        <th scope="col">Clicked</th>
+                        <th scope="col">Created</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($completedCampaigns as $campaign)
+                        <tr>
+                            <td class="overview-table-name">
+                                @if ($campaign->draft)
+                                    <a href="{{ route('sendportal.campaigns.edit', $campaign->id) }}">{{ $campaign->name }}</a>
+                                @elseif ($campaign->sent)
+                                    <a href="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}">{{ $campaign->name }}</a>
+                                @else
+                                    <a href="{{ route('sendportal.campaigns.status', $campaign->id) }}">{{ $campaign->name }}</a>
+                                @endif
+                            </td>
+                            <td>{{ number_format($campaignStats[$campaign->id]['counts']['sent']) }}</td>
+                            <td>{{ number_format($campaignStats[$campaign->id]['ratios']['open'] * 100, 1) }}%</td>
+                            <td>{{ number_format($campaignStats[$campaign->id]['ratios']['click'] * 100, 1) }}%</td>
+                            <td><span title="{{ $campaign->created_at }}">{{ $campaign->created_at->diffForHumans() }}</span></td>
+                            <td>@include('sendportal::campaigns.partials.status')</td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-light btn-sm" type="button"
+                                            id="campaign-actions-{{ $campaign->id }}" data-toggle="dropdown"
+                                            data-boundary="viewport" aria-haspopup="true" aria-expanded="false"
+                                            aria-label="Actions for {{ $campaign->name }}">
+                                        <i class="fas fa-ellipsis-h" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="campaign-actions-{{ $campaign->id }}">
+                                        @if ($campaign->draft)
+                                            <a class="dropdown-item" href="{{ route('sendportal.campaigns.edit', $campaign->id) }}">Edit</a>
+                                        @else
+                                            <a class="dropdown-item" href="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}">View report</a>
+                                        @endif
+                                        <a class="dropdown-item" href="{{ route('sendportal.campaigns.duplicate', $campaign->id) }}">Duplicate</a>
+                                        @if ($campaign->draft)
+                                            <div class="dropdown-divider"></div>
+                                            <a class="dropdown-item" href="{{ route('sendportal.campaigns.destroy.confirm', $campaign->id) }}">Delete</a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="overview-empty-row">
+                                You have not completed any campaigns. <a href="{{ route('sendportal.campaigns.create') }}">Create one</a>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="overview-panel overview-table-panel" aria-labelledby="subscribers-title">
+        <div class="overview-panel-heading">
+            <div>
+                <h3 id="subscribers-title">Recent subscribers</h3>
+                <p>Latest contacts in this workspace</p>
+            </div>
+            <a href="{{ route('sendportal.subscribers.index') }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="overview-data-scroll">
+            <table class="overview-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Email</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Created</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($recentSubscribers as $subscriber)
+                        <tr>
+                            <td class="overview-table-name">
+                                <a href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">{{ $subscriber->email }}</a>
+                            </td>
+                            <td>{{ $subscriber->full_name }}</td>
+                            <td><span title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span></td>
+                            <td>
+                                @if ($subscriber->unsubscribed_at)
+                                    <span class="badge badge-danger">Unsubscribed</span>
+                                @else
+                                    <span class="badge badge-success">Subscribed</span>
+                                @endif
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn-light" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}">Edit</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="overview-empty-row">
+                                No recent subscribers. <a href="{{ route('sendportal.subscribers.index') }}">View subscribers</a>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script id="overview-chart-data" type="application/json">@json($chartData)</script>
+@endsection
+
+@push('css')
+    <link rel="stylesheet" href="{{ asset('workbench/overview.css') }}">
+@endpush
+@push('js')
+    <script src="{{ asset('vendor/sendportal/js/Chart.bundle.min.js') }}"></script>
+    <script defer src="{{ asset('workbench/overview.js') }}"></script>
+@endpush

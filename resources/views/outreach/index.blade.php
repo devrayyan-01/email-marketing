@@ -1,9 +1,10 @@
 @extends('sendportal::layouts.app')
 
+@section('heading', 'Outreach')
 @section('content')
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <div><h1 class="h3 mb-1">Outreach</h1><p class="text-muted mb-0">Sender profiles, follow-ups, and delivery feedback for this workspace.</p></div>
+        <p class="text-muted mb-0">Sender profiles, follow-ups, and delivery feedback for this workspace.</p>
         <span class="badge badge-light">Shared sends today: {{ $dailySent }} / {{ $dailyLimit }}</span>
     </div>
 
