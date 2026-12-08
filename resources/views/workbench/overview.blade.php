@@ -154,6 +154,8 @@
         </section>
     </div>
 
+    <details class="overview-table-disclosure">
+        <summary>Completed campaigns <span>{{ number_format($campaignCount) }} records</span></summary>
     <section class="overview-panel overview-table-panel" aria-labelledby="campaigns-title">
         <div class="overview-panel-heading">
             <div>
@@ -226,7 +228,10 @@
             </table>
         </div>
     </section>
+    </details>
 
+    <details class="overview-table-disclosure">
+        <summary>Recent subscribers <span>{{ number_format($recentSubscribers->count()) }} contacts</span></summary>
     <section class="overview-panel overview-table-panel" aria-labelledby="subscribers-title">
         <div class="overview-panel-heading">
             <div>
@@ -276,6 +281,7 @@
             </table>
         </div>
     </section>
+    </details>
 </div>
 
 <script id="overview-chart-data" type="application/json">@json($chartData)</script>

@@ -41,6 +41,12 @@
             <span class="wb-brandmark" aria-hidden="true"><i class="fas fa-paper-plane"></i></span>
             <span class="wb-nav-label">SendPortal</span>
         </a>
+        <div class="wb-rail-tools">
+            <button type="button" class="wb-rail-toggle" id="wb-nav-toggle" aria-controls="workspace-navigation" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+                <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="3"/><path d="M7.5 3v14"/></svg>
+                <span class="wb-nav-label" data-toggle-label>Collapse sidebar</span>
+            </button>
+        </div>
         <nav class="mail-sidebar-nav" aria-label="Main navigation">
             @foreach ([$links, $settings] as $group)
                 @if (count($group))
@@ -52,7 +58,8 @@
                                     : request()->routeIs($pattern);
                             @endphp
                             <a class="wb-nav-link" href="{{ route($name) }}" title="{{ $label }}" aria-label="{{ $label }}" @if($active) aria-current="page" @endif>
-                                <i class="fas fa-{{ $icon }}" aria-hidden="true"></i><span class="wb-nav-label">{{ $label }}</span>
+                                @include('workbench.nav-icon', ['icon' => $icon])
+                                <span class="wb-nav-label">{{ $label }}</span>
                             </a>
                         @endforeach
                     </div>
@@ -73,7 +80,7 @@
     </aside>
     <div class="wb-page">
         <header class="wb-header">
-            <button type="button" id="wb-nav-toggle" aria-controls="workspace-navigation" aria-expanded="true" aria-label="Toggle navigation" title="Toggle navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
+            <button type="button" class="wb-mobile-toggle" aria-controls="workspace-navigation" aria-expanded="false" aria-label="Open navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
             <h1>@hasSection('heading')@yield('heading')@else{{ request()->routeIs('outreach.*') ? 'Outreach' : $title }}@endif</h1>
             @if($workspace)
             <details class="wb-switcher wb-menu">

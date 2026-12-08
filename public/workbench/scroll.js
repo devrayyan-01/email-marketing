@@ -60,7 +60,7 @@
             const vertical = axis === 'y';
             const view = Math.max(0, vertical ? rect.bottom - rect.top : rect.right - rect.left);
             const maximum = Math.max(0, (vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth));
-            const size = Math.min(160, Math.max(0, view - 8));
+            const size = Math.min(44, Math.max(0, view - 8));
             const travel = Math.max(0, view - size - 8);
             const offset = vertical ? node.scrollTop : node.scrollLeft;
             const start = 4 + (maximum ? Math.max(0, Math.min(maximum, offset)) / maximum * travel : 0);
@@ -143,8 +143,8 @@
                 handle.hidden = false;
                 handle.style.left = info.left + 'px';
                 handle.style.top = info.top + 'px';
-                handle.style.width = (info.vertical ? 5 : info.size) + 'px';
-                handle.style.height = (info.vertical ? info.size : 5) + 'px';
+                handle.style.width = (info.vertical ? 4 : info.size) + 'px';
+                handle.style.height = (info.vertical ? info.size : 4) + 'px';
                 handle.setAttribute('aria-controls', target.node.id);
                 handle.setAttribute('aria-valuemin', '0');
                 handle.setAttribute('aria-valuemax', String(Math.ceil(info.maximum)));

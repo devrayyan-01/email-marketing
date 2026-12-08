@@ -1,7 +1,11 @@
 @extends('sendportal::layouts.base')
 
+@prepend('css')
+    @include('workbench.styles')
+@endprepend
+
 @section('htmlBody')
-<div class="container">
+<main class="wb-auth"><div class="wb-auth__panel"><div class="container">
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card">
@@ -30,5 +34,6 @@
             </div>
         </div>
     </div>
-</div>
+</div></div></main>
+@include('workbench.appearance')
 @endsection

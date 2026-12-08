@@ -41,6 +41,29 @@ def verify_chart_panel(page, canvas_id, panel_title):
     return None
 
 
+def assert_rail_width(sidebar, expected):
+    width = sidebar.bounding_box()["width"]
+    assert abs(width - expected) <= 1, f"Expected {expected}px sidebar, got {width}px"
+
+
+def assert_cyan_cta(page):
+    colors = page.locator(".overview-primary-link").evaluate(
+        """element => {
+            const root = getComputedStyle(document.documentElement);
+            const cta = getComputedStyle(element);
+            return { accent: root.getPropertyValue('--ui-accent').trim().toLowerCase(),
+                     foreground: root.getPropertyValue('--ui-on-accent').trim().toLowerCase(),
+                     background: cta.backgroundColor, color: cta.color };
+        }"""
+    )
+    assert colors == {
+        "accent": "#22d3ee",
+        "foreground": "#000000",
+        "background": "rgb(34, 211, 238)",
+        "color": "rgb(0, 0, 0)",
+    }, f"Cyan primary action differs from appearance tokens: {colors}"
+
+
 def verify(base_url, email, password, channel):
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel=channel)
@@ -58,29 +81,34 @@ def verify(base_url, email, password, channel):
             expect(page.locator(".workbench-overview")).to_be_visible()
             expect(page.get_by_role("navigation", name="Main navigation")).to_be_visible()
 
-            # The compact rail persists, and mouse or keyboard focus reveals labels.
+            # The compact rail is visible on click, persists, and expands on hover or focus.
             sidebar = page.locator(".mail-sidebar")
-            toggle = page.locator("#wb-nav-toggle")
+            toggle = sidebar.locator("#wb-nav-toggle")
+            assert_rail_width(sidebar, 164)
             toggle.click()
             expect(page.locator("html")).to_have_attribute("data-nav", "compact")
+            page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 60) <= 1")
+            assert_rail_width(sidebar, 60)
             page.reload(wait_until="domcontentloaded")
             expect(page.locator("html")).to_have_attribute("data-nav", "compact")
             sidebar = page.locator(".mail-sidebar")
             page.mouse.move(1100, 300)
-            compact_width = sidebar.bounding_box()["width"]
+            page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 60) <= 1")
+            assert_rail_width(sidebar, 60)
             sidebar.hover()
             page.wait_for_function(
-                "width => document.querySelector('.mail-sidebar').getBoundingClientRect().width > width + 80",
-                arg=compact_width,
+                "Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1",
             )
+            assert_rail_width(sidebar, 164)
             page.mouse.move(1100, 300)
+            page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 60) <= 1")
             page.locator(".wb-nav-link").first.focus()
             page.wait_for_function(
-                "width => document.querySelector('.mail-sidebar').getBoundingClientRect().width > width + 80",
-                arg=compact_width,
+                "Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1",
             )
-            page.locator("#wb-nav-toggle").click()
+            sidebar.locator("#wb-nav-toggle").click()
             expect(page.locator("html")).to_have_attribute("data-nav", "expanded")
+            page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1")
 
             # The top handle reveals the controls for hover and keyboard users.
             dock = page.locator("[data-workbench-appearance]")
@@ -91,18 +119,20 @@ def verify(base_url, email, password, channel):
             page.mouse.move(1100, 300)
             trigger.focus()
             expect(dock).to_have_attribute("data-open", "true")
-            dock.get_by_role("button", name="Dark theme").click()
+            dock.get_by_role("button", name="Theme mode").click()
+            dock.get_by_role("button", name="Dark", exact=True).click()
             expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-            dock.get_by_role("button", name="Theme color").click()
-            dock.get_by_role("button", name="Blue", exact=True).click()
-            expect(page.locator("html")).to_have_attribute("data-palette", "blue")
-            accent = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim()")
-            assert accent.lower() == "#579dff", f"Unexpected dark blue accent: {accent}"
+            dock.get_by_role("button", name="Theme colors").click()
+            dock.get_by_role("button", name="Cyan", exact=True).click()
+            expect(page.locator("html")).to_have_attribute("data-palette", "cyan")
+            assert_cyan_cta(page)
 
             growth_before = verify_chart_panel(page, "growthChart", "Subscriber growth")
             reach_before = verify_chart_panel(page, "campaignComparisonChart", "Campaign reach")
-            dock.get_by_role("button", name="Pink", exact=True).click()
-            expect(page.locator("html")).to_have_attribute("data-palette", "pink")
+            dock.get_by_role("button", name="Theme mode").click()
+            dock.get_by_role("button", name="Light", exact=True).click()
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            assert_cyan_cta(page)
             if growth_before is not None:
                 page.wait_for_function(
                     "id => Object.values(Chart.instances).some(chart => chart.canvas?.id === 'growthChart' && chart.id !== id)",
@@ -114,8 +144,24 @@ def verify(base_url, email, password, channel):
                     arg=reach_before,
                 )
             page.reload(wait_until="domcontentloaded")
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            expect(page.locator("html")).to_have_attribute("data-palette", "cyan")
+            assert_cyan_cta(page)
+
+            dock = page.locator("[data-workbench-appearance]")
+            dock.get_by_role("button", name="Appearance").hover()
+            dock.get_by_role("button", name="Theme mode").click()
+            dock.get_by_role("button", name="Automatic", exact=True).click()
+            expect(dock.get_by_role("button", name="Automatic", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.emulate_media(color_scheme="dark")
             expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-            expect(page.locator("html")).to_have_attribute("data-palette", "pink")
+            assert_cyan_cta(page)
+            page.emulate_media(color_scheme="light")
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            assert_cyan_cta(page)
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator("html")).to_have_attribute("data-palette", "cyan")
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
 
             # A real fine-pointer move at the viewport edge reveals the page handle.
             page.wait_for_function("document.scrollingElement.scrollHeight > innerHeight + 20")
@@ -137,9 +183,8 @@ def verify(base_url, email, password, channel):
             # The custom color chooser updates the active palette and survives reload.
             dock = page.locator("[data-workbench-appearance]")
             dock.get_by_role("button", name="Appearance").hover()
-            dock.get_by_role("button", name="Theme color").click()
-            dock.get_by_role("button", name="Custom color").click()
-            dock.get_by_label("Custom main color").fill("#2277aa")
+            dock.get_by_role("button", name="Theme colors").click()
+            dock.get_by_role("textbox", name="Custom color", exact=True).fill("#2277aa")
             expect(page.locator("html")).to_have_attribute("data-palette", "custom")
             assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim()") == "#2277aa"
             page.reload(wait_until="domcontentloaded")
@@ -151,7 +196,7 @@ def verify(base_url, email, password, channel):
             page.reload(wait_until="domcontentloaded")
             shell = page.locator("[data-workbench]")
             expect(shell).to_have_attribute("data-drawer", "closed")
-            toggle = page.locator("#wb-nav-toggle")
+            toggle = page.locator(".wb-mobile-toggle")
             expect(toggle).to_have_attribute("aria-label", "Open navigation")
             toggle.click()
             expect(shell).to_have_attribute("data-drawer", "open")
@@ -176,7 +221,7 @@ def verify(base_url, email, password, channel):
                 phone.goto(base_url + "/", wait_until="domcontentloaded")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
                 assert not phone.locator("html").evaluate("element => element.classList.contains('mail-custom-scrollbars')")
-                phone.locator("#wb-nav-toggle").tap()
+                phone.locator(".wb-mobile-toggle").tap()
                 expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "open")
                 phone.get_by_role("link", name="Live activity").tap()
                 phone.wait_for_url("**/live-activity")
@@ -186,7 +231,7 @@ def verify(base_url, email, password, channel):
                 phone_context.close()
 
             assert not errors, f"Browser JavaScript errors: {errors}"
-            print("Workbench UI passed: sidebar, appearance and custom color, charts, scroll handle, mobile drawer and touch navigation.")
+            print("Workbench UI passed: sidebar widths, appearance and cyan CTA in all modes, custom color persistence, charts, scroll handle, mobile drawer and touch navigation.")
         finally:
             context.close()
             browser.close()

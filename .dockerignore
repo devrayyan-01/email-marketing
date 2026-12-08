@@ -9,5 +9,6 @@ graphify-out
 **/graphify-out
 node_modules
 **/node_modules
+**/__pycache__
 vendor
 storage/logs/*

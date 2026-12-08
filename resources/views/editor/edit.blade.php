@@ -6,7 +6,17 @@
 @push('css')
     <link href="{{ asset('vendor/email-editor/grapes.min.css') }}" rel="stylesheet">
     <style>
-        #gjs { min-height: 65vh; border: 1px solid #d6d6df; }
+        #gjs {
+            min-height:65vh;
+            border:1px solid var(--ui-line);
+            border-radius:var(--wb-radius);
+            overflow:clip;
+            --gjs-primary-color:var(--ui-surface);
+            --gjs-secondary-color:var(--ui-text);
+            --gjs-tertiary-color:var(--ui-raised);
+            --gjs-quaternary-color:var(--ui-ink);
+            --gjs-main-font:Inter,system-ui,sans-serif;
+        }
         .editor-help { max-width: 58rem; }
     </style>
 @endpush

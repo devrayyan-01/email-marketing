@@ -6,11 +6,15 @@
 
     const key = 'sendportal:appearance';
     const palettes = Object.freeze([
-        { id: 'cyan', light: '#0891b2', dark: '#22d3ee' },
-        { id: 'pink', light: '#e6007e', dark: '#f02c94' },
-        { id: 'blue', light: '#0c66e4', dark: '#579dff' },
-        { id: 'violet', light: '#6d28d9', dark: '#b794f6' },
-        { id: 'teal', light: '#0f766e', dark: '#4fd1c5' },
+        { id: 'cyan', light: '#22d3ee', dark: '#22d3ee' },
+        { id: 'savtech', light: '#7535f9', dark: '#b19bff' },
+        { id: 'orange', light: '#f97316', dark: '#fb923c' },
+        { id: 'pink', light: '#e6007e', dark: '#eb0d83' },
+        { id: 'blue', light: '#1d4ed8', dark: '#82b1ff' },
+        { id: 'violet', light: '#6d28d9', dark: '#b19bff' },
+        { id: 'teal', light: '#0f766e', dark: '#56d3bf' },
+        { id: 'amber', light: '#b45309', dark: '#f5bd62' },
+        { id: 'slate', light: '#475569', dark: '#b7c5d9' },
         { id: 'graphite', light: '#475569', dark: '#b8c4d5' },
     ].map(Object.freeze));
     const surfaces = {
@@ -20,6 +24,18 @@
     const root = document.documentElement;
     const rgb = color => color.slice(1).match(/../g).map(value => parseInt(value, 16));
     const mix = (a, b, fraction) => '#' + rgb(a).map((value, i) => Math.round(value + (rgb(b)[i] - value) * fraction).toString(16).padStart(2, '0')).join('');
+    function hexToHsv(value) {
+        const [r, g, b] = rgb(value).map(channel => channel / 255);
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+        let h = 0;
+        if (delta) h = ((max === r ? (g - b) / delta % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4) * 60 + 360) % 360;
+        return { h, s: max ? delta / max : 0, v: max };
+    }
+    function hsvToHex({ h, s, v }) {
+        const a = v * s, x = a * (1 - Math.abs(h / 60 % 2 - 1));
+        const channels = h < 60 ? [a, x, 0] : h < 120 ? [x, a, 0] : h < 180 ? [0, a, x] : h < 240 ? [0, x, a] : h < 300 ? [x, 0, a] : [a, 0, x];
+        return '#' + channels.map(channel => Math.round((channel + v - a) * 255).toString(16).padStart(2, '0')).join('');
+    }
     const luminance = color => rgb(color).map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4).reduce((sum, value, i) => sum + value * [.2126, .7152, .0722][i], 0);
     const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
     const systemMode = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -93,17 +109,33 @@
     function mount(zone) {
         const trigger = zone.querySelector('.workbench-appearance__trigger');
         const toolbar = zone.querySelector('.workbench-appearance__toolbar');
+        const modes = zone.querySelector('.workbench-appearance__modes');
+        const modesButton = zone.querySelector('[data-appearance-modes]');
         const colors = zone.querySelector('.workbench-appearance__colors');
         const colorsButton = zone.querySelector('[data-appearance-colors]');
         const custom = zone.querySelector('[data-appearance-custom]');
+        const colorMap = zone.querySelector('[data-appearance-map]');
+        const marker = colorMap.querySelector('.workbench-appearance__marker');
+        const hue = zone.querySelector('[data-appearance-hue]');
         const notice = zone.querySelector('.workbench-appearance__notice');
         let open = false;
         let colorOpen = false;
+        let modeOpen = false;
+        let pinned = false;
+        let hsv = hexToHsv(api.getSnapshot().custom);
+
+        function setModes(value) {
+            modeOpen = value;
+            modes.hidden = !value;
+            modesButton.setAttribute('aria-expanded', String(value));
+            if (value) setColors(false);
+        }
 
         function setColors(value) {
             colorOpen = value;
             colors.hidden = !value;
             colorsButton.setAttribute('aria-expanded', String(value));
+            if (value) setModes(false);
         }
         function setOpen(value) {
             open = value;
@@ -111,20 +143,29 @@
             trigger.setAttribute('aria-expanded', String(value));
             toolbar.setAttribute('aria-hidden', String(!value));
             toolbar.inert = !value;
-            if (!value) setColors(false);
+            if (!value) { setColors(false); setModes(false); pinned = false; }
+        }
+        function syncPicker(value, decode = true) {
+            if (decode) hsv = hexToHsv(value);
+            hue.value = String(Math.round(hsv.h));
+            colorMap.style.setProperty('--hue', String(hsv.h));
+            marker.style.left = `${hsv.s * 100}%`;
+            marker.style.top = `${(1 - hsv.v) * 100}%`;
+            colorMap.setAttribute('aria-valuenow', String(Math.round(hsv.v * 100)));
+            colorMap.setAttribute('aria-valuetext', value);
+            if (document.activeElement !== custom) custom.value = value;
+            custom.setAttribute('aria-invalid', 'false');
         }
         function render() {
             const snapshot = api.getSnapshot();
             const mode = api.getResolvedMode();
-            zone.querySelectorAll('[data-appearance-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.appearanceMode === mode)));
+            zone.querySelectorAll('[data-appearance-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.appearanceMode === snapshot.mode)));
             zone.querySelectorAll('[data-appearance-palette]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.appearancePalette === snapshot.palette)));
             zone.querySelectorAll('[data-appearance-palette]:not([data-appearance-palette="custom"])').forEach(button => {
                 const palette = palettes.find(item => item.id === button.dataset.appearancePalette);
                 button.querySelector('.workbench-appearance__dot').style.background = palette[mode];
             });
-            custom.value = snapshot.custom;
-            zone.querySelector('.workbench-appearance__custom-ball').style.background = snapshot.custom;
-            zone.querySelector('[data-appearance-custom-row]').dataset.selected = String(snapshot.palette === 'custom');
+            syncPicker(snapshot.palette === 'custom' ? snapshot.custom : palettes.find(item => item.id === snapshot.palette)[mode]);
         }
         function change(patch) {
             if (!api.set(patch)) {
@@ -134,9 +175,9 @@
                 notice.hidden = true;
             }
         }
-        trigger.addEventListener('click', () => setOpen(true));
+        trigger.addEventListener('click', () => { pinned = !pinned; setOpen(pinned); });
         zone.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') setOpen(true); });
-        zone.addEventListener('pointerleave', () => { if (!colorOpen && !zone.contains(document.activeElement)) setOpen(false); });
+        zone.addEventListener('pointerleave', () => { if (!pinned && !colorOpen && !modeOpen && !zone.contains(document.activeElement)) setOpen(false); });
         zone.addEventListener('focusin', () => setOpen(true));
         zone.addEventListener('focusout', event => {
             if (event.relatedTarget && !zone.contains(event.relatedTarget)) setOpen(false);
@@ -146,15 +187,39 @@
             event.preventDefault();
             event.stopPropagation();
             if (colorOpen) { setColors(false); colorsButton.focus(); }
+            else if (modeOpen) { setModes(false); modesButton.focus(); }
             else { trigger.focus(); setOpen(false); }
         });
         document.addEventListener('pointerdown', event => { if (open && !zone.contains(event.target)) setOpen(false); });
+        modesButton.addEventListener('click', () => setModes(!modeOpen));
         colorsButton.addEventListener('click', () => setColors(!colorOpen));
         zone.querySelectorAll('[data-appearance-mode]').forEach(button => button.addEventListener('click', () => change({ mode: button.dataset.appearanceMode })));
         zone.querySelectorAll('[data-appearance-palette]').forEach(button => button.addEventListener('click', () => change({ palette: button.dataset.appearancePalette })));
-        custom.addEventListener('click', () => change({ palette: 'custom' }));
-        custom.addEventListener('input', () => change({ palette: 'custom', custom: custom.value }));
-        custom.addEventListener('change', () => change({ palette: 'custom', custom: custom.value }));
+        custom.addEventListener('input', () => {
+            const value = custom.value.toLowerCase();
+            const valid = /^#[0-9a-f]{6}$/.test(value);
+            custom.setAttribute('aria-invalid', String(!valid));
+            if (valid) change({ palette: 'custom', custom: value });
+        });
+        function chooseHsv() { change({ palette: 'custom', custom: hsvToHex(hsv) }); }
+        function pickAt(x, y) {
+            const bounds = colorMap.getBoundingClientRect();
+            hsv.s = Math.max(0, Math.min(1, (x - bounds.left) / bounds.width));
+            hsv.v = 1 - Math.max(0, Math.min(1, (y - bounds.top) / bounds.height));
+            chooseHsv();
+        }
+        colorMap.addEventListener('pointerdown', event => { colorMap.setPointerCapture(event.pointerId); pickAt(event.clientX, event.clientY); });
+        colorMap.addEventListener('pointermove', event => { if (colorMap.hasPointerCapture(event.pointerId)) pickAt(event.clientX, event.clientY); });
+        colorMap.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            if (event.key === 'ArrowLeft') hsv.s = Math.max(0, hsv.s - .02);
+            if (event.key === 'ArrowRight') hsv.s = Math.min(1, hsv.s + .02);
+            if (event.key === 'ArrowUp') hsv.v = Math.min(1, hsv.v + .02);
+            if (event.key === 'ArrowDown') hsv.v = Math.max(0, hsv.v - .02);
+            chooseHsv();
+        });
+        hue.addEventListener('input', () => { hsv.h = Number(hue.value); chooseHsv(); });
         api.subscribe(render);
         render();
     }

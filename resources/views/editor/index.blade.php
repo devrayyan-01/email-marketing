@@ -35,8 +35,8 @@
     </div>
 
     @if (auth()->user()->ownsCurrentWorkspace())
-        <div class="card mb-4">
-            <div class="card-header card-header-accent">Review settings</div>
+        <details class="card mb-4 wb-disclosure" @if($errors->any()) open @endif>
+            <summary class="card-header">Review settings</summary>
             <div class="card-body">
                 <form method="post" action="{{ route('editor.settings.update') }}">
                     @csrf
@@ -46,9 +46,9 @@
                 </form>
                 <p class="text-muted mt-2">When enabled, queued and scheduled campaigns, including welcome messages, need approval. The reviewer must be a different teammate.</p>
             </div>
-        </div>
-        <div class="card mb-4">
-            <div class="card-header card-header-accent">Team review access</div>
+        </details>
+        <details class="card mb-4 wb-disclosure" @if($errors->any()) open @endif>
+            <summary class="card-header">Team review access</summary>
             <div class="card-body">
                 <p>Reviewers can read campaigns and approve or reject submitted designs. They cannot change campaigns or send mail.</p>
                 <p class="text-muted">Workspace API tokens created before user attribution stop working while a reviewer exists. Create a new token from an owner or member account for any integration that still needs access.</p>
@@ -69,6 +69,6 @@
                     </tbody>
                 </table></div>
             </div>
-        </div>
+        </details>
     @endif
 @endsection

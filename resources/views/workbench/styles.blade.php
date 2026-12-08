@@ -2,3 +2,4 @@
 <link rel="stylesheet" href="{{ asset('workbench/shell.css') }}">
 <link rel="stylesheet" href="{{ asset('workbench/appearance.css') }}">
 <link rel="stylesheet" href="{{ asset('workbench/scroll.css') }}">
+<link rel="stylesheet" href="{{ asset('workbench/surfaces.css') }}">

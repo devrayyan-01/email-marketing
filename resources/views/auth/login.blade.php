@@ -5,8 +5,8 @@
 @endprepend
 
 @section('htmlBody')
-<main class="wb-login">
-    <section class="card" aria-labelledby="login-title">
+<main class="wb-login wb-auth">
+    <section class="card wb-auth__panel" aria-labelledby="login-title">
         <div class="wb-brand"><span class="wb-brandmark" aria-hidden="true"><i class="fas fa-paper-plane"></i></span>SendPortal</div>
         <h1 id="login-title">{{ __('Sign in') }}</h1>
         <form method="post" action="{{ route('login') }}">
@@ -27,12 +27,14 @@
             </div>
             <button type="submit" class="btn btn-primary">{{ __('Sign in') }}</button>
         </form>
-        @if(config('sendportal-host.auth.password_reset'))
-            <a class="mt-3" href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
-        @endif
-        @if(config('sendportal-host.auth.register'))
-            <a class="mt-3" href="{{ route('register') }}">{{ __('Create an account') }}</a>
-        @endif
+        <div class="wb-auth__links">
+            @if(config('sendportal-host.auth.password_reset'))
+                <a href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
+            @endif
+            @if(config('sendportal-host.auth.register'))
+                <a href="{{ route('register') }}">{{ __('Create an account') }}</a>
+            @endif
+        </div>
     </section>
 </main>
 @include('workbench.appearance')

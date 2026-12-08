@@ -7,6 +7,7 @@
     const nav = shell.querySelector('.mail-sidebar');
     const page = shell.querySelector('.wb-page');
     const toggle = shell.querySelector('#wb-nav-toggle');
+    const mobileToggle = shell.querySelector('.wb-mobile-toggle');
     const close = shell.querySelector('.wb-drawer-close');
     const backdrop = shell.querySelector('.wb-backdrop');
     const appearance = shell.querySelector('[data-workbench-appearance]');
@@ -18,10 +19,12 @@
         open = mobile.matches && open;
         root.dataset.nav = compact ? 'compact' : 'expanded';
         shell.dataset.drawer = open ? 'open' : 'closed';
-        toggle.setAttribute('aria-expanded', String(mobile.matches ? open : !compact));
-        const label = mobile.matches ? 'Open navigation' : (compact ? 'Expand sidebar' : 'Collapse sidebar');
+        mobileToggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-expanded', String(!compact));
+        const label = compact ? 'Expand sidebar' : 'Collapse sidebar';
         toggle.setAttribute('aria-label', label);
         toggle.title = label;
+        toggle.querySelector('[data-toggle-label]').textContent = label;
         nav.inert = mobile.matches && !open;
         page.inert = open;
         if (appearance) appearance.inert = open;
@@ -31,14 +34,19 @@
     }
     function dismiss() {
         render(false);
-        toggle.focus();
+        mobileToggle.focus();
     }
     toggle.addEventListener('click', () => {
-        if (mobile.matches) return render(true);
         compact = !compact;
+        nav.dataset.peek = 'false';
         try { localStorage.setItem(key, compact ? 'compact' : 'expanded'); } catch {}
         render();
     });
+    mobileToggle.addEventListener('click', () => render(true));
+    nav.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') nav.dataset.peek = 'true';
+    });
+    nav.addEventListener('pointerleave', () => { nav.dataset.peek = 'false'; });
     close.addEventListener('click', dismiss);
     backdrop.addEventListener('click', dismiss);
     mobile.addEventListener('change', () => render());

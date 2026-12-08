@@ -1,17 +1,17 @@
 @font-face {
-    font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap;
-    src: url("space-grotesk.ttf") format("truetype");
+    font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url("inter-variable.woff2") format("woff2");
 }
 :root {
-    --wb-gap: .85rem; --wb-rail: 14.5rem; --wb-radius: 1.15rem;
+    --wb-gap: .75rem; --wb-rail: 10.25rem; --wb-radius: .875rem;
     --wb-shadow: 0 5px 20px color-mix(in srgb, var(--ui-text) 5%, transparent);
 }
 body:has(.mail-workbench), body:has(.wb-login) {
     background: var(--ui-shell,#f6f5f9); color: var(--ui-text,#262331);
-    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-family: "Inter", system-ui, sans-serif;
 }
 .mail-workbench *, .wb-login * {box-sizing:border-box}
-.mail-workbench {min-height:100vh; color:var(--ui-text); font-size:.9375rem}
+.mail-workbench {min-height:100vh; color:var(--ui-text); font-size:.8125rem;line-height:1.5}
 .mail-workbench :focus-visible,.wb-login :focus-visible {outline:3px solid var(--ui-ink);outline-offset:3px}
 .wb-skip {position:fixed;left:1rem;top:-6rem;z-index:1100;padding:.6rem 1rem;background:var(--ui-surface);border-radius:.7rem}
 .wb-skip:focus {top:1rem}
@@ -19,28 +19,30 @@ body:has(.mail-workbench), body:has(.wb-login) {
     position:fixed;z-index:60;inset:var(--wb-gap) auto var(--wb-gap) var(--wb-gap);
     width:var(--wb-rail);display:flex;flex-direction:column;min-height:0;
     background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:1.35rem;
-    box-shadow:var(--wb-shadow); transition:width 180ms ease, transform 180ms ease;
+    box-shadow:0 8px 28px #00000012; padding:.875rem .625rem;
 }
-.wb-brand {display:flex;align-items:center;gap:.65rem;min-height:4.55rem;padding:0 1.15rem;font-size:1.34rem;font-weight:700;letter-spacing:-.06em;color:var(--ui-text)!important}
+.wb-brand {display:flex;align-items:center;gap:.65rem;min-height:2.75rem;padding:0 .3125rem;font-size:.8125rem;font-weight:650;letter-spacing:-.015em;color:var(--ui-text)!important}
 .wb-brandmark,.wb-avatar {display:inline-grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.72rem;background:var(--ui-soft);color:var(--ui-ink)}
 .wb-brandmark {background:var(--ui-accent);color:var(--ui-on-accent);font-size:1rem}
-.mail-sidebar-nav {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 .55rem .5rem}
-.wb-nav-group {display:grid;gap:.15rem}
-.wb-nav-group + .wb-nav-group {border-top:1px solid var(--ui-line);padding-top:.65rem;margin-top:.7rem}
-.wb-nav-link {display:flex;align-items:center;gap:.8rem;min-height:2.65rem;padding:.5rem .85rem;border-radius:.78rem;color:var(--ui-muted)!important;font-size:.88rem;font-weight:550;line-height:1.22;transition:background 150ms,color 150ms}
-.wb-nav-link i {width:1.15rem;text-align:center;flex:none}
+.mail-sidebar-nav {display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 0 .375rem}
+.wb-nav-group {display:grid;gap:.375rem}
+.wb-nav-group + .wb-nav-group {border-top:1px solid var(--ui-line);padding-top:.65rem;margin-top:auto}
+.wb-nav-group:first-child {padding-bottom:.65rem}
+.wb-nav-link .wb-nav-label,.wb-rail-toggle .wb-nav-label {white-space:nowrap;letter-spacing:normal}
+.wb-nav-link {display:flex;align-items:center;gap:.625rem;min-height:2.625rem;padding:.5rem .625rem;border-radius:.75rem;color:var(--ui-muted)!important;font-size:.75rem;font-weight:500;line-height:1.4;transition:background 150ms,color 150ms}
+.wb-nav-icon {width:1.15rem;height:1.15rem;flex:none}
 .wb-nav-link:hover,.wb-nav-link:focus-visible {background:var(--ui-raised);color:var(--ui-text)!important;text-decoration:none}
 .wb-nav-link[aria-current=page] {background:var(--ui-soft);color:var(--ui-ink)!important;font-weight:700}
 .wb-menu {position:relative}
 .wb-menu summary {display:flex;align-items:center;gap:.6rem;list-style:none;cursor:pointer}
 .wb-menu summary::-webkit-details-marker {display:none}
-.wb-account {border-top:1px solid var(--ui-line);margin:0 .55rem;padding:.55rem 0}
+.wb-account {border-top:1px solid var(--ui-line);margin:0;padding:.5rem 0 0}
 .wb-account summary {min-height:3rem;padding:.26rem .3rem;border-radius:.85rem}
 .wb-account summary:hover,.wb-switcher summary:hover {background:var(--ui-raised)}
 .wb-account-name {display:grid;flex:1;min-width:0}
 .wb-account-name strong,.wb-switcher summary span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wb-account-name strong {font-size:.875rem}
-.wb-account-name small {font-size:.72rem;color:var(--ui-muted)}
+.wb-account-name strong {font-size:.75rem}
+.wb-account-name small {font-size:.625rem;color:var(--ui-muted)}
 .wb-account summary>i,.wb-switcher summary i:last-child {font-size:.65rem;color:var(--ui-muted)}
 .wb-popover {position:absolute;z-index:70;min-width:12rem;max-width:min(20rem,85vw);max-height:65vh;overflow:auto; background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:.95rem;box-shadow:0 8px 34px #10101b25;padding:.35rem}
 .wb-account .wb-popover {bottom:calc(100% + .35rem);left:0}
@@ -49,16 +51,20 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-popover a:hover,.wb-popover button:hover {background:var(--ui-raised);text-decoration:none}
 .wb-popover a[aria-current] {color:var(--ui-ink)}
 .wb-popover form {margin:0;border-top:1px solid var(--ui-line)}
-.wb-page {margin-left:calc(var(--wb-rail) + var(--wb-gap) * 2);min-width:0;transition:margin 180ms ease}
-.wb-header {display:flex;align-items:center;gap:.72rem;min-height:4.4rem;padding:.5rem clamp(1rem,2vw,2rem);position:sticky;top:0;z-index:35;background:var(--ui-shell);border-bottom:1px solid var(--ui-line)}
-.wb-header h1 {margin:0;min-width:0;font-size:clamp(1.15rem,2vw,1.56rem);font-weight:680;letter-spacing:-.045em;line-height:1.2}
-#wb-nav-toggle,.wb-switcher summary {border:1px solid var(--ui-line);color:var(--ui-text);background:var(--ui-surface);border-radius:.7rem}
-#wb-nav-toggle {min-height:2.4rem;width:2.4rem;flex:none;color:var(--ui-muted)}
-#wb-nav-toggle:hover {background:var(--ui-raised);color:var(--ui-text)}
+.wb-page {margin-left:calc(var(--wb-rail) + var(--wb-gap));min-width:0}
+.wb-header {display:flex;align-items:center;gap:.72rem;min-height:4rem;padding:.5rem 1rem;position:sticky;top:0;z-index:35;background:var(--ui-shell);border-bottom:1px solid var(--ui-line)}
+.wb-header h1 {margin:0;min-width:0;font-size:1.125rem;font-weight:650;letter-spacing:-.025em;line-height:1.2}
+.wb-mobile-toggle,.wb-switcher summary {border:1px solid var(--ui-line);color:var(--ui-text);background:var(--ui-surface);border-radius:.625rem}
+.wb-mobile-toggle {display:none;align-items:center;justify-content:center;min-height:2.75rem;min-width:2.75rem}
+.wb-rail-tools {margin:.5rem 0 .625rem;padding-bottom:.625rem;border-bottom:1px solid var(--ui-line)}
+.wb-rail-toggle {display:flex;align-items:center;gap:.625rem;width:100%;min-height:2.625rem;padding:.5rem .625rem;border:0;border-radius:.75rem;background:var(--ui-shell);color:var(--ui-text);font:500 .75rem/1.35 Inter,system-ui,sans-serif;text-align:start}
+.wb-rail-toggle svg {width:1.15rem;flex:none}
+.wb-rail-toggle:hover {background:var(--ui-raised)}
+.wb-nav-link:active,.wb-rail-toggle:active {transform:scale(.97)}
 .wb-switcher {margin-left:auto;max-width:45%;font-size:.84rem}
 .wb-switcher summary {padding:.52rem .7rem;min-height:2.4rem}
 .wb-switcher summary i:first-child {color:var(--ui-ink)}
-.mail-workbench .main-content {width:100%;max-width:102rem;margin:0 auto;padding:clamp(1rem,2vw,2rem);min-width:0;color:var(--ui-text)}
+.mail-workbench .main-content {width:100%;max-width:90rem;margin:0 auto;padding:1rem 1rem 2rem;min-width:0;color:var(--ui-text)}
 .mail-workbench .main-content>.container-fluid {padding:0}
 .mail-workbench .card,.wb-login .card {color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--wb-radius);box-shadow:var(--wb-shadow)}
 .mail-workbench .card-header,.mail-workbench .card-footer {background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
@@ -89,20 +95,26 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-drawer-close {display:none}
 .wb-drawer-open {overflow:hidden}
 @media(min-width:52.01rem) and (hover:hover) {
-    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) {width:14.5rem;box-shadow:0 12px 36px #16122525}
-    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) .wb-nav-label {display:inline}
-    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) .wb-account-name {display:grid}
-    html[data-nav=compact] .mail-sidebar:is(:hover,:focus-within) :is(.wb-brand,.wb-nav-link,.wb-account summary) {justify-content:flex-start;padding-inline:.85rem}
+    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) {width:10.25rem;box-shadow:0 12px 36px #16122525}
+    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) .wb-nav-label {display:inline}
+    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) .wb-account-name {display:grid}
+    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) :is(.wb-brand,.wb-nav-link,.wb-rail-toggle,.wb-account summary) {justify-content:flex-start;padding-inline:.625rem}
 }
 @media(min-width: 52.01rem){
     .wb-header h1 {order:0}
-    #wb-nav-toggle {order:1;margin-left:auto}
-    .wb-switcher {order:2;margin-left:0}
-    html[data-nav=compact] {--wb-rail:4.3rem}
+    html[data-nav=compact] {--wb-rail:3.75rem}
     html[data-nav=compact] .wb-nav-label {display:none}
-    html[data-nav=compact] .wb-brand,html[data-nav=compact] .wb-nav-link,html[data-nav=compact] .wb-account summary {justify-content:center;padding-inline:0}
+    html[data-nav=compact] :is(.wb-brand,.wb-nav-link,.wb-rail-toggle,.wb-account summary) {justify-content:center;padding-inline:0}
+}
+@media(max-height:45rem) and (min-width:52.01rem){
+    .mail-sidebar {padding-block:.5rem}
+    .wb-nav-link,.wb-rail-toggle {min-height:2.25rem}
+    .wb-nav-group {gap:.25rem}
 }
 @media(max-width:52rem){
+    .wb-rail-tools {display:none}
+    .wb-mobile-toggle {display:flex}
+
     .wb-drawer-close {display:grid;place-items:center;position:absolute;top:.9rem;right:.45rem;width:2.4rem;height:2.4rem;border:0;border-radius:.65rem;background:transparent;color:var(--ui-muted)}
     .wb-page {margin-left:0;transition:none}
     .mail-sidebar {z-index:1020;width:min(17rem,84vw);transform:translateX(calc(-100% - var(--wb-gap) * 2));visibility:hidden}
@@ -118,3 +130,45 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-login h1 {font-size:1.65rem;letter-spacing:-.04em;margin:0 0 1.5rem}
 .wb-login .btn {width:100%;min-height:2.65rem;font-weight:600}
 @media(prefers-reduced-motion:reduce){.mail-sidebar,.wb-page,.wb-nav-link{transition:none}}
+
+.wb-disclosure > summary {
+    display:flex;
+    align-items:center;
+    gap:.625rem;
+    min-height:2.5rem;
+    padding:.5rem .75rem;
+    border-radius:.625rem;
+    color:var(--ui-text);
+    list-style:none;
+    cursor:pointer;
+    font-weight:600;
+}
+.wb-disclosure > summary::-webkit-details-marker {display:none}
+.wb-disclosure > summary::before {
+    content:"";
+    width:.45rem;
+    height:.45rem;
+    flex:none;
+    border:solid currentColor;
+    border-width:0 1.5px 1.5px 0;
+    transform:rotate(-45deg);
+}
+.wb-disclosure[open] > summary::before {transform:rotate(45deg)}
+.wb-disclosure > summary:hover {background:var(--ui-raised)}
+.wb-disclosure[open] > summary {margin-bottom:.75rem}
+.wb-disclosure + .wb-disclosure {border-top:1px solid var(--ui-line)}
+.wb-filters {display:flex;flex-wrap:wrap;gap:.25rem;margin:1rem 0}
+.wb-filters a {padding:.45rem .8rem;border-radius:.625rem}
+.wb-filters a[aria-current] {background:var(--ui-soft);font-weight:600}
+@supports (backdrop-filter:blur(1px)) {
+    @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+        .mail-sidebar,.wb-popover {
+            background:color-mix(in srgb,var(--ui-surface) 91%,transparent);
+            backdrop-filter:blur(14px);
+        }
+        .wb-header {
+            background:color-mix(in srgb,var(--ui-shell) 92%,transparent);
+            backdrop-filter:blur(12px);
+        }
+    }
+}

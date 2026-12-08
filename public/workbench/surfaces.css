@@ -1,0 +1,152 @@
+/* Shared work surfaces. Opaque defaults keep content legible without backdrop support. */
+:root {
+    --wb-glass: var(--ui-surface, #fff);
+    --wb-glass-input: var(--ui-surface, #fff);
+    --wb-glass-border: var(--ui-line, #e4dfe8);
+    --wb-glass-shadow: 0 12px 32px color-mix(in srgb, var(--ui-text, #27222f) 8%, transparent);
+}
+
+.mail-workbench :is(.card, .modal-content, .dropdown-menu, .list-group-item),
+.wb-auth .card {
+    background: var(--wb-glass);
+    border: 1px solid var(--wb-glass-border);
+    color: var(--ui-text);
+}
+.mail-workbench :is(.card, .modal-content), .wb-auth .card {
+    border-radius: 1.15rem;
+    box-shadow: var(--wb-glass-shadow);
+}
+.mail-workbench :is(.card-header, .card-footer, .modal-header, .modal-footer) {
+    background: transparent;
+    border-color: var(--ui-line);
+    color: var(--ui-text);
+}
+.mail-workbench :is(.card-header-inner, .modal-title) { color: var(--ui-text); font-weight: 650; }
+.mail-workbench .card > .card-body {
+    background:transparent;
+    padding:1.125rem;
+}
+.mail-workbench .card > .card-header,
+.mail-workbench .card > summary.card-header {
+    padding:.875rem 1.125rem;
+    font:600 .875rem/1.45 Inter,system-ui,sans-serif;
+}
+.mail-workbench .card-body :is(h2,h3,h4,h5) {
+    font:600 1rem/1.35 Inter,system-ui,sans-serif;
+    letter-spacing:-.02em;
+    margin-bottom:.625rem;
+}
+.mail-workbench .main-content :is(.btn,.form-control,.custom-select) {
+    font-family:inherit;
+    font-size:.8125rem;
+}
+.mail-workbench .main-content .btn {font-weight:550}
+.mail-workbench .card-body .form-group > label {margin-bottom:.375rem;font-weight:550}
+.mail-workbench .form-control::placeholder,.wb-auth .form-control::placeholder {font-style:normal}
+.mail-workbench :is(.form-control, .custom-select, .input-group-text),
+.wb-auth .form-control {
+    background-color: var(--wb-glass-input);
+    border: 1px solid var(--wb-glass-border);
+    border-radius: .72rem;
+    color: var(--ui-text);
+    min-height: 2.65rem;
+}
+.mail-workbench :is(.form-control, .custom-select):focus,
+.wb-auth .form-control:focus {
+    background-color: var(--ui-surface);
+    border-color: var(--ui-ink);
+    color: var(--ui-text);
+    box-shadow: 0 0 0 .18rem var(--ui-soft);
+}
+.mail-workbench :is(.form-control, textarea)::placeholder,
+.wb-auth .form-control::placeholder { color: var(--ui-muted); opacity: 1; }
+.mail-workbench :is(.form-control, .custom-select):disabled,
+.wb-auth .form-control:disabled { background: var(--ui-raised); color: var(--ui-muted); }
+.mail-workbench .form-control.is-invalid,
+.wb-auth .form-control.is-invalid { border-color: var(--ui-danger); }
+.mail-workbench .invalid-feedback, .wb-auth .invalid-feedback { color: var(--ui-danger); }
+.mail-workbench .form-check-input, .wb-auth .form-check-input { accent-color: var(--ui-accent); }
+
+.mail-workbench .table-responsive { border-radius: .9rem; }
+.mail-workbench .table { background: transparent; color: var(--ui-text); }
+.mail-workbench .table thead th {
+    border-bottom: 1px solid var(--ui-line);
+    color: var(--ui-muted) !important;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+.mail-workbench .table td, .mail-workbench .table th { border-color: var(--ui-line); vertical-align: middle; }
+.mail-workbench .table-hover tbody tr:hover { background: var(--ui-soft); }
+.mail-workbench :is(.empty-table-text, .card .text-muted) { color: var(--ui-muted) !important; }
+.mail-workbench .empty-table-text { margin: .75rem 0; padding: 1.25rem; border: 1px dashed var(--ui-line); border-radius: .8rem; background: var(--wb-glass-input); text-align: center; }
+
+body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-text); }
+.wb-auth {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: clamp(1.25rem, 3vw, 3rem);
+    background: var(--ui-shell);
+    color: var(--ui-text);
+    font-family: "Inter", system-ui, sans-serif;
+}
+.wb-auth *, .wb-auth *::before, .wb-auth *::after { box-sizing: border-box; }
+.wb-auth::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 18% 20%, var(--ui-soft) 0, transparent 34%),
+                radial-gradient(circle at 85% 78%, var(--ui-raised) 0, transparent 32%);
+}
+.wb-auth__panel { position: relative; z-index: 1; width: min(100%, 30rem); }
+.wb-auth__panel--wide { width: min(100%, 42rem); }
+.wb-auth .container { width: 100%; max-width: none; padding: 0; }
+.wb-auth .row { display: block; margin: 0; }
+.wb-auth .col-md-8 { flex: none; width: 100%; max-width: none; padding: 0; }
+.wb-auth .form-group.row { display: block; }
+.wb-auth .form-group.row > [class*="col-md-"] { width: 100%; max-width: none; padding: 0; margin: 0; text-align: left !important; }
+.wb-auth .card-header, .wb-auth .card-body { padding: 0; border: 0; background: transparent; color: var(--ui-text); }
+.wb-auth .card-header-inner { margin: 0 0 1.4rem; color: var(--ui-text); font-size: clamp(1.55rem, 3vw, 1.85rem); font-weight: 700; letter-spacing: -.045em; }
+.wb-auth .logo img { display: block; width: min(12rem, 70%); height: auto; margin: 0 0 1.5rem !important; }
+:root[data-theme="dark"] .wb-auth .logo img { filter: brightness(0) invert(1); }
+.wb-auth .card { padding: clamp(1.4rem, 4vw, 2.4rem); margin: 0; }
+.wb-auth .wb-brand { padding: 0; min-height: 0; margin-bottom: 1.7rem; }
+.wb-auth h1 { margin: 0 0 1.4rem; color: var(--ui-text); font-size: clamp(1.55rem, 3vw, 1.85rem); letter-spacing: -.045em; }
+.wb-auth p { color: var(--ui-muted); line-height: 1.55; }
+.wb-auth label { color: var(--ui-text); font-weight: 600; }
+.wb-auth .form-group { margin-bottom: 1rem; }
+.wb-auth .btn-primary { min-height: 2.75rem; border-radius: .72rem; background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); font-weight: 650; }
+.wb-auth .btn-primary:hover { filter: brightness(.94); }
+.wb-auth .btn-block { width: 100%; }
+.wb-auth a { color: var(--ui-ink); }
+.wb-auth .btn-link { color: var(--ui-ink); }
+.wb-auth__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .55rem 1rem; margin-top: 1.2rem; }
+.wb-auth :focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 3px; }
+.wb-auth .alert { border-radius: .72rem; }
+.wb-public__sender { margin: 0 0 .45rem; color: var(--ui-ink) !important; font-size: .75rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.wb-public__error { padding: .75rem 1rem; border: 1px solid var(--ui-danger); border-radius: .72rem; color: var(--ui-danger) !important; }
+.wb-public .form-control { display: block; width: 100%; padding: .62rem .8rem; font: inherit; }
+.wb-public label:not(.wb-public__consent) { display: block; margin-bottom: .4rem; }
+.wb-public__consent { display: flex; align-items: flex-start; gap: .65rem; margin: .75rem 0 1.25rem; line-height: 1.5; }
+.wb-public__consent input { flex: none; width: 1.1rem; height: 1.1rem; margin-top: .15rem; accent-color: var(--ui-accent); }
+.wb-public button { display: block; width: 100%; padding: .7rem 1rem; cursor: pointer; font: inherit; }
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-theme="light"] { --wb-glass: color-mix(in srgb, var(--ui-surface) 90%, transparent); --wb-glass-input: color-mix(in srgb, var(--ui-surface) 86%, transparent); }
+    :root[data-theme="dark"] { --wb-glass: color-mix(in srgb, var(--ui-surface) 92%, transparent); --wb-glass-input: color-mix(in srgb, var(--ui-surface) 88%, transparent); }
+    .mail-workbench :is(.card, .modal-content, .dropdown-menu, .list-group-item), .wb-auth .card,
+    .mail-workbench :is(.form-control, .custom-select), .wb-auth .form-control {
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+    }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :root[data-theme] { --wb-glass: var(--ui-surface); --wb-glass-input: var(--ui-surface); }
+    .mail-workbench :is(.card, .modal-content, .dropdown-menu, .list-group-item, .form-control, .custom-select),
+    .wb-auth :is(.card, .form-control) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 35rem) { .wb-auth__links { flex-direction: column; } }

@@ -2,13 +2,17 @@
 
 @section('title', 'Application Setup')
 
+@prepend('css')
+    @include('workbench.styles')
+@endprepend
+
 @push('css')
     @livewireStyles
 @endpush
 
 @section('htmlBody')
 
-    <div class="container">
+    <main class="wb-auth"><div class="wb-auth__panel wb-auth__panel--wide"><div class="container">
         <div class="row justify-content-center">
             <div class="col-md-8">
                 @include('auth.partials.logo')
@@ -16,7 +20,8 @@
                 <livewire:setup />
             </div>
         </div>
-    </div>
+    </div></div></main>
+    @include('workbench.appearance')
 
 @endsection
 
