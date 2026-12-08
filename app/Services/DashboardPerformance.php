@@ -46,6 +46,7 @@ final class DashboardPerformance
             $month = $firstMonth->addMonths($i);
             $key = $month->format('Y-m');
             $months[] = [
+                'month' => $key,
                 'label' => $month->format('M'),
                 'sent' => $series['sent'][$key] ?? 0,
                 'delivered' => $series['delivered'][$key] ?? 0,
@@ -66,6 +67,7 @@ final class DashboardPerformance
         $sent = (int) $cohort->sent;
 
         return [
+            'current_month' => $now->format('Y-m'),
             'metrics' => $metrics,
             'months' => $months,
             'performance' => $this->performanceRows($workspace, $search, $period)

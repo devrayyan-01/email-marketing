@@ -16,15 +16,22 @@
 
 <div id="analytics-content" data-workspace="{{ $workspace->id }}" data-revision="{{ $revision ?? $counts['revision'] ?? 0 }}" data-days="{{ $days }}">
     <div class="analytics-summary-grid">
-        <a class="analytics-summary-card analytics-delivery-card" href="{{ route('sendportal.messages.index') }}"><div class="analytics-card-icon"><i class="fas fa-paper-plane" aria-hidden="true"></i></div><div><span class="analytics-card-label">Emails sent</span><strong>{{ number_format((int) ($kpi['sent'] ?? 0)) }}</strong><small>Within {{ $days }} days</small></div></a>
-        <a class="analytics-summary-card analytics-delivery-card" href="{{ route('sendportal.messages.index') }}"><div class="analytics-card-icon"><i class="fas fa-check" aria-hidden="true"></i></div><div><span class="analytics-card-label">Delivery rate</span><strong>{{ isset($kpi['delivery_rate']) ? number_format($kpi['delivery_rate'], 1).'%' : 'Unavailable' }}</strong><small>{{ number_format((int) ($kpi['delivered'] ?? 0)) }} reported delivered</small></div></a>
-        <a class="analytics-summary-card analytics-engagement-card" href="{{ route('sendportal.messages.index') }}"><div class="analytics-card-icon"><i class="fas fa-envelope-open" aria-hidden="true"></i></div><div><span class="analytics-card-label">Open rate</span><strong>{{ isset($kpi['open_rate']) ? number_format($kpi['open_rate'], 1).'%' : 'Unavailable' }}</strong><small>{{ number_format((int) ($kpi['opened'] ?? 0)) }} opened</small></div></a>
-        <a class="analytics-summary-card analytics-engagement-card" href="{{ route('sendportal.messages.index') }}"><div class="analytics-card-icon"><i class="fas fa-mouse-pointer" aria-hidden="true"></i></div><div><span class="analytics-card-label">Click rate</span><strong>{{ isset($kpi['click_rate']) ? number_format($kpi['click_rate'], 1).'%' : 'Unavailable' }}</strong><small>{{ number_format((int) ($kpi['clicked'] ?? 0)) }} clicked</small></div></a>
+        <a class="analytics-summary-card analytics-delivery-card" href="{{ route('activity.records', ['metric' => 'sent', 'days' => $days, 'basis' => 'sent']) }}"><div class="analytics-card-icon"><i class="fas fa-paper-plane" aria-hidden="true"></i></div><div><span class="analytics-card-label">Emails sent</span><strong>{{ number_format((int) ($kpi['sent'] ?? 0)) }}</strong><small>Within {{ $days }} days</small></div></a>
+        <a class="analytics-summary-card analytics-delivery-card" href="{{ route('activity.records', ['metric' => 'delivered', 'days' => $days, 'basis' => 'sent']) }}"><div class="analytics-card-icon"><i class="fas fa-check" aria-hidden="true"></i></div><div><span class="analytics-card-label">Delivery rate</span><strong>{{ isset($kpi['delivery_rate']) ? number_format($kpi['delivery_rate'], 1).'%' : 'Unavailable' }}</strong><small>{{ number_format((int) ($kpi['delivered_in_cohort'] ?? 0)) }} reported delivered</small></div></a>
+        <a class="analytics-summary-card analytics-engagement-card" href="{{ route('activity.records', ['metric' => 'opened', 'days' => $days, 'basis' => 'sent']) }}"><div class="analytics-card-icon"><i class="fas fa-envelope-open" aria-hidden="true"></i></div><div><span class="analytics-card-label">Open rate</span><strong>{{ isset($kpi['open_rate']) ? number_format($kpi['open_rate'], 1).'%' : 'Unavailable' }}</strong><small>{{ number_format((int) ($kpi['opened_in_cohort'] ?? 0)) }} opened</small></div></a>
+        <a class="analytics-summary-card analytics-engagement-card" href="{{ route('activity.records', ['metric' => 'clicked', 'days' => $days, 'basis' => 'sent']) }}"><div class="analytics-card-icon"><i class="fas fa-mouse-pointer" aria-hidden="true"></i></div><div><span class="analytics-card-label">Click rate</span><strong>{{ isset($kpi['click_rate']) ? number_format($kpi['click_rate'], 1).'%' : 'Unavailable' }}</strong><small>{{ number_format((int) ($kpi['clicked_in_cohort'] ?? 0)) }} clicked</small></div></a>
     </div>
 
     <section class="analytics-panel analytics-trend-chart" aria-labelledby="analytics-trend-title">
-        <div class="analytics-panel-heading"><div><h3 id="analytics-trend-title">Delivery and engagement trend</h3><p>Daily event counts from {{ $dailyRows->first()['label'] ?? 'the period start' }} to {{ $dailyRows->last()['label'] ?? 'today' }}</p></div><span class="analytics-period-pill">Last {{ $days }} days</span></div>
-        <div class="analytics-chart-scroll"><svg viewBox="0 0 800 270" role="img" aria-label="Daily sent, delivered, opened and clicked counts with date and count axes">
+        <div class="analytics-panel-heading"><div><h3 id="analytics-trend-title">Delivery and engagement trend</h3><p>Daily event counts from {{ $dailyRows->first()['label'] ?? 'the period start' }} to {{ $dailyRows->last()['label'] ?? 'today' }}</p></div><details class="analytics-range wb-menu">
+                <summary id="analytics-filter" class="btn btn-primary" aria-label="Filter date range, last {{ $days }} days"><i class="fas fa-filter" aria-hidden="true"></i> Filter &middot; {{ $days }} days</summary>
+                <form class="wb-popover" action="{{ route('activity.show') }}" method="get" aria-label="Date range">
+                    @foreach ([7, 30, 90] as $choice)
+                        <button id="analytics-filter-{{ $choice }}" type="submit" name="days" value="{{ $choice }}" @if($days === $choice) aria-current="true" @endif>Last {{ $choice }} days @if($days === $choice)<i class="fas fa-check" aria-hidden="true"></i>@endif</button>
+                    @endforeach
+                </form>
+            </details></div>
+        <a class="analytics-chart-scroll" href="{{ route('activity.trend', ['days' => $days]) }}" aria-label="Open daily delivery and engagement report"><svg viewBox="0 0 800 270" role="img" aria-label="Daily sent, delivered, opened and clicked counts with date and count axes">
             @for($tick = 0; $tick <= 4; $tick++)
                 @php $y = 220 - $tick * 46; @endphp
                 <line class="analytics-axis-grid" x1="48" y1="{{ $y }}" x2="760" y2="{{ $y }}" />
@@ -38,8 +45,8 @@
             @endforeach
             @foreach($series as $key => $label)<polyline class="analytics-series analytics-series-{{ $key }}" points="{{ $axisPoints[$key] }}" />@endforeach
             @foreach($dailyRows as $row)<g data-analytics-day="{{ $row['date'] }}"><desc>{{ $row['date'] }}@foreach($series as $key => $label), {{ $label }} {{ number_format((int) $row[$key]) }}@endforeach</desc></g>@endforeach
-        </svg></div>
-        <div class="analytics-legend" aria-label="Chart legend">@foreach($series as $key => $label)<span class="analytics-legend-{{ $key }}">{{ $label }}</span>@endforeach</div>
+        </svg></a>
+        <div class="analytics-legend" aria-label="Chart legend">@foreach($series as $key => $label)<a href="{{ route('activity.records', ['metric' => $key, 'days' => $days]) }}"><span class="analytics-legend-{{ $key }}">{{ $label }}</span></a>@endforeach</div>
     </section>
 
     <div class="analytics-insight-grid">

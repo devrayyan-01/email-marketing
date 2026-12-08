@@ -307,7 +307,10 @@ def verify(base_url, email, password, channel):
                 phone.wait_for_url("**/analytics")
                 expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "open")
                 expect(phone.locator(".wb-secondary-header h2")).to_be_in_viewport()
-                phone.get_by_role("link", name="Last 7 days", exact=True).tap()
+                phone.keyboard.press("Escape")
+                phone.locator("#analytics-filter").tap()
+                phone.get_by_role("button", name="Last 7 days", exact=True).tap()
+                phone.wait_for_url("**/analytics?days=7")
                 expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "closed")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
                 expect(phone.locator(".wb-header h1")).to_contain_text("Analytics")
@@ -332,10 +335,9 @@ def verify(base_url, email, password, channel):
                     for palette in ("cyan", "custom"):
                         phone.evaluate("value => WorkbenchAppearance.set(value)", {"mode": mode, "palette": palette, "custom": "#2277aa"})
                         for selector, prop, token in (
-                            (".analytics-period-form button", "background-color", "accent"),
-                            (".analytics-period-form button", "color", "on-accent"),
+                            ("#analytics-filter", "background-color", "accent"),
+                            ("#analytics-filter", "color", "on-accent"),
                             (".analytics-comparison-target", "color", "text"),
-                            (".analytics-period-pill", "color", "text"),
                             (".analytics-panel-heading p", "color", "muted"),
                             (".wb-nav-link[aria-current=page]", "color", "text"),
                             (".analytics-series-sent", "stroke", "accent"),

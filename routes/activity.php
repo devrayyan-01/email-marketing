@@ -24,6 +24,8 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function
     Route::get('/dashboard/overview/{workspace}', [WorkspaceActivityController::class, 'overview'])->whereNumber('workspace')->name('activity.overview');
     Route::get('/campaign-reports', [\Sendportal\Base\Http\Controllers\DashboardController::class, 'index'])->name('activity.reports');
     Route::get('/analytics', [WorkspaceActivityController::class, 'show'])->name('activity.show');
+    Route::get('/analytics/records/{metric}', \App\Http\Controllers\AnalyticsRecordsController::class)->name('activity.records');
+    Route::get('/analytics/trend', [WorkspaceActivityController::class, 'show'])->name('activity.trend');
     Route::get('/analytics/forms', [WorkspaceActivityController::class, 'show'])->name('activity.forms');
     Route::get('/analytics/campaigns', [WorkspaceActivityController::class, 'show'])->name('activity.campaigns');
     Route::get('/analytics/content/{workspace}', [WorkspaceActivityController::class, 'analyticsContent'])->whereNumber('workspace')->name('activity.analytics-content');

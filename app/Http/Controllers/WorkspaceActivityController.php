@@ -37,6 +37,9 @@ class WorkspaceActivityController extends Controller
         abort_unless($workspace && $request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
         $days = $request->integer('days', 30);
+        if ($request->routeIs('activity.trend')) {
+            return view('activity.trend', $analytics->data($workspace->id, $days));
+        }
         if ($request->routeIs('activity.forms', 'activity.campaigns')) {
             return view('activity.detail', $analytics->data($workspace->id, $days) + ['isForms' => $request->routeIs('activity.forms')]);
         }

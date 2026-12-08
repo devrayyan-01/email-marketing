@@ -1,7 +1,7 @@
 @php
     $sections = [
         'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports']]],
-        'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns'], [['Overview', 'activity.show'], ['Last 7 days', 'activity.show', ['days' => 7]], ['Last 30 days', 'activity.show', ['days' => 30]], ['Last 90 days', 'activity.show', ['days' => 90]], ['Form conversion', 'activity.forms', ['days' => $days ?? 30]], ['Campaign comparison', 'activity.campaigns', ['days' => $days ?? 30]]]],
+        'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend','activity.records'], [['Overview', 'activity.show'], ['Form conversion', 'activity.forms', ['days' => $days ?? 30]], ['Campaign comparison', 'activity.campaigns', ['days' => $days ?? 30]]]],
         'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent'], ['Campaign editor', 'editor.index']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
         'subscribers' => ['Subscribers', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All subscribers', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
@@ -86,7 +86,6 @@
                                     $fragment = $item[3] ?? null;
                                     $href = route($name, $parameters).($fragment ? '#'.$fragment : '');
                                     $current = request()->routeIs($name) && !$fragment;
-                                    if ($name === 'activity.show') $current = $current && (array_key_exists('days', $parameters) ? request()->has('days') && (int) request()->query('days') === (int) $parameters['days'] : !request()->has('days'));
                                 @endphp
                                 <a class="wb-secondary-link" data-secondary-link="{{ $name }}" href="{{ $href }}" @if($current) aria-current="page" @endif>{{ $label }}</a>
                             @endif

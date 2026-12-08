@@ -124,6 +124,25 @@ try {
         count($rightOnly['forms']) === 1 && $rightOnly['forms'][0]['id'] === $right['form'] &&
         count($rightOnly['campaigns']) === 1 && $rightOnly['campaigns'][0]['id'] === $right['campaign'],
         'analytics leaked records between workspaces');
+
+    $userId = DB::table('users')->insertGetId([
+        'name' => 'Analytics report test', 'email' => Str::uuid().'@example.invalid',
+        'password' => Str::random(32), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('workspaces')->insert(['id' => $workspace, 'owner_id' => $userId, 'name' => 'Report test']);
+    DB::table('workspace_users')->insert(['workspace_id' => $workspace, 'user_id' => $userId, 'role' => 'owner']);
+    $user = App\Models\User::findOrFail($userId);
+    $user->current_workspace_id = $workspace;
+    $report = static function (string $metric, array $filters) use ($user) {
+        $request = Illuminate\Http\Request::create('/analytics/records/'.$metric, 'GET', $filters);
+        $request->setUserResolver(static fn () => $user);
+        return app(App\Http\Controllers\AnalyticsRecordsController::class)($request, $metric)->getData()['records'];
+    };
+    $makeMessage($workspace, $left, $today->subDays(20), opened: $today);
+    $assert($report('opened', ['days' => 7])->total() === 2, 'event report omitted a late open');
+    $assert($report('opened', ['days' => 7, 'basis' => 'sent'])->total() === 1, 'open rate report used the event date instead of the send date');
+    $assert($report('sent', ['months' => 6, 'recipient' => "analytics-{$other}@example.invalid"])->total() === 0, 'recipient report crossed workspace boundaries');
+    $assert($report('sent', ['all' => 1])->total() === 5, 'all-time record count was limited by date or included foreign messages');
 } catch (Throwable $e) {
     $failure = $e;
 } finally {

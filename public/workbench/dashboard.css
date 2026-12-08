@@ -63,9 +63,13 @@
 .dashboard-chart-gridlines small{position:absolute;inset:auto calc(100% + .35rem) auto auto;transform:translateY(-50%);font-size:.58rem;color:var(--dashboard-muted)}
 .dashboard-chart-month {position:relative;z-index:1;display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:end;gap:.55rem}
 .dashboard-chart-stack {display:flex;flex-direction:column-reverse;width:min(56%,2.5rem);height:calc(100% - 1.6rem);justify-content:flex-start;border-radius:.25rem .25rem 0 0;overflow:hidden}
-.dashboard-chart-stack span {display:block;width:100%;min-height:0;background:var(--dashboard-accent)}
+.dashboard-chart-stack a {display:block;width:100%;min-height:0;background:var(--dashboard-accent)}
 .dashboard-chart-stack .is-delivered {opacity:.62}
 .dashboard-chart-stack .is-opened {opacity:.28}
+.dashboard-chart-month-label::after,.dashboard-recipient-link::after {content:"";position:absolute;inset:0}
+.dashboard-chart-stack a {position:relative;z-index:1}
+.dashboard-performance-table tbody tr {position:relative}
+.dashboard-overview a:focus-visible {outline-offset:-2px}
 .dashboard-chart-month-label {height:1.05rem;color:var(--dashboard-muted);font-size:.62rem;line-height:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dashboard-chart-empty {align-self:center;width:100%;text-align:center;color:var(--dashboard-muted);font-size:.76rem}
 .dashboard-detail-grid {display:grid;grid-template-columns:minmax(0,68%) minmax(0,1fr);gap:1.1rem;align-items:start}

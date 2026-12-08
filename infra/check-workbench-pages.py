@@ -13,7 +13,8 @@ import argparse
 import csv
 import os
 import re
-from urllib.parse import urljoin, urlparse
+import time
+from urllib.parse import parse_qs, urljoin, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -179,6 +180,37 @@ def verify_dashboard(page, base_url):
 
 def verify_dashboard_actions(page, base_url):
     """Use read-only filters and download; no application records are changed."""
+    for metric in ("sent", "delivered", "subscribed", "unsubscribed"):
+        page.locator(f'.dashboard-metric[data-metric="{metric}"]').click()
+        assert urlparse(page.url).path.endswith("/records/" + metric) and "month=" in page.url
+        expect(page.locator("main table")).to_be_visible()
+        page.go_back()
+    month = page.locator(".dashboard-chart-month-label").first
+    expected = month.get_attribute("href")
+    month.click()
+    expect(page).to_have_url(expected)
+    page.go_back()
+    segment = page.locator(".dashboard-chart-stack a").first
+    if segment.count():
+        expected = segment.get_attribute("href")
+        segment.click()
+        expect(page).to_have_url(expected)
+        page.go_back()
+    row = page.locator("tr:has(.dashboard-recipient-link)").first
+    if row.count():
+        recipient = row.locator("th").get_attribute("title")
+        cell = row.locator("td").last
+        cell.scroll_into_view_if_needed()
+        box = cell.bounding_box()
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.wait_for_url("**/analytics/records/sent?**")
+        assert parse_qs(urlparse(page.url).query)["recipient"] == [recipient]
+        emails = page.locator("tbody th").all_text_contents()
+        assert emails and all(email.strip().lower() == recipient.lower() for email in emails)
+        page.go_back()
+    page.locator(".dashboard-gauge").last.click()
+    assert urlparse(page.url).path.endswith("/records/opened") and "basis=sent" in page.url
+    page.go_back()
     query = "no-such-recipient-for-dashboard-check@example.test"
     search = page.locator(".dashboard-search-form input[name=q]")
     search.fill(query)
@@ -245,7 +277,7 @@ def verify_analytics(page, base_url, filters=False):
     open_page(page, base_url + "/analytics")
     secondary = page.locator("#workspace-secondary-navigation")
     for label in ("Last 7 days", "Last 30 days", "Last 90 days"):
-        expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
+        expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(0)
     root = page.locator("#workspace-activity")
     expect(root).to_be_visible()
     expect(root.locator("#activity-status")).to_have_text("Live", timeout=15000)
@@ -281,7 +313,7 @@ def verify_analytics(page, base_url, filters=False):
     expect(totals.locator(".analytics-signal-row")).to_have_count(10)
     expect(totals.locator("[data-meter]")).to_have_count(10)
     for link in totals.locator("a:has([data-count])").all():
-        assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/messages", "/replies")
+        assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/replies", *(f"/analytics/records/{metric}" for metric in ("unsubscribed", "sent", "delivered", "bounced", "complained")))
     for key, status in (("queued", "2"), ("sending", "3")):
         href = totals.locator(f'a:has([data-count="{key}"])').get_attribute("href")
         assert urlparse(href).path == "/campaigns"
@@ -290,15 +322,24 @@ def verify_analytics(page, base_url, filters=False):
     expect(content.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(30)
     expect(content.locator(".analytics-trend-chart [data-analytics-day] desc")).to_have_count(30)
     expect(content.locator(".analytics-trend-chart table:visible")).to_have_count(0)
-    period = page.locator("form.analytics-period-form select[name=days]")
-    expect(period).to_have_value("30")
+    range_button = content.locator(".analytics-trend-chart #analytics-filter")
+    expect(range_button).to_have_accessible_name("Filter date range, last 30 days")
     if filters:
+        for index, metric in enumerate(("sent", "delivered", "opened", "clicked")):
+            card = content.locator(".analytics-summary-card").nth(index)
+            card.click()
+            assert urlparse(page.url).path.endswith("/records/" + metric)
+            assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "basis": ["sent"]}
+            expect(page.locator("main table")).to_be_visible()
+            page.go_back()
+        content.locator(".analytics-chart-scroll").click()
+        expect(page.locator("main tbody tr")).to_have_count(30)
+        page.go_back()
         for days in ("7", "90", "30"):
-            period.select_option(days)
-            page.locator("form.analytics-period-form").get_by_role("button", name="Apply").click()
+            range_button.click()
+            page.get_by_role("button", name=f"Last {days} days", exact=True).click()
             page.wait_for_function("days => new URL(location.href).searchParams.get('days') === days", arg=days)
-            period = page.locator("form.analytics-period-form select[name=days]")
-            expect(period).to_have_value(days)
+            expect(range_button).to_have_accessible_name(f"Filter date range, last {days} days")
             expect(page.locator("#analytics-content .analytics-trend-chart")).to_be_visible()
             expect(page.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(int(days))
 
@@ -556,6 +597,14 @@ def verify(base_url, email, password, channel):
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel=channel)
         context = browser.new_context(ignore_https_errors=True, viewport={"width": 1440, "height": 900})
+        # Rapid page changes in this sweep share the same 60/minute subscription allowance.
+        next_subscription = 0.0
+        def pace_subscription(route):
+            nonlocal next_subscription
+            time.sleep(max(0, next_subscription - time.monotonic()))
+            next_subscription = time.monotonic() + 1.1
+            route.continue_()
+        context.route("**/broadcasting/auth", pace_subscription)
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))

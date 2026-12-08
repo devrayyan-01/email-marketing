@@ -15,13 +15,6 @@
         </div>
         <div class="analytics-heading-controls">
             <span class="analytics-live-badge"><span aria-hidden="true"></span><span id="activity-status" role="status">Connecting&hellip;</span></span>
-            <form class="analytics-period-form" action="{{ route('activity.show') }}" method="get">
-                <label for="analytics-days">Date range</label>
-                <select id="analytics-days" name="days">
-                    @foreach ([7, 30, 90] as $choice)<option value="{{ $choice }}" @selected((int) $days === $choice)>Last {{ $choice }} days</option>@endforeach
-                </select>
-                <button type="submit">Apply</button>
-            </form>
         </div>
     </div>
 
@@ -33,7 +26,7 @@
             @php $audienceMax = max(1, (int) $counts['contacts'], (int) $counts['optouts']); @endphp
             <section class="analytics-signal-group" aria-labelledby="analytics-audience-signals"><h4 id="analytics-audience-signals">Audience</h4>
                 @foreach(['contacts','optouts'] as $key)
-                    <a class="analytics-signal-row" href="{{ route('sendportal.subscribers.index') }}"><span class="analytics-signal-label"><span>{{ $labels[$key] }}</span><strong data-count="{{ $key }}">{{ number_format($counts[$key]) }}</strong></span><span class="analytics-signal-track" aria-hidden="true"><span data-meter="{{ $key }}" style="width:{{ (int) $counts[$key] / $audienceMax * 100 }}%"></span></span></a>
+                    <a class="analytics-signal-row" href="{{ $key === 'optouts' ? route('activity.records', ['metric' => 'unsubscribed', 'all' => 1]) : route('sendportal.subscribers.index') }}"><span class="analytics-signal-label"><span>{{ $labels[$key] }}</span><strong data-count="{{ $key }}">{{ number_format($counts[$key]) }}</strong></span><span class="analytics-signal-track" aria-hidden="true"><span data-meter="{{ $key }}" style="width:{{ (int) $counts[$key] / $audienceMax * 100 }}%"></span></span></a>
                 @endforeach
             </section>
             @php $campaignMax = max(1, (int) $counts['campaigns'], (int) $counts['queued'], (int) $counts['sending']); @endphp
@@ -46,7 +39,7 @@
             @php $deliveryMax = max(1, ...array_map(fn ($key) => (int) $counts[$key], ['submitted','delivered','bounces','complaints','replies'])); @endphp
             <section class="analytics-signal-group" aria-labelledby="analytics-delivery-signals"><h4 id="analytics-delivery-signals">Delivery and response</h4>
                 @foreach(['submitted','delivered','bounces','complaints','replies'] as $key)
-                    <a class="analytics-signal-row" href="{{ $key === 'replies' ? route('replies.index') : route('sendportal.messages.index') }}"><span class="analytics-signal-label"><span>{{ $labels[$key] }}</span><strong data-count="{{ $key }}">{{ number_format($counts[$key]) }}</strong></span><span class="analytics-signal-track" aria-hidden="true"><span data-meter="{{ $key }}" style="width:{{ (int) $counts[$key] / $deliveryMax * 100 }}%"></span></span></a>
+                    <a class="analytics-signal-row" href="{{ $key === 'replies' ? route('replies.index') : route('activity.records', ['metric' => ['submitted' => 'sent', 'delivered' => 'delivered', 'bounces' => 'bounced', 'complaints' => 'complained'][$key], 'all' => 1]) }}"><span class="analytics-signal-label"><span>{{ $labels[$key] }}</span><strong data-count="{{ $key }}">{{ number_format($counts[$key]) }}</strong></span><span class="analytics-signal-track" aria-hidden="true"><span data-meter="{{ $key }}" style="width:{{ (int) $counts[$key] / $deliveryMax * 100 }}%"></span></span></a>
                 @endforeach
             </section>
         </div>

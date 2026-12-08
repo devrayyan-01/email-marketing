@@ -22,6 +22,10 @@ function updateReport(updated) {
     const regions = [...current.querySelectorAll('.wb-records')];
     const positions = regions.map(el => [el.scrollLeft, el.scrollTop]);
     const focusedRegion = regions.indexOf(active);
+    if (current.querySelector('.analytics-range[open]')) {
+        const filter = updated.querySelector('.analytics-range');
+        if (filter) filter.open = true;
+    }
     current.replaceWith(updated);
     document.dispatchEvent(new Event('workspace:records-updated'));
     updated.querySelectorAll('.wb-records').forEach((el, i) => {
