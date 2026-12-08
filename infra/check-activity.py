@@ -33,7 +33,37 @@ def verify_overview(page, workspace, subscribers, own_email=None, other_email=No
         expect(overview.locator('section[aria-labelledby="growth-title"] tbody tr').last).to_contain_text(str(subscribers))
 
 
-def verify(project, port):
+def verify_replies(left, right, fixture, base, accounts):
+    # Enter through the shared navigation and receive a signed reply while the inbox is open.
+    left.get_by_role("link", name="Replies", exact=True).click()
+    expect(left.locator("#replies-status")).to_have_text("Live", timeout=15000)
+    expect(left.locator("#reply-list .wb-empty-record")).to_be_visible()
+    signed = fixture("left", "reply-history")
+    expect(left.locator("#reply-list tbody tr")).to_have_count(25)
+    headers = {"Content-Type": "application/json", "X-Outreach-Timestamp": signed["timestamp"],
+               "X-Outreach-Signature": signed["signature"]}
+    for result in ("recorded", "duplicate"):
+        response = left.request.post(base + "/api/outreach/events", headers=headers, data=signed["body"])
+        assert response.ok and response.json()["status"] == result
+    newest = left.locator("#reply-list tbody tr").first
+    expect(newest).to_contain_text("respondent@example.test")
+    link = newest.get_by_role("link", name="A new answer")
+    assert right.request.get(link.get_attribute("href")).status == 404
+    assert right.request.get(base + f"/replies/snapshot/{accounts[0]['workspace']}").status == 403
+    other_inbox = right.request.get(base + "/replies")
+    assert other_inbox.ok and "A new answer" not in other_inbox.text()
+    link.click()
+    expect(left.locator(".wb-reply-text")).to_have_text("First line\n<b>Plain text</b>")
+    assert left.locator(".wb-reply-text b").count() == 0
+    left.get_by_role("link", name="Back to replies").click()
+    left.locator('#reply-list .pagination a[href$="page=2"]').first.click()
+    expect(left.locator("#reply-list tbody tr")).to_have_count(1)
+    left.locator("#reply-list tbody a").click()
+    expect(left.get_by_text("This reply was recorded without message text.")).to_be_visible()
+    print("Verified signed reply ingestion, live inbox, retry deduplication, historical pagination, message text and workspace isolation.", flush=True)
+
+
+def verify(project, port, replies_only=False):
     if not project.startswith("email-marketing-recovery-"):
         raise ValueError("This test creates disposable users and requires a recovery stack")
     base = f"https://localhost:{port}"
@@ -62,6 +92,9 @@ def verify(project, port):
             page.locator('[name=email]').fill(account["email"])
             page.locator('[name=password]').fill(password)
             page.locator('button[type=submit]').click()
+            if replies_only:
+                pages.append(page)
+                continue
             page.goto(base + "/live-activity", wait_until="domcontentloaded")
             expect(page.locator("#activity-status")).to_have_text("Live", timeout=15000)
             pages.append(page)
@@ -73,6 +106,11 @@ def verify(project, port):
             overviews.append(overview)
 
         left, right = pages
+        if replies_only:
+            fixture("left", "contact")
+            verify_replies(left, right, fixture, base, accounts)
+            browser.close()
+            return
         left_overview, right_overview = overviews
         contacts = '[data-count=contacts]'
         mirror = left.context.new_page()
@@ -142,6 +180,7 @@ def verify(project, port):
         assert len(overview_requests[0]) == 2, "Expected exactly one overview catch-up fetch"
         assert len(overview_requests[1]) == 2, "Other workspace should refresh once on reconnect"
         print("Verified reconnect catches up the missed change with one snapshot.", flush=True)
+
         browser.close()
 
 
@@ -149,5 +188,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True)
     parser.add_argument("--port", type=int, default=18443)
+    parser.add_argument("--replies", action="store_true", help="Verify signed ingestion and the Replies inbox")
     options = parser.parse_args()
-    verify(options.project, options.port)
+    verify(options.project, options.port, options.replies)

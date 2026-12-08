@@ -18,6 +18,7 @@
         ['Templates', 'sendportal.templates.index', 'sendportal.templates.*', 'clone'],
         ['Subscribers', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
         ['Messages', 'sendportal.messages.index', 'sendportal.messages.*', 'envelope'],
+        ['Replies', 'replies.index', 'replies.*', 'reply'],
     ];
     if ($isOwner) {
         $links[] = ['Outreach', 'outreach.index', 'outreach.*', 'share-alt'];

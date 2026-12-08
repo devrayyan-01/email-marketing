@@ -73,4 +73,5 @@
 
     refresh();
     document.addEventListener('workspace:overview-updated', () => queueMicrotask(refresh));
+    document.addEventListener('workspace:replies-updated', refresh);
 })();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\WorkspaceActivityController;
+use App\Http\Controllers\ReplyController;
 use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
@@ -14,6 +15,9 @@ Route::get('/local-preview-access', function (Request $request) {
 });
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function () {
+    Route::get('/replies', [ReplyController::class, 'index'])->name('replies.index');
+    Route::get('/replies/snapshot/{workspace}', [ReplyController::class, 'snapshot'])->whereNumber('workspace')->name('replies.snapshot');
+    Route::get('/replies/{id}', [ReplyController::class, 'show'])->whereNumber('id')->name('replies.show');
     Route::get('/dashboard/overview/{workspace}', [WorkspaceActivityController::class, 'overview'])->whereNumber('workspace')->name('activity.overview');
     Route::get('/campaign-reports', [\Sendportal\Base\Http\Controllers\DashboardController::class, 'index'])->name('activity.reports');
     Route::get('/live-activity', [WorkspaceActivityController::class, 'show'])->name('activity.show');

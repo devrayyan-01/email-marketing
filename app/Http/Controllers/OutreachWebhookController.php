@@ -32,6 +32,9 @@ final class OutreachWebhookController extends Controller
             'message_id' => ['required', 'integer', 'min:1'],
             'event_type' => ['required', 'in:delivered,reply,bounce,complaint'],
             'occurred_at' => ['required', 'date'],
+            'reply_from' => ['exclude_unless:event_type,reply', 'nullable', 'email', 'max:255'],
+            'reply_subject' => ['exclude_unless:event_type,reply', 'nullable', 'string', 'max:998'],
+            'reply_text' => ['exclude_unless:event_type,reply', 'nullable', 'string', 'max:1000000'],
         ])->validate();
 
         $message = Message::query()
@@ -56,6 +59,9 @@ final class OutreachWebhookController extends Controller
                 'workspace_id' => $message->workspace_id,
                 'message_id' => $message->id,
                 'event_type' => $input['event_type'],
+                'reply_from' => $input['event_type'] === 'reply' ? ($input['reply_from'] ?? $locked->recipient_email) : null,
+                'reply_subject' => $input['reply_subject'] ?? null,
+                'reply_text' => $input['reply_text'] ?? null,
                 'occurred_at' => $occurredAt,
                 'created_at' => now('UTC'),
             ]);

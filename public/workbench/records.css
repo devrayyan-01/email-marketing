@@ -1,4 +1,5 @@
 /* Keep navigation, section headings and pagination outside the scrolling records. */
+.wb-reply-text {white-space:pre-wrap;overflow-wrap:anywhere;max-inline-size:75ch}
 .mail-workbench .wb-records,
 .mail-workbench .card-table:has(> table > thead) {
     max-block-size: min(var(--wb-record-limit, 18rem), 60svh);
