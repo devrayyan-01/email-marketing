@@ -28,14 +28,14 @@
 
     @include('activity.analytics-content')
 
-    <details class="analytics-live-totals">
-        <summary><span>Live workspace totals</span><span>All-time counts <i class="fas fa-chevron-down" aria-hidden="true"></i></span></summary>
+    <section class="analytics-live-totals" aria-labelledby="analytics-totals-heading">
+        <h3 id="analytics-totals-heading" class="analytics-data-title">Live workspace totals (all time)</h3>
         <div class="analytics-live-grid">
             @foreach ($labels as $key => $label)
                 <div><span>{{ $label }}</span><strong data-count="{{ $key }}">{{ number_format($counts[$key]) }}</strong></div>
             @endforeach
         </div>
-    </details>
+    </section>
     <a class="analytics-history-link" href="{{ route('activity.reports') }}">Campaign history and subscriber growth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
 </div>
 <script defer src="{{ asset('js/workspace-activity.js') }}"></script>

@@ -81,6 +81,8 @@ def verify(base_url, email, password, channel):
             expect(page.locator(".workbench-overview[data-dashboard]")).to_be_visible()
             expect(page.locator('.dashboard-metric[data-metric]')).to_have_count(4)
             expect(page.get_by_role("navigation", name="Main navigation")).to_be_visible()
+            expect(page.locator(".mail-sidebar-nav").get_by_role("link", name="Campaigns")).to_be_visible()
+            expect(page.locator(".mail-sidebar-nav").get_by_role("link", name="Campaign editor")).to_have_count(0)
 
             # The compact rail is visible on click, persists, and stays compact on pointer hover.
             sidebar = page.locator(".mail-sidebar")
@@ -256,6 +258,31 @@ def verify(base_url, email, password, channel):
                 phone.wait_for_url("**/analytics")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
                 expect(phone.locator(".wb-header h1")).to_contain_text("Analytics")
+                phone.locator(".wb-mobile-toggle").tap()
+                phone.get_by_role("link", name="Campaigns", exact=True).tap()
+                phone.wait_for_url("**/campaigns")
+                expect(phone.locator("a.campaign-editor-link")).to_be_visible()
+                for region in ("#analytics-chart-data table", "#analytics-campaign-detail table", ".analytics-live-grid"):
+                    expect(phone.locator(region)).to_be_visible()
+                for mode in ("light", "dark"):
+                    for palette in ("cyan", "custom"):
+                        phone.evaluate("value => WorkbenchAppearance.set(value)", {"mode": mode, "palette": palette, "custom": "#2277aa"})
+                        for selector, prop, token in (
+                            (".analytics-period-form button", "background-color", "accent"),
+                            (".analytics-period-form button", "color", "on-accent"),
+                            (".analytics-history-link", "color", "ink"),
+                            (".analytics-series-sent", "stroke", "accent"),
+                        ):
+                            match = phone.locator(selector).evaluate("""(el, args) => {
+                                const [prop, token] = args;
+                                const probe = document.createElement('span');
+                                probe.style.color = 'var(--ui-' + token + ')';
+                                el.parentNode.appendChild(probe);
+                                const expected = getComputedStyle(probe).color;
+                                probe.remove();
+                                return getComputedStyle(el).getPropertyValue(prop) === expected;
+                            }""", [prop, token])
+                            assert match, f"Analytics {selector} {prop} ignores {palette} in {mode} mode"
             finally:
                 phone_context.close()
 

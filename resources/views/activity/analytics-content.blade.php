@@ -54,7 +54,7 @@
                 @endforeach
             </svg>
         </div>
-        <details id="analytics-chart-data" class="analytics-chart-data"><summary>View daily counts</summary><div class="analytics-table-scroll wb-records" tabindex="0" aria-label="Daily email activity counts, scroll for more rows"><table><thead><tr><th scope="col">Date</th>@foreach($series as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead><tbody>@foreach($dailyRows as $row)<tr><th scope="row">{{ $row['date'] }}</th>@foreach($series as $key => $label)<td>{{ number_format((int) ($row[$key] ?? 0)) }}</td>@endforeach</tr>@endforeach</tbody></table></div></details>
+        <section aria-labelledby="analytics-daily-heading" id="analytics-chart-data" class="analytics-chart-data"><h4 id="analytics-daily-heading" class="analytics-data-title">Daily counts</h4><div class="analytics-table-scroll wb-records" tabindex="0" aria-label="Daily email activity counts, scroll for more rows"><table><thead><tr><th scope="col">Date</th>@foreach($series as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead><tbody>@foreach($dailyRows as $row)<tr><th scope="row">{{ $row['date'] }}</th>@foreach($series as $key => $label)<td>{{ number_format((int) ($row[$key] ?? 0)) }}</td>@endforeach</tr>@endforeach</tbody></table></div></section>
     </section>
 
     <div class="analytics-insight-grid">
@@ -80,7 +80,7 @@
                     <tr><td class="analytics-empty" colspan="5">No campaign sends in this period.</td></tr>
                 @endforelse
             </tbody></table></div>
-            <details id="analytics-campaign-detail" class="analytics-campaign-detail"><summary>Delivery issues and engagement counts</summary><div class="analytics-table-scroll wb-records" tabindex="0" aria-label="Campaign delivery issues and engagement counts, scroll for more rows"><table><thead><tr><th scope="col">Campaign</th><th scope="col">Delivered</th><th scope="col">Opened</th><th scope="col">Clicked</th><th scope="col">Bounced</th><th scope="col">Complained</th></tr></thead><tbody>@foreach($campaignRows as $campaign)<tr><th scope="row">{{ $campaign['name'] }}</th>@foreach(['delivered','opened','clicked','bounced','complained'] as $field)<td>{{ number_format((int) ($campaign[$field] ?? 0)) }}</td>@endforeach</tr>@endforeach</tbody></table></div></details>
+            <section aria-labelledby="analytics-issues-heading" id="analytics-campaign-detail" class="analytics-campaign-detail"><h4 id="analytics-issues-heading" class="analytics-data-title">Delivery and engagement counts</h4><div class="analytics-table-scroll wb-records" tabindex="0" aria-label="Campaign delivery issues and engagement counts, scroll for more rows"><table><thead><tr><th scope="col">Campaign</th><th scope="col">Delivered</th><th scope="col">Opened</th><th scope="col">Clicked</th><th scope="col">Bounced</th><th scope="col">Complained</th></tr></thead><tbody>@forelse($campaignRows as $campaign)<tr><th scope="row">{{ $campaign['name'] }}</th>@foreach(['delivered','opened','clicked','bounced','complained'] as $field)<td>{{ number_format((int) ($campaign[$field] ?? 0)) }}</td>@endforeach</tr>@empty<tr><td colspan="6">@include('workbench.empty', ['message' => 'No campaign sends in this period'])</td></tr>@endforelse</tbody></table></div></section>
         </section>
     </div>
 </div>
