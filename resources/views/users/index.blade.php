@@ -8,7 +8,7 @@
 
     <div class="row">
         <div class="col-lg-8 offset-lg-2">
-            <div class="card">
+            <div class="card" id="workspace-members">
                 <div class="card-header">
                     {{ __('Current Users') }}
                 </div>
@@ -59,7 +59,7 @@
             </div>
 
             @if ( auth()->user()->ownsCurrentWorkspace())
-                <div class="card mt-3">
+                <div class="card mt-3" id="workspace-invitations">
                     <div class="card-header">
                         {{ __('Invited Users') }}
                     </div>
@@ -100,7 +100,7 @@
             @endif
 
             @if ( auth()->user()->ownsCurrentWorkspace())
-                <div class="card mt-3">
+                <div class="card mt-3" id="workspace-invite">
                     <div class="card-header">
                         {{ __('Invite User') }}
                     </div>

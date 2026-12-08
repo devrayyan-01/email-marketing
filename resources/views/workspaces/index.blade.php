@@ -9,7 +9,7 @@
     <div class="row">
         <div class="col-lg-8 offset-lg-2">
 
-            <div class="card">
+            <div class="card" id="workspace-list">
                 <div class="card-header">
                     {{ __('Current Workspaces') }}
                 </div>
@@ -56,7 +56,7 @@
                 </div>
             </div>
 
-            <div class="card mt-3">
+            <div class="card mt-3" id="workspace-invitations">
                     <div class="card-header">
                         <div class="card-header-inner">
                             {{ __('Invitations') }}
@@ -116,7 +116,7 @@
                     </div>
                 </div>
 
-            <div class="card mt-3">
+            <div class="card mt-3" id="workspace-create">
                 <div class="card-header">
                     <div class="card-header-inner">
                         {{ __('Add Workspace') }}

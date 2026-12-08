@@ -24,6 +24,11 @@ def open_page(page, url, shell=True):
     if shell:
         expect(page.locator("[data-workbench]")).to_be_visible(timeout=15000)
         expect(page.locator(".wb-header h1")).to_be_visible()
+        secondary = page.locator(".mail-sidebar #workspace-secondary-navigation")
+        expect(secondary).to_have_count(1)
+        expect(secondary.locator(".wb-secondary-header h2")).not_to_be_empty()
+        assert secondary.locator(".wb-secondary-group .wb-secondary-link[data-secondary-link][href]").count(), \
+            f"{url}: section navigation has no destinations"
         assert_header_geometry(page, url)
     return response
 
@@ -73,17 +78,23 @@ def assert_no_visible_overflow(page, label):
 
 
 def verify_font_and_header(page, reference_font=None):
+    page.evaluate("document.fonts.ready")
     values = page.evaluate(
-        """() => ({font: getComputedStyle(document.body).fontFamily,
+        """() => ({body: getComputedStyle(document.body).fontFamily,
             header: getComputedStyle(document.querySelector('.wb-header h1')).fontFamily,
+            brand: getComputedStyle(document.querySelector('.mail-sidebar .wb-brand')).fontFamily,
+            nav: getComputedStyle(document.querySelector('.mail-sidebar-nav .wb-nav-link')).fontFamily,
+            main: getComputedStyle(document.querySelector('.main-content')).fontFamily,
             title: document.querySelector('.wb-header h1').textContent.trim()})"""
     )
     assert values["title"], "Header title is empty"
-    assert "inter" in values["font"].lower(), f"Desk font differs: {values}"
-    assert values["font"] == values["header"], f"Header font differs: {values}"
+    for key in ("body", "nav", "main"):
+        assert "space grotesk" in values[key].lower(), f"{key} typography differs: {values}"
+    for key in ("header", "brand"):
+        assert "orbitron" in values[key].lower(), f"{key} typography differs: {values}"
     if reference_font:
-        assert values["font"] == reference_font, f"Font changed across pages: {values}"
-    return values["font"]
+        assert {key: values[key] for key in reference_font} == reference_font, f"Fonts changed across pages: {values}"
+    return {key: values[key] for key in ("body", "header", "brand", "nav", "main")}
 
 
 def verify_records(panel, label, expect_rows=False):
@@ -93,6 +104,7 @@ def verify_records(panel, label, expect_rows=False):
     expect(records).to_be_visible()
     table = records.locator("table")
     expect(table).to_be_visible()
+    expect(table).to_have_css("font-family", re.compile("Space Grotesk", re.I))
     expect(table.locator("thead tr")).to_have_count(1)
     rows = table.locator("tbody tr")
     assert rows.count(), f"{label}: table has no body or empty-state row"
@@ -148,10 +160,13 @@ def verify_records(panel, label, expect_rows=False):
 
 def verify_dashboard(page, base_url):
     open_page(page, base_url + "/")
+    for label in ("Overview", "Analytics", "Campaign history"):
+        expect(page.locator("#workspace-secondary-navigation").get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     expect(page.locator(".workbench-overview[data-dashboard]")).to_be_visible()
     for metric in ("sent", "delivered", "subscribed", "unsubscribed"):
         card = page.locator(f'.dashboard-metric[data-metric="{metric}"]')
         expect(card).to_be_visible()
+        expect(card.locator("strong")).to_have_css("font-family", re.compile("Space Grotesk", re.I))
         assert card.inner_text().strip(), f"{metric} metric is empty"
     expect(page.locator(".dashboard-chart")).to_be_visible()
     expect(page.locator(".dashboard-performance-table")).to_be_visible()
@@ -227,6 +242,9 @@ def verify_reports(page, base_url):
 
 def verify_analytics(page, base_url, filters=False):
     open_page(page, base_url + "/analytics")
+    secondary = page.locator("#workspace-secondary-navigation")
+    for label in ("Last 7 days", "Last 30 days", "Last 90 days"):
+        expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     root = page.locator("#workspace-activity")
     expect(root).to_be_visible()
     expect(root.locator("#activity-status")).to_have_text("Live", timeout=15000)
@@ -287,6 +305,9 @@ def verify_analytics(page, base_url, filters=False):
 
 def verify_campaigns(page, base_url, filters=False):
     open_page(page, base_url + "/campaigns")
+    secondary = page.locator("#workspace-secondary-navigation")
+    for label in ("Draft campaigns", "Sent campaigns", "Campaign editor"):
+        expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     workbench = page.locator(".campaign-workbench")
     assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
@@ -386,6 +407,16 @@ def verify_campaigns(page, base_url, filters=False):
         assert_in_place("Browser Forward")
         expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "sent")
 
+        secondary = page.locator("#workspace-secondary-navigation")
+        secondary.locator('[data-secondary-link="sendportal.campaigns.index"]').click()
+        page.wait_for_function("location.pathname === '/campaigns'")
+        assert_in_place("Secondary Draft link")
+        expect(secondary.locator('[data-secondary-link="sendportal.campaigns.index"]')).to_have_attribute("aria-current", "page")
+        secondary.locator('[data-secondary-link="sendportal.campaigns.sent"]').click()
+        page.wait_for_function("location.pathname === '/campaigns/sent'")
+        assert_in_place("Secondary Sent link")
+        expect(secondary.locator('[data-secondary-link="sendportal.campaigns.sent"]')).to_have_attribute("aria-current", "page")
+
         page.locator("#campaign-search").fill("")
         page.locator("#campaign-status-filter").select_option("4")
         page.locator("#campaign-days-filter").select_option("90")
@@ -412,6 +443,7 @@ def verify_native_tables(page, label):
             continue
         expect(container).to_be_visible()
         expect(container.locator("table")).to_be_visible()
+        expect(container.locator("table")).to_have_css("font-family", re.compile("Space Grotesk", re.I))
         assert container.locator(".wb-records").count() or "wb-records" in (container.get_attribute("class") or "").split(), \
             f"{label}: native table has no scroll container"
         for empty in container.locator(".empty-table-text").all():
@@ -492,6 +524,13 @@ def verify_guest(browser, base_url):
         expect(card).to_be_visible()
         expect(page.locator(".wb-header h1")).to_be_visible()
         assert_header_geometry(page, "guest login at 390px")
+        page.evaluate("document.fonts.ready")
+        guest_fonts = page.evaluate("""() => ({body: getComputedStyle(document.body).fontFamily,
+            heading: getComputedStyle(document.querySelector('.wb-header h1')).fontFamily,
+            brand: getComputedStyle(document.querySelector('.wb-auth .wb-brand')).fontFamily})""")
+        assert "space grotesk" in guest_fonts["body"].lower(), f"Guest body typography differs: {guest_fonts}"
+        assert all("orbitron" in guest_fonts[key].lower() for key in ("heading", "brand")), \
+            f"Guest heading or brand typography differs: {guest_fonts}"
         expect(page.get_by_label("Email address")).to_be_visible()
         expect(page.get_by_label("Password")).to_be_visible()
         style = card.evaluate(

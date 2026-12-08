@@ -22,10 +22,10 @@
 .campaign-search-control {position:relative}
 .campaign-search-control i {position:absolute;left:.75rem;bottom:.78rem;color:var(--camp-muted);font-size:.73rem}
 .campaign-search-control input {padding-left:2.1rem!important}
-.campaign-filters :is(input,select) {height:2.35rem;min-width:8rem;border:1px solid var(--camp-line);border-radius:.48rem;background:var(--camp-surface);color:var(--camp-ink);font:500 .7rem/1.3 Inter,system-ui,sans-serif;padding:.5rem .7rem}
+.campaign-filters :is(input,select) {height:2.35rem;min-width:8rem;border:1px solid var(--camp-line);border-radius:.48rem;background:var(--camp-surface);color:var(--camp-ink);font:500 .7rem/1.3 var(--wb-font);padding:.5rem .7rem}
 .campaign-filters input {width:100%;min-width:0}
 .campaign-filters :is(input,select):focus {border-color:var(--camp-accent);outline:2px solid color-mix(in srgb,var(--camp-accent) 18%,transparent)}
-.campaign-filters button {height:2.35rem;border:1px solid var(--camp-accent);border-radius:.48rem;background:var(--camp-accent);color:var(--ui-on-accent);font:650 .7rem/1.3 Inter,system-ui,sans-serif;padding:.5rem .9rem;cursor:pointer}
+.campaign-filters button {height:2.35rem;border:1px solid var(--camp-accent);border-radius:.48rem;background:var(--camp-accent);color:var(--ui-on-accent);font:650 .7rem/1.3 var(--wb-font);padding:.5rem .9rem;cursor:pointer}
 .campaign-filters button:active {transform:scale(.97)}
 .campaign-health-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1rem}
 .campaign-health-card,.campaign-panel {border:1px solid var(--camp-line);border-radius:.8rem;background:var(--camp-surface);box-shadow:0 3px 12px color-mix(in srgb,var(--ui-text) 4%,transparent)}
@@ -53,7 +53,7 @@
     .campaign-chart-scroll .campaign-axis-label {font-size:20px}
 }
 .campaign-axis-grid {stroke:var(--camp-line);stroke-width:1;stroke-dasharray:3 5}
-.campaign-axis-label {fill:var(--camp-muted);font:11px Inter,system-ui,sans-serif}
+.campaign-axis-label {fill:var(--camp-muted);font:11px var(--wb-font)}
 .campaign-area {fill:url(#campaign-area-gradient)}
 .campaign-trend-line {fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .campaign-trend-line.is-sent {stroke:var(--camp-accent)}
@@ -105,3 +105,7 @@
 @media(max-width:70rem){.campaign-health-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.campaign-chart-grid {grid-template-columns:1fr}.campaign-bubbles {min-height:9rem}}
 @media(max-width:43rem){.campaign-page-top {align-items:start;flex-direction:column}.campaign-page-actions {width:100%}.campaign-page-actions a {flex:1}.campaign-toolbar {align-items:start}.campaign-filters {gap:.55rem}.campaign-filters>div:first-child {flex-basis:100%}.campaign-filters>div:not(:first-child) {flex:1}.campaign-filters :is(input,select) {width:100%}.campaign-filters button {width:100%}.campaign-health-grid {gap:.55rem}.campaign-health-card {min-height:6.7rem;padding:.85rem}.campaign-health-card strong {font-size:1.4rem}.campaign-panel-heading {padding:1rem}.campaign-chart-legend {justify-content:start;padding:.15rem 1rem 1rem}.campaign-pagination {align-items:start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.campaign-workbench * {transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:24rem) {
+    .campaign-page-actions,.campaign-toolbar {flex-wrap:wrap}
+    .campaign-page-actions a {flex:1 1 9rem}
+}

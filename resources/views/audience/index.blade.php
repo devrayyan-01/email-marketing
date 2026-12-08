@@ -4,7 +4,7 @@
 @section('heading', 'Audience')
 
 @section('content')
-    <div class="card mb-4"><div class="card-body">
+    <div class="card mb-4" id="audience-forms"><div class="card-body">
         <h3>Signup forms</h3>
         <p>Each form records consent and sends a confirmation link before adding the contact to its list.</p>
         <details class="wb-disclosure" @if($errors->any()) open @endif>
@@ -25,7 +25,7 @@
                 <button class="btn btn-primary" type="submit">Create form</button>
             </form>
         </details>
-    <div class="wb-records" tabindex="0" aria-label="Signup forms">
+    <div class="wb-records" id="audience-welcome" tabindex="0" aria-label="Signup forms and welcome campaigns">
     @forelse($forms as $form)
         <div class="card mb-4" id="audience-form-{{ $form->id }}"><div class="card-body">
             <h4>{{ $form->name }}</h4>
@@ -52,7 +52,7 @@
     @endforelse
     </div></div></div>
 
-    <div class="card"><div class="card-body">
+    <div class="card" id="audience-segments"><div class="card-body">
         <h3>Saved segments</h3>
         <p>Build a segment from an active list tag and optional email domain. In a native campaign, choose the generated “Segment:” tag. Members refresh automatically before the campaign builds its recipient list.</p>
         <details class="wb-disclosure" @if($errors->any()) open @endif>

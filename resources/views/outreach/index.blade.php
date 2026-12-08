@@ -16,7 +16,7 @@
 
     <div class="row">
         <div class="col-lg-5">
-            <div class="card mb-4">
+            <div class="card mb-4" id="outreach-senders">
                 <div class="card-header">Sender identity</div>
                 <div class="card-body">
                     <details class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
@@ -45,10 +45,10 @@
             </div>
         </div>
         <div class="col-lg-7">
-            <div class="card mb-4">
+            <div class="card mb-4" id="outreach-sequences">
                 <div class="card-header">Follow-up sequences</div>
                 <div class="card-body">
-                    <details class="wb-disclosure" @if($errors->has('sender_id')) open @endif>
+                    <details class="wb-disclosure" id="outreach-campaign-senders" @if($errors->has('sender_id')) open @endif>
                     <summary>Assign a campaign sender</summary>
                     <p class="text-muted">For SMTP campaigns, bind a saved sender profile. The campaign From name and address are applied at dispatch, and its monitored mailbox is set as Reply-To. Campaigns without a binding use their native From address as the reply destination.</p>
                     <form class="form-inline mb-3" method="post" action="{{ route('outreach.campaign-senders.store') }}">@csrf
@@ -107,7 +107,7 @@
                     </div>
                 </div>
             </div>
-            <div class="card mb-4"><div class="card-header">Recent delivery feedback ({{ $recentEvents->count() }})</div><div class="card-body">
+            <div class="card mb-4" id="outreach-feedback"><div class="card-header">Recent delivery feedback ({{ $recentEvents->count() }})</div><div class="card-body">
                 <div class="wb-records" tabindex="0" aria-label="Recent delivery feedback">
                 @forelse ($recentEvents as $event)<div class="py-1 border-bottom"><strong>{{ ucfirst($event->event_type) }}</strong> · {{ $event->recipient_email }} <small class="text-muted">{{ $event->occurred_at }}</small></div>
                 @empty <p class="text-muted mb-0">@include('workbench.empty', ['message' => 'No signed delivery or reply events have been received.'])</p> @endforelse

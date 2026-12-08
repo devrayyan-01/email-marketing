@@ -47,6 +47,7 @@
                 <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="3"/><path d="M7.5 3v14"/></svg>
                 <span class="wb-nav-label" data-toggle-label>Collapse sidebar</span>
             </button>
+            <button type="button" class="wb-rail-toggle wb-secondary-toggle" id="wb-secondary-toggle" aria-controls="workspace-secondary-navigation" aria-expanded="true" aria-label="Hide section navigation"><i class="fas fa-columns wb-nav-icon" aria-hidden="true"></i><span class="wb-nav-label" data-secondary-toggle-label>Hide sections</span></button>
         </div>
         <nav class="mail-sidebar-nav" aria-label="Main navigation">
             @foreach ([$links, $settings] as $group)
@@ -56,7 +57,9 @@
                             @php
                                 $active = request()->routeIs('activity.reports')
                                     ? $name === 'sendportal.dashboard'
-                                    : request()->routeIs($pattern) || ($name === 'sendportal.campaigns.index' && request()->routeIs('editor.*'));
+                                    : request()->routeIs($pattern)
+                                        || ($name === 'sendportal.campaigns.index' && request()->routeIs('editor.*'))
+                                        || ($name === 'sendportal.subscribers.index' && request()->routeIs('sendportal.tags.*'));
                             @endphp
                             <a class="wb-nav-link" href="{{ route($name) }}" aria-label="{{ $label }}" @if($active) aria-current="page" @endif>
                                 @include('workbench.nav-icon', ['icon' => $icon])
@@ -78,6 +81,7 @@
             </div>
         </details>
         @endif
+        @include('workbench.secondary-navigation', ['role' => $role, 'isOwner' => $isOwner, 'workspace' => $workspace])
     </aside>
     <div class="wb-page">
         <header class="wb-header" @if($isDashboard) data-dashboard-header @endif>

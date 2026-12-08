@@ -46,6 +46,40 @@ def assert_rail_width(sidebar, expected):
     assert abs(width - expected) <= 1, f"Expected {expected}px sidebar, got {width}px"
 
 
+def verify_secondary_rail(page, sidebar):
+    root = page.locator("html")
+    rail = sidebar.locator("#workspace-secondary-navigation")
+    control = sidebar.locator("#wb-secondary-toggle")
+    expect(root).to_have_attribute("data-secondary", "open")
+    expect(control).to_have_attribute("aria-expanded", "true")
+    expect(rail).to_be_visible()
+    expect(rail.locator(".wb-secondary-header h2")).not_to_be_empty()
+    expect(rail.locator(".wb-secondary-group").first).to_have_attribute("open", "")
+    assert rail.locator(".wb-secondary-link[data-secondary-link][href]").count(), "Section navigation has no links"
+    assert rail.evaluate("el => el.closest('.mail-sidebar') !== null")
+    boxes = page.evaluate("""() => {
+        const box = selector => {
+            const rect = document.querySelector(selector).getBoundingClientRect();
+            return {left: rect.left, right: rect.right};
+        };
+        return {primary: box('.mail-sidebar'), secondary: box('.mail-secondary'), header: box('.wb-header')};
+    }""")
+    assert boxes["secondary"]["left"] >= boxes["primary"]["right"] - 1, f"Rails overlap: {boxes}"
+    assert boxes["header"]["left"] >= boxes["secondary"]["right"] - 1, f"Section navigation overlaps header: {boxes}"
+
+    control.click()
+    expect(root).to_have_attribute("data-secondary", "closed")
+    expect(control).to_have_attribute("aria-expanded", "false")
+    expect(rail).to_be_hidden()
+    assert_rail_width(sidebar, 164)
+    page.reload(wait_until="domcontentloaded")
+    expect(root).to_have_attribute("data-secondary", "closed")
+    control = page.locator("#wb-secondary-toggle")
+    control.click()
+    expect(root).to_have_attribute("data-secondary", "open")
+    expect(page.locator("#workspace-secondary-navigation")).to_be_visible()
+
+
 def assert_cyan_cta(page):
     colors = page.locator(".overview-primary-link").evaluate(
         """element => {
@@ -88,6 +122,9 @@ def verify(base_url, email, password, channel):
             sidebar = page.locator(".mail-sidebar")
             toggle = sidebar.locator("#wb-nav-toggle")
             assert_rail_width(sidebar, 164)
+            verify_secondary_rail(page, sidebar)
+            sidebar = page.locator(".mail-sidebar")
+            toggle = sidebar.locator("#wb-nav-toggle")
             toggle.click()
             expect(page.locator("html")).to_have_attribute("data-nav", "compact")
             page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 60) <= 1")
@@ -112,7 +149,7 @@ def verify(base_url, email, password, channel):
             assert_rail_width(sidebar, 60)
             expect(toggle).to_have_attribute("aria-expanded", "false")
             page.set_viewport_size({"width": 1440, "height": 520})
-            nav = sidebar.get_by_role("navigation")
+            nav = sidebar.get_by_role("navigation", name="Main navigation")
             assert nav.evaluate("el => el.scrollHeight > el.clientHeight && getComputedStyle(el).scrollbarWidth === 'none'")
             box = nav.bounding_box()
             page.mouse.move(box["x"] + box["width"] - 2, box["y"] + box["height"] / 2)
@@ -127,6 +164,8 @@ def verify(base_url, email, password, channel):
             page.set_viewport_size({"width": 1440, "height": 900})
             page.mouse.move(1100, 300)
             toggle.focus()
+            page.keyboard.press("Tab")
+            expect(sidebar.locator("#wb-secondary-toggle")).to_be_focused()
             page.keyboard.press("Tab")
             expect(link).to_be_focused()
             expect(tip).to_have_text(link.get_attribute("aria-label"))
@@ -232,6 +271,12 @@ def verify(base_url, email, password, channel):
             expect(shell).to_have_attribute("data-drawer", "open")
             expect(page.locator(".wb-backdrop")).to_be_visible()
             expect(page.locator(".mail-sidebar")).to_be_visible()
+            expect(page.locator("#workspace-secondary-navigation")).to_be_visible()
+            expect(page.locator("#wb-secondary-toggle")).to_have_attribute("aria-expanded", "true")
+            page.locator("#wb-secondary-toggle").click()
+            expect(page.locator("#workspace-secondary-navigation")).to_be_hidden()
+            page.locator("#wb-secondary-toggle").click()
+            expect(page.locator("#workspace-secondary-navigation")).to_be_visible()
             page.keyboard.press("Escape")
             expect(shell).to_have_attribute("data-drawer", "closed")
             expect(toggle).to_be_focused()
@@ -283,7 +328,7 @@ def verify(base_url, email, password, channel):
                             (".analytics-period-form button", "color", "on-accent"),
                             (".analytics-history-link", "color", "text"),
                             (".analytics-period-pill", "color", "text"),
-                            (".analytics-panel-kicker", "color", "muted"),
+                            (".analytics-panel-heading p", "color", "muted"),
                             (".wb-nav-link[aria-current=page]", "color", "text"),
                             (".analytics-series-sent", "stroke", "accent"),
                         ):

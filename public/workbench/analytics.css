@@ -1,4 +1,6 @@
 .analytics-workspace {
+    --report-gap: clamp(1rem, 1.8vw, 1.75rem);
+    --report-inset: clamp(1rem, 1.6vw, 1.5rem);
     --an-accent: var(--ui-accent);
     --an-accent-2: color-mix(in srgb, var(--ui-accent) 60%, var(--ui-text));
     --an-opened: var(--ui-ink);
@@ -21,7 +23,7 @@
 .analytics-live-badge>span:first-child {width:.42rem;height:.42rem;border-radius:100%;background:var(--an-accent);box-shadow:0 0 0 3px var(--an-soft)}
 .analytics-period-form {display:flex;align-items:center;gap:.35rem;margin:0;padding:.3rem;border:1px solid var(--an-line);border-radius:.65rem;background:var(--an-surface)}
 .analytics-period-form label {padding:0 .45rem;color:var(--an-muted);font-size:.68rem;white-space:nowrap}
-.analytics-period-form select,.analytics-period-form button {min-height:1.9rem;border:0;border-radius:.42rem;font:600 .69rem/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.analytics-period-form select,.analytics-period-form button {min-height:1.9rem;border:0;border-radius:.42rem;font:600 .69rem/1.2 var(--wb-font);cursor:pointer}
 .analytics-period-form select {background:var(--ui-raised,#f4f1f8);color:var(--an-ink);padding:.35rem .5rem}
 .analytics-period-form button {background:var(--an-accent);color:var(--ui-on-accent);padding:.35rem .8rem}
 .analytics-period-form button:active {transform:scale(.97)}
@@ -46,7 +48,7 @@
 .analytics-chart-scroll {overflow:auto;padding:0 1.25rem .25rem}
 .analytics-chart-scroll svg {display:block;width:100%;min-width:35rem;height:auto;max-height:22rem}
 .analytics-axis-grid {stroke:var(--an-line);stroke-width:1;stroke-dasharray:3 5}
-.analytics-axis-label {fill:var(--an-muted);font:11px Inter,system-ui,sans-serif}
+.analytics-axis-label {fill:var(--an-muted);font:11px var(--wb-font)}
 .analytics-series {fill:none;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .analytics-series-sent {stroke:var(--an-accent)}
 .analytics-series-delivered {stroke:var(--an-accent-2);stroke-dasharray:10 3}
@@ -130,4 +132,39 @@
 @media(max-width:43rem) {
     .analytics-chart-scroll svg {min-width:0}
     .analytics-axis-label {font-size:20px}
+}
+
+/* The live fragment and its sibling panels use the same vertical rhythm. */
+.analytics-workspace, #analytics-content {display:grid;gap:var(--report-gap);min-width:0}
+.analytics-workspace :is(.analytics-heading,.analytics-summary-grid,.analytics-panel,.analytics-live-totals,.analytics-history-link) {margin:0}
+.analytics-heading {align-items:center}
+.analytics-summary-grid,.analytics-insight-grid {gap:var(--report-gap)}
+.analytics-insight-grid {align-items:stretch}
+.analytics-panel-heading,.analytics-live-heading {padding:var(--report-inset) var(--report-inset) .75rem}
+.analytics-panel-heading h3,.analytics-live-heading h3 {margin:0 0 .35rem;font-size:1.125rem;line-height:1.25}
+.analytics-panel-heading p,.analytics-live-heading p,.analytics-method-note {font-size:.75rem;line-height:1.5}
+.analytics-source-link {min-height:1.75rem;font-size:.75rem}
+.analytics-legend,.analytics-campaign-legend {justify-content:flex-start;gap:.5rem 1rem;padding-inline:var(--report-inset);font-size:.75rem}
+.analytics-conversion-visual,.analytics-campaign-bars,.analytics-form-bars {padding-inline:var(--report-inset)}
+.analytics-method-note {margin:1rem var(--report-inset)}
+.analytics-campaign-bar-series {gap:3px;margin:.45rem 0}
+.analytics-campaign-bar-heading,.analytics-form-bars h4,.analytics-form-bar-heading,.analytics-signal-group h4 {font-size:.83rem}
+.analytics-campaign-bar-caption,.analytics-form-bar-row small {font-size:.71rem;line-height:1.45}
+.analytics-campaign-bar-row {padding:.8rem 0}
+.analytics-signal-groups {align-items:start;gap:var(--report-gap);padding:.5rem var(--report-inset) var(--report-inset)}
+.analytics-signal-group {padding:1rem;border-radius:.85rem}
+.analytics-signal-group h4 {margin:0 0 .65rem}
+.analytics-signal-row {display:grid;align-content:center;min-height:2.875rem;font-size:.78rem}
+.analytics-signal-label strong {font-size:.875rem}
+.analytics-history-link {justify-self:start}
+@media (min-width:44rem) and (max-width:70rem) {
+    .analytics-signal-groups {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:43rem) {
+    .analytics-heading {align-items:stretch;gap:.75rem}
+    .analytics-period-form {flex-wrap:wrap}
+    .analytics-summary-grid {gap:.75rem}
+    .analytics-summary-card {flex-direction:column;justify-content:space-between}
+    .analytics-summary-card strong {font-size:clamp(1.05rem,5vw,1.4rem)}
+    .analytics-signal-groups {gap:.75rem}
 }

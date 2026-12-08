@@ -65,10 +65,10 @@
 .mail-workbench .card > .card-header,
 .mail-workbench .card > summary.card-header {
     padding:.875rem 1.125rem;
-    font:600 .875rem/1.45 Inter,system-ui,sans-serif;
+    font:600 .875rem/1.45 var(--wb-font);
 }
 .mail-workbench .card-body :is(h2,h3,h4,h5) {
-    font:600 1rem/1.35 Inter,system-ui,sans-serif;
+    font:600 1rem/1.35 var(--wb-font);
     letter-spacing:-.02em;
     margin-bottom:.625rem;
 }
@@ -77,6 +77,11 @@
     font-size:.8125rem;
 }
 .mail-workbench .main-content .btn {font-weight:550}
+.mail-workbench .main-content .wb-disclosure {
+    border:1px solid var(--wb-glass-border);
+    border-radius:.85rem;
+}
+.mail-workbench .wb-disclosure[open] > form {padding:0 1rem 1rem}
 .mail-workbench .card-body .form-group > label {margin-bottom:.375rem;font-weight:550}
 .mail-workbench .form-control::placeholder,.wb-auth .form-control::placeholder {font-style:normal}
 .mail-workbench :is(.form-control, .custom-select, .input-group-text),
@@ -127,7 +132,7 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
     padding: clamp(1.25rem, 3vw, 3rem);
     background: var(--ui-shell);
     color: var(--ui-text);
-    font-family: "Inter", system-ui, sans-serif;
+    font-family: var(--wb-font);
 }
 .wb-auth *, .wb-auth *::before, .wb-auth *::after { box-sizing: border-box; }
 .wb-auth::before {
@@ -206,7 +211,65 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
     background:var(--wb-glass);
     border-color:var(--wb-glass-border);
 }
+/* Keep the frost on the working surface so the page canvas stays quiet. */
+@supports (backdrop-filter:blur(1px)) {
+    @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+        :root {
+            --wb-glass-sheen:linear-gradient(125deg, rgb(255 255 255 / .12), transparent 55%);
+            --wb-glass-edge:inset 0 1px 0 rgb(255 255 255 / .30);
+        }
+        :root[data-theme=dark] {
+            --wb-glass-sheen:linear-gradient(125deg, rgb(255 255 255 / .045), transparent 55%);
+            --wb-glass-edge:inset 0 1px 0 rgb(255 255 255 / .09);
+        }
+        .mail-workbench .main-content :is(.card,.dashboard-panel,.dashboard-welcome,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-panel,.campaign-health-card,.overview-panel,.overview-kpi,.wb-disclosure),
+        .wb-auth .card {
+            background-image:var(--wb-glass-sheen);
+            box-shadow:var(--wb-glass-edge),var(--wb-glass-shadow);
+        }
+        .mail-workbench :is(.analytics-signal-group,.analytics-period-form,.campaign-filters,.dashboard-header-search,.dashboard-search-form,.select2-container--default .select2-selection),
+        .mail-workbench .main-content :is(.form-control,.custom-select):not(:disabled),
+        .wb-auth .form-control:not(:disabled) {
+            background-color:var(--wb-glass-input);
+            border-color:var(--wb-glass-border);
+            box-shadow:var(--wb-glass-edge);
+            backdrop-filter:blur(14px);
+        }
+        .mail-workbench :is(.analytics-signal-group,.analytics-period-form,.campaign-filters,.dashboard-header-search,.dashboard-search-form),
+        :is(.mail-workbench,.wb-auth) .form-control:not(.is-valid,.is-invalid,select) {background-image:var(--wb-glass-sheen)}
+    }
+}
+/* Type roles shared with the Savtech website. Figures keep tabular spacing. */
+body:has(.wb-auth),.mail-workbench,.wb-auth,.workbench-appearance {font-family:var(--wb-font)}
+.mail-workbench,.wb-auth {font-size:var(--wb-reading)}
+.wb-header h1,.wb-brand,.wb-auth h1,.wb-auth .card-header-inner {font-family:var(--wb-display)}
+.wb-header h1 {font-size:clamp(1.2rem,1.05rem + .55vw,1.65rem);letter-spacing:-.025em}
+.wb-brand {font-size:.875rem}
+.wb-nav-link,.wb-rail-toggle {font-size:var(--wb-label)}
+.mail-workbench .main-content :is(.btn,.form-control,.custom-select,.dashboard-search-form input,.campaign-filters input,.campaign-filters select,.campaign-page-actions a,.campaign-toolbar .nav-link,.analytics-period-form select,.analytics-period-form button,.dashboard-period-form select,.dashboard-period-form button,.dashboard-export-link,.overview-primary-link) {font-size:var(--wb-control)}
+.mail-workbench .main-content :is(.dashboard-panel-heading h3,.campaign-panel-heading h3,.analytics-panel-heading h3,.analytics-live-heading h3,.overview-panel h3) {font-size:clamp(1.125rem,1rem + .35vw,1.35rem)}
+.mail-workbench .main-content :is(.dashboard-metric-label,.analytics-card-label,.campaign-health-card>span,.analytics-signal-label,.analytics-funnel-stage>span:first-child,.analytics-source-link,.dashboard-performance-table,.wb-records>table) {font-size:var(--wb-label)}
+.mail-workbench .main-content :is(.analytics-card-icon + div small,.dashboard-chart-legend,.analytics-legend,.campaign-chart-legend,.campaign-filters label,.analytics-period-form label,.analytics-live-badge,.analytics-period-pill,.campaign-date-pill,.campaign-health-card small,.dashboard-eyebrow,.analytics-eyebrow,.campaign-eyebrow,.analytics-panel-heading p,.campaign-panel-heading p,.campaign-kicker) {font-size:var(--wb-caption)}
+.mail-workbench .main-content :is(.analytics-summary-card strong,.campaign-health-card strong,.dashboard-metric strong) {font-size:clamp(1.5rem,1.25rem + .9vw,2.1rem);overflow-wrap:anywhere}
+.mail-workbench .main-content :is(.analytics-heading h2,.campaign-page-top h2,.dashboard-welcome h2) {font-size:clamp(1.55rem,1.25rem + 1vw,2.15rem)}
 .mail-workbench :is(input,textarea)::placeholder {font-style:normal}
+/* Bootstrap alert rows are direct children of the shell on the native pages. */
+.mail-workbench .main-content > .row {margin-inline:0}
+.mail-workbench main.main-content {container:workspace-content / inline-size}
+/* A laptop with both rails open has the same usable width as a tablet. */
+@container workspace-content (max-width:55rem) {
+    .analytics-workspace .analytics-insight-grid,.campaign-workbench .campaign-chart-grid,
+    .dashboard-overview :is(.dashboard-main-grid,.dashboard-detail-grid) {grid-template-columns:minmax(0,1fr)}
+    .analytics-workspace .analytics-summary-grid,.campaign-workbench .campaign-health-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container workspace-content (max-width:42rem) {
+    .analytics-workspace {grid-template-columns:minmax(0,1fr)}
+    .analytics-workspace .analytics-heading,.campaign-workbench .campaign-page-top {align-items:stretch;flex-direction:column;gap:.75rem}
+    .analytics-workspace .analytics-heading-controls,.campaign-workbench :is(.campaign-page-actions,.campaign-toolbar) {flex-wrap:wrap}
+    .analytics-workspace .analytics-signal-groups {grid-template-columns:minmax(0,1fr)}
+    .analytics-workspace .analytics-chart-scroll svg,.campaign-workbench .campaign-chart-scroll svg {min-width:0}
+    .dashboard-overview .dashboard-welcome-art {opacity:.3}
+}
 :root[data-focus-source=pointer] :is(.mail-workbench,.wb-auth,.workbench-appearance) :is(input,textarea,select,button,a,summary,[role=button],[role=slider]):focus {
     outline:none!important;
     box-shadow:none!important;
