@@ -25,6 +25,9 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-brandmark,.wb-avatar {display:inline-grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.72rem;background:var(--ui-soft);color:var(--ui-ink)}
 .wb-brandmark {background:var(--ui-accent);color:var(--ui-on-accent);font-size:1rem}
 .mail-sidebar-nav {display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 0 .375rem}
+.mail-sidebar .tooltip.show {opacity:1}
+.mail-sidebar .tooltip-inner {background:var(--ui-text);color:var(--ui-surface);border-radius:.5rem;padding:.375rem .625rem;font:500 .75rem/1.4 Inter,system-ui,sans-serif}
+.mail-sidebar .bs-tooltip-right .arrow::before {border-right-color:var(--ui-text)}
 .mail-sidebar :is(.mail-sidebar-nav,.wb-popover) {scrollbar-width:none}
 .mail-sidebar :is(.mail-sidebar-nav,.wb-popover)::-webkit-scrollbar {display:none}
 .wb-nav-group {display:grid;gap:.375rem}

@@ -97,6 +97,14 @@ def verify(base_url, email, password, channel):
             assert_rail_width(sidebar, 60)
             link = sidebar.locator(".wb-nav-link").first
             link.hover()
+            tip = page.get_by_role("tooltip")
+            assert tip.is_visible() and tip.inner_text() == link.get_attribute("aria-label")
+            second = sidebar.locator(".wb-nav-link").nth(1)
+            second.hover()
+            assert tip.count() == 1 and tip.inner_text() == second.get_attribute("aria-label")
+            assert tip.bounding_box()["x"] >= second.bounding_box()["x"] + second.bounding_box()["width"] - 1
+            page.keyboard.press("Escape")
+            expect(tip).to_have_count(0)
             expect(link.locator(".wb-nav-label")).to_be_hidden()
             assert_rail_width(sidebar, 60)
             expect(toggle).to_have_attribute("aria-expanded", "false")
@@ -108,15 +116,22 @@ def verify(base_url, email, password, channel):
             page.mouse.wheel(0, 360)
             page.wait_for_function("document.querySelector('.mail-sidebar-nav').scrollTop > 0")
             expect(page.locator('.mail-scroll-handle:visible')).to_have_count(0)
+            for icon in sidebar.locator(".wb-brand, .wb-rail-toggle, .wb-nav-link, .wb-account summary").all():
+                icon.hover()
+                label = icon.get_attribute("aria-label")
+                expect(tip, f"Hovered sidebar icon should show {label}").to_have_text(label)
             assert_rail_width(sidebar, 60)
             page.set_viewport_size({"width": 1440, "height": 900})
             page.mouse.move(1100, 300)
             toggle.focus()
             page.keyboard.press("Tab")
             expect(link).to_be_focused()
+            expect(tip).to_have_text(link.get_attribute("aria-label"))
             assert_rail_width(sidebar, 60)
             sidebar.locator("#wb-nav-toggle").click()
             expect(page.locator("html")).to_have_attribute("data-nav", "expanded")
+            link.hover()
+            expect(tip).to_have_count(0)
             page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1")
 
             # The top handle reveals the controls for hover and keyboard users.

@@ -12,6 +12,7 @@
     const backdrop = shell.querySelector('.wb-backdrop');
     const appearance = shell.querySelector('[data-workbench-appearance]');
     const mobile = matchMedia('(max-width:52rem)');
+    const icons = window.jQuery(nav).find('.wb-brand, .wb-rail-toggle, .wb-nav-link, .wb-account summary');
     const key = 'sendportal:sidebar';
     let compact = false;
     try { compact = localStorage.getItem(key) === 'compact'; } catch {}
@@ -23,8 +24,16 @@
         toggle.setAttribute('aria-expanded', String(!compact));
         const label = compact ? 'Expand sidebar' : 'Collapse sidebar';
         toggle.setAttribute('aria-label', label);
-        toggle.title = label;
         toggle.querySelector('[data-toggle-label]').textContent = label;
+        if (compact && !mobile.matches) {
+            icons.tooltip({
+                title() { return this.getAttribute('aria-label'); },
+                placement: 'right', container: nav, boundary: 'viewport',
+                trigger: 'hover focus', animation: false, delay: 0,
+            });
+        } else {
+            icons.tooltip('dispose');
+        }
         nav.inert = mobile.matches && !open;
         page.inert = open;
         if (appearance) appearance.inert = open;
@@ -52,6 +61,7 @@
     });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+            if (nav.querySelector('.tooltip')) icons.tooltip('hide');
             const menu = shell.querySelector('.wb-menu[open]');
             if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
             else if (shell.dataset.drawer === 'open') dismiss();

@@ -42,7 +42,7 @@
             <span class="wb-nav-label">SendPortal</span>
         </a>
         <div class="wb-rail-tools">
-            <button type="button" class="wb-rail-toggle" id="wb-nav-toggle" aria-controls="workspace-navigation" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <button type="button" class="wb-rail-toggle" id="wb-nav-toggle" aria-controls="workspace-navigation" aria-expanded="true" aria-label="Collapse sidebar">
                 <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="3"/><path d="M7.5 3v14"/></svg>
                 <span class="wb-nav-label" data-toggle-label>Collapse sidebar</span>
             </button>
@@ -57,7 +57,7 @@
                                     ? $name === 'sendportal.dashboard'
                                     : request()->routeIs($pattern);
                             @endphp
-                            <a class="wb-nav-link" href="{{ route($name) }}" title="{{ $label }}" aria-label="{{ $label }}" @if($active) aria-current="page" @endif>
+                            <a class="wb-nav-link" href="{{ route($name) }}" aria-label="{{ $label }}" @if($active) aria-current="page" @endif>
                                 @include('workbench.nav-icon', ['icon' => $icon])
                                 <span class="wb-nav-label">{{ $label }}</span>
                             </a>
@@ -68,7 +68,7 @@
         </nav>
         @if($user)
         <details class="wb-account wb-menu">
-            <summary title="Account menu" aria-label="Account menu"><span class="wb-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+            <summary aria-label="Account menu"><span class="wb-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
                 <span class="wb-nav-label wb-account-name"><strong>{{ $user->name }}</strong><small>{{ $isOwner ? 'Workspace owner' : ucfirst($role ?: 'Member') }}</small></span><i class="fas fa-chevron-up wb-nav-label" aria-hidden="true"></i>
             </summary>
             <div class="wb-popover"><a href="{{ route('profile.show') }}">My profile</a><a href="{{ route('workspaces.index') }}">Workspaces</a>
