@@ -38,15 +38,10 @@
     }
     toggle.addEventListener('click', () => {
         compact = !compact;
-        nav.dataset.peek = 'false';
         try { localStorage.setItem(key, compact ? 'compact' : 'expanded'); } catch {}
         render();
     });
     mobileToggle.addEventListener('click', () => render(true));
-    nav.addEventListener('pointerenter', event => {
-        if (event.pointerType === 'mouse') nav.dataset.peek = 'true';
-    });
-    nav.addEventListener('pointerleave', () => { nav.dataset.peek = 'false'; });
     close.addEventListener('click', dismiss);
     backdrop.addEventListener('click', dismiss);
     mobile.addEventListener('change', () => render());

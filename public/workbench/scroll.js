@@ -97,6 +97,10 @@
         function inspect(element, x, y) {
             if (!enabled() || drag || element?.closest?.('.mail-scroll-handle')) return;
             const next = { x: null, y: null };
+            if (element?.closest?.('.mail-sidebar')) {
+                setTargets(next);
+                return;
+            }
             let node = element instanceof HTMLElement ? element : element?.parentElement;
             while (node) {
                 // The browser scrolls the viewport through scrollingElement even

@@ -25,5 +25,7 @@ if ($input['action'] === 'user') {
     });
 } elseif ($input['action'] === 'contact') {
     $id = Workspace::where('name', $name)->sole()->id;
-    Subscriber::forceCreate(['workspace_id' => $id, 'email' => bin2hex(random_bytes(6)).'@example.test']);
+    $email = bin2hex(random_bytes(6)).'@example.test';
+    Subscriber::forceCreate(['workspace_id' => $id, 'email' => $email]);
+    echo json_encode(['email' => $email], JSON_THROW_ON_ERROR);
 }

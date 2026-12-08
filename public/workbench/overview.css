@@ -19,6 +19,18 @@
     letter-spacing: -.035em;
 }
 
+.overview-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+}
+
+#overview-status {
+    font-size: .75rem;
+    color: var(--ui-muted);
+}
+
 .overview-primary-link {
     display: inline-flex;
     align-items: center;

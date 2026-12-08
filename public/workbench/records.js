@@ -3,9 +3,10 @@
     const main = document.querySelector('#workspace-main');
     if (!main) return;
 
-    // SendPortal supplies several record lists from its installed Blade package.
-    // Detail tables (one entity, no column headings) keep their normal layout.
-    for (const table of main.querySelectorAll('.card-table > table:has(> thead)')) {
+    const visibleRows = 5;
+    const observed = new Map();
+
+    function prepareTable(table) {
         const panel = table.parentElement;
         panel.classList.add('wb-records');
         if (!panel.hasAttribute('aria-label') && !panel.hasAttribute('aria-labelledby')) {
@@ -31,15 +32,15 @@
         }
     }
 
-    const visibleRows = 5;
-    for (const panel of main.querySelectorAll('.wb-records')) {
+    function watch(panel) {
         panel.setAttribute('role', 'region');
         panel.tabIndex = 0;
+        if (panel.classList.contains('wb-records-gallery') || observed.has(panel)) return;
+
         const table = panel.querySelector(':scope > table');
         const rows = table?.tBodies[0]?.rows || panel.children;
-        if (panel.classList.contains('wb-records-gallery')) continue;
-
         function fitRows() {
+            if (!panel.isConnected) return;
             const last = rows[visibleRows - 1];
             const start = table || rows[0];
             if (!start?.getClientRects().length) return;
@@ -52,10 +53,24 @@
             if (table?.tHead) panel.style.setProperty('--wb-header-height', table.tHead.offsetHeight + 'px');
         }
         fitRows();
-        if (window.ResizeObserver) {
-            const observer = new ResizeObserver(fitRows);
-            if (table) observer.observe(table);
-            else for (const row of Array.from(rows).slice(0, visibleRows)) observer.observe(row);
-        }
+        const observer = window.ResizeObserver ? new ResizeObserver(fitRows) : null;
+        if (table) observer?.observe(table);
+        else for (const row of Array.from(rows).slice(0, visibleRows)) observer?.observe(row);
+        observed.set(panel, observer);
     }
+
+    function refresh() {
+        for (const [panel, observer] of observed) {
+            if (panel.isConnected) continue;
+            observer?.disconnect();
+            observed.delete(panel);
+        }
+        // SendPortal supplies several record lists from its installed Blade package.
+        // Detail tables (one entity, no column headings) keep their normal layout.
+        for (const table of main.querySelectorAll('.card-table > table:has(> thead)')) prepareTable(table);
+        for (const panel of main.querySelectorAll('.wb-records')) watch(panel);
+    }
+
+    refresh();
+    document.addEventListener('workspace:overview-updated', () => queueMicrotask(refresh));
 })();

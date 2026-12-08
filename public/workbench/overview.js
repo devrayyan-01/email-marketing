@@ -7,7 +7,139 @@
 
     var data;
     try { data = JSON.parse(dataElement.textContent); } catch (error) { return; }
-    var charts = [];
+    var charts = {};
+    var source = new WeakMap();
+    function sourceMarkup(node) {
+        var copy = node.cloneNode(true);
+        var records = copy.matches('.wb-records') ? [copy] : copy.querySelectorAll('.wb-records');
+        Array.prototype.forEach.call(records, function (panel) {
+            panel.removeAttribute('role');
+            panel.removeAttribute('tabindex');
+            panel.removeAttribute('style');
+        });
+        var canvases = copy.matches('canvas') ? [copy] : copy.querySelectorAll('canvas');
+        Array.prototype.forEach.call(canvases, function (canvas) {
+            canvas.removeAttribute('width');
+            canvas.removeAttribute('height');
+            canvas.removeAttribute('style');
+        });
+        return copy.outerHTML;
+    }
+    Array.prototype.forEach.call(overview.children, function (section) {
+        if (!section.classList.contains('overview-intro')) source.set(section, sourceMarkup(section));
+        if (section.classList.contains('overview-chart-grid')) {
+            Array.prototype.forEach.call(section.children, function (panel) { source.set(panel, sourceMarkup(panel)); });
+        }
+    });
+
+    function chartSeries(id, value) {
+        return JSON.stringify(id === 'growthChart'
+            ? [value.growthLabels, value.growthValues]
+            : [value.campaignLabels, value.sent, value.opened, value.clicked]);
+    }
+
+    function focusKey(node) {
+        if (!node || !overview.contains(node)) return null;
+        var link = node.closest('a[href]');
+        if (link) return { href: link.getAttribute('href'), label: link.getAttribute('aria-label') };
+        var records = node.closest('.wb-records');
+        if (records) return { records: records.getAttribute('aria-label') };
+        return null;
+    }
+
+    function restoreFocus(section, key) {
+        if (!key) return;
+        var target;
+        if (key.href) {
+            target = Array.prototype.find.call(section.querySelectorAll('a[href]'), function (link) {
+                return link.getAttribute('href') === key.href && link.getAttribute('aria-label') === key.label;
+            });
+            if (!target) target = Array.prototype.find.call(section.querySelectorAll('a[href]'), function (link) {
+                return link.getAttribute('href') === key.href;
+            });
+        } else if (key.records) {
+            target = Array.prototype.find.call(section.querySelectorAll('.wb-records'), function (records) {
+                return records.getAttribute('aria-label') === key.records;
+            });
+        }
+        if (target) target.focus({ preventScroll: true });
+    }
+
+    function reconcile(fragment) {
+        if (!fragment || typeof fragment.querySelector !== 'function') return;
+        var incoming = fragment.querySelector('.workbench-overview');
+        var nextDataElement = fragment.querySelector('#overview-chart-data');
+        if (!incoming || !nextDataElement) return;
+        var nextData;
+        try { nextData = JSON.parse(nextDataElement.textContent); } catch (error) { return; }
+        var currentSections = Array.prototype.filter.call(overview.children, function (section) {
+            return !section.classList.contains('overview-intro');
+        });
+        var nextSections = Array.prototype.filter.call(incoming.children, function (section) {
+            return !section.classList.contains('overview-intro');
+        });
+        if (currentSections.length !== nextSections.length || currentSections.some(function (section, index) {
+            return section.className !== nextSections[index].className;
+        })) return;
+
+        var changedCharts = {};
+        var pageScroll = { left: window.scrollX, top: window.scrollY };
+        var restoredPanels = [];
+        var replaced = false;
+        function replaceChanged(section, next) {
+            var markup = sourceMarkup(next);
+            if (source.get(section) === markup) return;
+            replaced = true;
+            var active = document.activeElement;
+            var key = section.contains(active) ? focusKey(active) : null;
+            var scroll = Array.prototype.map.call(section.querySelectorAll('.wb-records'), function (panel) {
+                return { top: panel.scrollTop, left: panel.scrollLeft };
+            });
+            ['growthChart', 'campaignComparisonChart'].forEach(function (id) {
+                if (section.querySelector('#' + id)) {
+                    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+                    changedCharts[id] = true;
+                }
+                if (next.querySelector('#' + id)) changedCharts[id] = true;
+            });
+            var replacement = document.importNode(next, true);
+            section.replaceWith(replacement);
+            source.set(replacement, markup);
+            if (replacement.classList.contains('overview-chart-grid')) {
+                Array.prototype.forEach.call(replacement.children, function (panel) { source.set(panel, sourceMarkup(panel)); });
+            }
+            Array.prototype.forEach.call(replacement.querySelectorAll('.wb-records'), function (panel, position) {
+                if (scroll[position]) {
+                    restoredPanels.push({ panel: panel, top: scroll[position].top, left: scroll[position].left });
+                }
+            });
+            restoreFocus(replacement, key);
+        }
+        currentSections.forEach(function (section, index) {
+            var next = nextSections[index];
+            if (section.classList.contains('overview-chart-grid') &&
+                section.children.length === next.children.length) {
+                Array.prototype.forEach.call(section.children, function (panel, position) {
+                    replaceChanged(panel, next.children[position]);
+                });
+            } else {
+                replaceChanged(section, next);
+            }
+        });
+        ['growthChart', 'campaignComparisonChart'].forEach(function (id) {
+            if (chartSeries(id, data) !== chartSeries(id, nextData)) changedCharts[id] = true;
+        });
+        data = nextData;
+        dataElement.textContent = nextDataElement.textContent;
+        Object.keys(changedCharts).forEach(renderChart);
+        if (replaced) queueMicrotask(function () {
+            restoredPanels.forEach(function (item) {
+                item.panel.scrollTop = item.top;
+                item.panel.scrollLeft = item.left;
+            });
+            window.scrollTo(pageScroll.left, pageScroll.top);
+        });
+    }
 
     function themeColor(name, fallback) {
         return getComputedStyle(overview).getPropertyValue(name).trim() || fallback;
@@ -56,16 +188,15 @@
         };
     }
 
-    function render() {
-        charts.forEach(function (chart) { chart.destroy(); });
-        charts = [];
+    function renderChart(id) {
+        if (charts[id]) { charts[id].destroy(); delete charts[id]; }
         var colors = palette();
-        var growth = document.getElementById('growthChart');
+        var growth = id === 'growthChart' && document.getElementById('growthChart');
         if (growth) {
             var growthOptions = chartOptions(colors);
             growthOptions.legend.display = false;
             growthOptions.tooltips.callbacks = { label: function (item) { return 'Subscribers: ' + Number(item.yLabel).toLocaleString(); } };
-            charts.push(new Chart(growth, {
+            charts.growthChart = new Chart(growth, {
                 type: 'line',
                 data: { labels: data.growthLabels, datasets: [{
                     label: 'Subscribers', data: data.growthValues, borderColor: colors.accent,
@@ -75,9 +206,9 @@
                     lineTension: .28, fill: true
                 }] },
                 options: growthOptions
-            }));
+            });
         }
-        var comparison = document.getElementById('campaignComparisonChart');
+        var comparison = id === 'campaignComparisonChart' && document.getElementById('campaignComparisonChart');
         if (comparison) {
             var comparisonOptions = chartOptions(colors);
             comparisonOptions.scales.xAxes[0].ticks.maxTicksLimit = 6;
@@ -88,7 +219,7 @@
             var context = comparison.getContext('2d');
             var second = blend(colors.accent, colors.ink, .35);
             var third = blend(colors.accent, colors.surface, .45);
-            charts.push(new Chart(comparison, {
+            charts.campaignComparisonChart = new Chart(comparison, {
                 type: 'bar',
                 data: { labels: data.campaignLabels, datasets: [
                     { label: 'Sent', data: data.sent, backgroundColor: gradient(context, blend(colors.accent, colors.surface, .18), blend(colors.accent, colors.ink, .12)), borderWidth: 0 },
@@ -96,10 +227,18 @@
                     { label: 'Clicked', data: data.clicked, backgroundColor: gradient(context, blend(third, colors.surface, .1), third), borderWidth: 0 }
                 ] },
                 options: comparisonOptions
-            }));
+            });
         }
+    }
+
+    function render() {
+        renderChart('growthChart');
+        renderChart('campaignComparisonChart');
     }
 
     render();
     document.addEventListener('workspace:appearance', render);
+    document.addEventListener('workspace:overview-updated', function (event) {
+        reconcile(event.detail && event.detail.fragment);
+    });
 })();

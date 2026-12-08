@@ -25,6 +25,8 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-brandmark,.wb-avatar {display:inline-grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.72rem;background:var(--ui-soft);color:var(--ui-ink)}
 .wb-brandmark {background:var(--ui-accent);color:var(--ui-on-accent);font-size:1rem}
 .mail-sidebar-nav {display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 0 .375rem}
+.mail-sidebar :is(.mail-sidebar-nav,.wb-popover) {scrollbar-width:none}
+.mail-sidebar :is(.mail-sidebar-nav,.wb-popover)::-webkit-scrollbar {display:none}
 .wb-nav-group {display:grid;gap:.375rem}
 .wb-nav-group + .wb-nav-group {border-top:1px solid var(--ui-line);padding-top:.65rem;margin-top:auto}
 .wb-nav-group:first-child {padding-bottom:.65rem}
@@ -94,12 +96,6 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-backdrop {display:none}
 .wb-drawer-close {display:none}
 .wb-drawer-open {overflow:hidden}
-@media(min-width:52.01rem) and (hover:hover) {
-    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) {width:10.25rem;box-shadow:0 12px 36px #16122525}
-    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) .wb-nav-label {display:inline}
-    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) .wb-account-name {display:grid}
-    html[data-nav=compact] .mail-sidebar:is([data-peek=true],:has(:focus-visible:not(.wb-rail-toggle))) :is(.wb-brand,.wb-nav-link,.wb-rail-toggle,.wb-account summary) {justify-content:flex-start;padding-inline:.625rem}
-}
 @media(min-width: 52.01rem){
     .wb-header h1 {order:0}
     html[data-nav=compact] {--wb-rail:3.75rem}

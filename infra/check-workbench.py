@@ -81,7 +81,7 @@ def verify(base_url, email, password, channel):
             expect(page.locator(".workbench-overview")).to_be_visible()
             expect(page.get_by_role("navigation", name="Main navigation")).to_be_visible()
 
-            # The compact rail is visible on click, persists, and expands on hover or focus.
+            # The compact rail is visible on click, persists, and stays compact on pointer hover.
             sidebar = page.locator(".mail-sidebar")
             toggle = sidebar.locator("#wb-nav-toggle")
             assert_rail_width(sidebar, 164)
@@ -95,17 +95,26 @@ def verify(base_url, email, password, channel):
             page.mouse.move(1100, 300)
             page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 60) <= 1")
             assert_rail_width(sidebar, 60)
-            sidebar.hover()
-            page.wait_for_function(
-                "Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1",
-            )
-            assert_rail_width(sidebar, 164)
+            link = sidebar.locator(".wb-nav-link").first
+            link.hover()
+            expect(link.locator(".wb-nav-label")).to_be_hidden()
+            assert_rail_width(sidebar, 60)
+            expect(toggle).to_have_attribute("aria-expanded", "false")
+            page.set_viewport_size({"width": 1440, "height": 520})
+            nav = sidebar.get_by_role("navigation")
+            assert nav.evaluate("el => el.scrollHeight > el.clientHeight && getComputedStyle(el).scrollbarWidth === 'none'")
+            box = nav.bounding_box()
+            page.mouse.move(box["x"] + box["width"] - 2, box["y"] + box["height"] / 2)
+            page.mouse.wheel(0, 360)
+            page.wait_for_function("document.querySelector('.mail-sidebar-nav').scrollTop > 0")
+            expect(page.locator('.mail-scroll-handle:visible')).to_have_count(0)
+            assert_rail_width(sidebar, 60)
+            page.set_viewport_size({"width": 1440, "height": 900})
             page.mouse.move(1100, 300)
-            page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 60) <= 1")
-            page.locator(".wb-nav-link").first.focus()
-            page.wait_for_function(
-                "Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1",
-            )
+            toggle.focus()
+            page.keyboard.press("Tab")
+            expect(link).to_be_focused()
+            assert_rail_width(sidebar, 60)
             sidebar.locator("#wb-nav-toggle").click()
             expect(page.locator("html")).to_have_attribute("data-nav", "expanded")
             page.wait_for_function("Math.abs(document.querySelector('.mail-sidebar').getBoundingClientRect().width - 164) <= 1")
@@ -223,6 +232,7 @@ def verify(base_url, email, password, channel):
                 assert not phone.locator("html").evaluate("element => element.classList.contains('mail-custom-scrollbars')")
                 phone.locator(".wb-mobile-toggle").tap()
                 expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "open")
+                assert phone.locator(".mail-sidebar-nav").evaluate("el => getComputedStyle(el).scrollbarWidth === 'none'")
                 phone.get_by_role("link", name="Live activity").tap()
                 phone.wait_for_url("**/live-activity")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
