@@ -57,7 +57,8 @@ class WorkspaceActivityController extends Controller
 
     public function snapshot(Request $request, Workspace $workspace, WorkspaceActivity $activity)
     {
-        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+        abort_unless($request->user()->currentWorkspaceId() === (int) $workspace->id
+            && $request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
         return response()->json($activity->snapshot($workspace->id))->header('Cache-Control', 'private, no-store');
     }

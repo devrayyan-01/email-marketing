@@ -1,0 +1,113 @@
+import morphdom from 'morphdom';
+
+// Keep server-owned records current while preserving user-owned editor and form state.
+export function liveWorkspacePage(main) {
+    if (!main?.hasAttribute('data-live-workspace')) return null;
+
+    const dirtyForms = new WeakSet();
+    const widgets = '#gjs, [contenteditable=true], [wire\\:id], .select2-container, .CodeMirror, canvas';
+    const rememberEdit = event => {
+        if (event.target.form) dirtyForms.add(event.target.form);
+    };
+    main.addEventListener('input', rememberEdit);
+    main.addEventListener('change', rememberEdit);
+    let active = false;
+    let pending = null;
+    let targetRevision = -1;
+    let forceRefresh = false;
+    let retryTimer;
+    let retries = 0;
+
+    function patch(next) {
+        next.querySelectorAll('script:not([type="application/json"])').forEach(node => node.remove());
+        morphdom(main, next, {
+            childrenOnly: true,
+            onBeforeElUpdated(current, incoming) {
+                if (current.matches(widgets)) return false;
+                if (current.tagName === 'FORM' && current.action === incoming.action &&
+                    (dirtyForms.has(current) || current.contains(document.activeElement) ||
+                    current.querySelector('#gjs, .select2-container, .CodeMirror, [contenteditable=true]'))) return false;
+                if (current.tagName === 'DETAILS') incoming.open = current.open;
+                // These are installed by records.js after render and determine the scroll viewport.
+                if (current.classList.contains('wb-records') && current.querySelector('table')) {
+                    incoming.classList.add('wb-records');
+                    for (const prop of ['--wb-record-limit', '--wb-header-height']) {
+                        incoming.style.setProperty(prop, current.style.getPropertyValue(prop));
+                    }
+                }
+                return !current.isEqualNode(incoming);
+            },
+            onBeforeNodeDiscarded(node) {
+                return node.nodeName !== 'SCRIPT' || node.type === 'application/json';
+            },
+        });
+        for (const selector of ['.wb-header h1', '.wb-switcher', '.wb-account-name']) {
+            const current = document.querySelector(selector);
+            const incoming = next.ownerDocument.querySelector(selector);
+            if (!current || !incoming) continue;
+            if (current.tagName === 'DETAILS') incoming.open = current.open;
+            if (!current.isEqualNode(incoming)) morphdom(current, incoming);
+        }
+        main.dataset.liveRevision = next.dataset.liveRevision;
+        document.dispatchEvent(new Event('workspace:records-updated'));
+        document.dispatchEvent(new Event('workspace:page-updated'));
+    }
+
+    async function refresh() {
+        if (!active || pending || (!forceRefresh && targetRevision <= Number(main.dataset.liveRevision))) return;
+        forceRefresh = false;
+        const requestedRevision = targetRevision;
+        const url = new URL(location.href);
+        url.hash = '';
+        const request = new AbortController();
+        pending = request;
+        try {
+            const response = await fetch(url, {
+                cache: 'no-store', signal: request.signal,
+                headers: {Accept: 'text/html', 'X-Workspace-Snapshot': main.dataset.liveWorkspace},
+            });
+            if (request.signal.aborted) return;
+            if (response.redirected || [401,403,404].includes(response.status)) {
+                location.reload();
+                return;
+            }
+            if (!response.ok) throw new Error('Workspace snapshot unavailable');
+            const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById(main.id);
+            if (request.signal.aborted || !active) return;
+            if (!next || next.dataset.liveWorkspace !== main.dataset.liveWorkspace ||
+                next.dataset.liveUser !== main.dataset.liveUser) throw new Error('Invalid workspace snapshot');
+            const revision = Number(next.dataset.liveRevision);
+            if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid workspace revision');
+            if (revision < requestedRevision) throw new Error('Workspace snapshot is behind the notification');
+            if (revision >= Number(main.dataset.liveRevision)) patch(next);
+            main.dataset.liveState = 'live';
+            clearTimeout(retryTimer);
+            retries = 0;
+        } catch (error) {
+            if (request.signal.aborted) return;
+            main.dataset.liveState = 'delayed';
+            // Retry a failed push-triggered request; idle pages do not issue timers or fetches.
+            clearTimeout(retryTimer);
+            if (retries < 3) {
+                retryTimer = setTimeout(() => { forceRefresh = true; refresh(); }, 500 * 2 ** retries++);
+            }
+            return;
+        } finally {
+            if (pending === request) pending = null;
+        }
+        if (targetRevision > Number(main.dataset.liveRevision)) refresh();
+    }
+
+    return {
+        context: main,
+        connect() { active = true; forceRefresh = true; refresh(); },
+        update(revision) { targetRevision = Math.max(targetRevision, revision); refresh(); },
+        disconnect() {
+            active = false;
+            pending?.abort();
+            pending = null;
+            clearTimeout(retryTimer);
+            main.dataset.liveState = 'reconnecting';
+        },
+    };
+}

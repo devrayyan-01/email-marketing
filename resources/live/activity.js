@@ -1,5 +1,6 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
+import {liveWorkspacePage} from './workspace-page';
 
 const root = document.getElementById('workspace-activity');
 const status = document.getElementById('activity-status');
@@ -10,7 +11,8 @@ const campaigns = document.getElementById('campaigns-live');
 const panel = overview || replies || analytics || campaigns;
 const dashboard = document.querySelector('[data-dashboard]');
 const panelStatus = analytics ? status : document.getElementById(overview ? 'overview-status' : campaigns ? 'campaigns-status' : 'replies-status');
-const context = root || panel;
+const pageUpdates = !root && !panel ? liveWorkspacePage(document.getElementById('workspace-main')) : null;
+const context = root || panel || pageUpdates?.context;
 
 function updateReport(updated) {
     const current = document.getElementById(updated.id);
@@ -101,6 +103,179 @@ if (context) {
     let panelPending = false;
     let panelRequest = null;
     let connected = false;
+    let campaignNavigating = false;
+    let campaignNavigationRequest = null;
+    let campaignNavigationSequence = 0;
+    let campaignDisplayedUrl = location.href;
+    const campaignCache = new Map();
+    const campaignRoot = campaigns?.closest('[data-campaigns]');
+
+    function campaignTab(url) {
+        if (!campaignRoot) return null;
+        for (const link of campaignRoot.querySelectorAll('.campaign-toolbar .nav-link')) {
+            if (new URL(link.href).pathname === url.pathname) return link.dataset.campaignTab;
+        }
+        return null;
+    }
+
+    function campaignKey(url) {
+        const tab = campaignTab(url);
+        if (!tab) return null;
+        return [tab, url.searchParams.get('q') || '', url.searchParams.get('status') || 'all',
+            url.searchParams.get('days') || '30', url.searchParams.get('page') || '1'].join('\u001f');
+    }
+
+    function campaignSnapshotUrl(url) {
+        const snapshot = new URL(campaigns.dataset.snapshot, location.href);
+        snapshot.searchParams.set('tab', campaignTab(url));
+        snapshot.searchParams.set('q', url.searchParams.get('q') || '');
+        snapshot.searchParams.set('status', url.searchParams.get('status') || 'all');
+        snapshot.searchParams.set('days', url.searchParams.get('days') || '30');
+        snapshot.searchParams.set('page', url.searchParams.get('page') || '1');
+        return snapshot;
+    }
+
+    function setCampaignControls(updated) {
+        const tab = updated.dataset.tab;
+        campaignRoot.dataset.tab = tab;
+        const search = updated.dataset.search || '';
+        const days = updated.dataset.days || '30';
+        for (const link of campaignRoot.querySelectorAll('.campaign-toolbar .nav-link')) {
+            const selected = link.dataset.campaignTab === tab;
+            link.classList.toggle('active', selected);
+            if (selected) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+            const href = new URL(link.href);
+            href.search = '';
+            if (search) href.searchParams.set('q', search);
+            href.searchParams.set('days', days);
+            link.href = href.href;
+        }
+        const form = campaignRoot.querySelector('.campaign-filters');
+        const draftSearch = document.activeElement === form.elements.q && form.elements.q.value !== search
+            ? form.elements.q.value : null;
+        const draftDays = document.activeElement === form.elements.days && form.elements.days.value !== days
+            ? form.elements.days.value : null;
+        const draftStatus = document.activeElement === form.elements.status
+            ? form.elements.status.value : null;
+        form.action = [...campaignRoot.querySelectorAll('.campaign-toolbar .nav-link')]
+            .find(link => link.classList.contains('active')).href.split('?')[0];
+        form.elements.q.value = search;
+        form.elements.days.value = days;
+        const status = form.elements.status;
+        const options = JSON.parse(updated.dataset.statusOptions || '{}');
+        status.replaceChildren(new Option('All statuses', 'all'),
+            ...Object.entries(options).map(([id, label]) => new Option(label, id)));
+        status.value = updated.dataset.status || 'all';
+        if (draftSearch !== null) form.elements.q.value = draftSearch;
+        if (draftDays !== null) form.elements.days.value = draftDays;
+        if (draftStatus !== null && [...status.options].some(option => option.value === draftStatus)) {
+            status.value = draftStatus;
+        }
+        campaigns.dataset.snapshot = updated.dataset.snapshotUrl;
+        campaigns.dataset.revision = updated.dataset.revision;
+    }
+
+    function renderCampaignNavigation(updated, url, focus) {
+        const current = document.getElementById('campaign-list-content');
+        if (!current || current.outerHTML !== updated.outerHTML) updateReport(updated);
+        setCampaignControls(updated);
+        const value = Number(updated.dataset.revision);
+        if (Number.isFinite(value)) panelRevision = value;
+        if (focus === 'tab') campaignRoot.querySelector('.campaign-toolbar .nav-link.active')?.focus({preventScroll:true});
+        if (focus === 'page') campaignRoot.querySelector('.campaign-list-scroll')?.focus({preventScroll:true});
+        campaignCache.set(campaignKey(url), {markup:updated.outerHTML, revision:panelRevision});
+        campaignDisplayedUrl = url.href;
+        campaignRoot.classList.remove('is-loading');
+    }
+
+    async function navigateCampaign(url, {history = true, focus = null} = {}) {
+        if (!campaignRoot || !campaignTab(url)) return;
+        const sequence = ++campaignNavigationSequence;
+        campaignNavigating = true;
+        campaignNavigationRequest?.abort();
+        panelGeneration++;
+        panelRequest?.abort();
+        panelRequest = null;
+        const controller = new AbortController();
+        campaignNavigationRequest = controller;
+        campaignRoot.classList.add('is-loading');
+        const key = campaignKey(url);
+        if (history) window.history.pushState({campaigns:true}, '', url.href);
+        if (panelStatus) panelStatus.textContent = 'Updating…';
+
+        const cached = campaignCache.get(key);
+        let usedCached = false;
+        if (cached && cached.revision >= requestedPanelRevision) {
+            const copy = new DOMParser().parseFromString(cached.markup, 'text/html')
+                .getElementById('campaign-list-content');
+            if (copy && copy.dataset.workspace === campaigns.dataset.workspace) {
+                renderCampaignNavigation(copy, url, focus);
+                usedCached = true;
+            }
+        }
+
+        try {
+            const response = await fetch(campaignSnapshotUrl(url), {
+                headers:{Accept:'text/html'}, cache:'no-store', signal:controller.signal,
+            });
+            if (!response.ok) throw new Error('Campaign view unavailable');
+            const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const updated = fragment.getElementById('campaign-list-content');
+            if (!updated || updated.dataset.workspace !== campaigns.dataset.workspace ||
+                updated.dataset.tab !== campaignTab(url)) throw new Error('Invalid campaign view');
+            if (sequence !== campaignNavigationSequence) return;
+            if (Number(updated.dataset.revision) < requestedPanelRevision) {
+                throw new Error('Campaign view has not caught up');
+            }
+            renderCampaignNavigation(updated, url, focus);
+            if (panelStatus) panelStatus.textContent = 'Live';
+        } catch (error) {
+            if (error.name !== 'AbortError' && sequence === campaignNavigationSequence && panelStatus) {
+                panelStatus.textContent = 'Update failed. Try again.';
+                if (!usedCached) window.history.replaceState({campaigns:true}, '', campaignDisplayedUrl);
+            }
+        } finally {
+            if (sequence !== campaignNavigationSequence) return;
+            campaignNavigating = false;
+            campaignNavigationRequest = null;
+            campaignRoot.classList.remove('is-loading');
+            if (panelPending || requestedPanelRevision > panelRevision) refreshPanel();
+        }
+    }
+
+    if (campaignRoot) {
+        const initial = document.getElementById('campaign-list-content');
+        const key = campaignKey(new URL(location.href));
+        if (initial && key) campaignCache.set(key, {markup:initial.outerHTML, revision:Number(initial.dataset.revision)});
+        campaignRoot.addEventListener('click', event => {
+            const link = event.target.closest('.campaign-toolbar .nav-link, .campaign-pagination a[href]');
+            if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey ||
+                event.altKey || link.target || link.hasAttribute('download')) return;
+            const url = new URL(link.href);
+            if (url.origin !== location.origin || !campaignTab(url)) return;
+            if (link.closest('.campaign-toolbar')) {
+                const form = campaignRoot.querySelector('.campaign-filters');
+                url.searchParams.set('q', form.elements.q.value);
+                url.searchParams.set('days', form.elements.days.value);
+                url.searchParams.delete('status');
+                url.searchParams.delete('page');
+            }
+            event.preventDefault();
+            navigateCampaign(url, {focus:link.closest('.campaign-toolbar') ? 'tab' : 'page'});
+        });
+        campaignRoot.querySelector('.campaign-filters').addEventListener('submit', event => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const url = new URL(form.action);
+            url.search = new URLSearchParams(new FormData(form)).toString();
+            navigateCampaign(url);
+        });
+        window.addEventListener('popstate', () => {
+            const url = new URL(location.href);
+            if (campaignTab(url)) navigateCampaign(url, {history:false, focus:'tab'});
+        });
+    }
 
     function apply(snapshot) {
         if (!root || snapshot.revision < revision) return;
@@ -109,10 +284,19 @@ if (context) {
         for (const element of root.querySelectorAll('[data-count]')) {
             element.textContent = Number(snapshot[element.dataset.count]).toLocaleString();
         }
+        for (const group of root.querySelectorAll('.analytics-signal-group')) {
+            const meters = [...group.querySelectorAll('[data-meter]')];
+            const maximum = Math.max(1, ...meters.map(meter => Number(snapshot[meter.dataset.meter]) || 0));
+            for (const meter of meters) {
+                const count = Number(snapshot[meter.dataset.meter]) || 0;
+                meter.style.width = Math.max(0, Math.min(100, count / maximum * 100)) + '%';
+            }
+        }
     }
 
     function refreshPanel(force = false) {
         if (!panel || !panel.dataset.workspace || !connected) return;
+        if (campaigns && campaignNavigating) { panelPending = true; return; }
         if (force) panelPending = true;
         if (!panelPending && requestedPanelRevision <= panelRevision) return;
         if (panelRequest) return;
@@ -158,7 +342,12 @@ if (context) {
             panelRevision = Number.isFinite(returnedRevision)
                 ? returnedRevision : targetRevision;
             if (!analytics) panel.dataset.revision = String(panelRevision);
-            if (analytics || campaigns) {
+            if (campaigns) {
+                updateReport(updated);
+                campaigns.dataset.snapshot = updated.dataset.snapshotUrl;
+                const key = campaignKey(new URL(location.href));
+                if (key) campaignCache.set(key, {markup:updated.outerHTML, revision:panelRevision});
+            } else if (analytics) {
                 updateReport(updated);
             } else if (dashboard) {
                 updateDashboard(updated);
@@ -191,6 +380,7 @@ if (context) {
 
     echo.connector.pusher.connection.bind('state_change', ({current}) => {
         if (current !== 'connected') {
+            pageUpdates?.disconnect();
             connected = false;
             subscription++;
             panelGeneration++;
@@ -201,8 +391,24 @@ if (context) {
         }
     });
 
+    function leaveWorkspace() {
+        pageUpdates?.disconnect();
+        panelRequest?.abort();
+        campaignNavigationRequest?.abort();
+        document.getElementById('workspace-main')?.replaceChildren();
+        echo.disconnect();
+        const directory = document.querySelector('[data-workspace-directory]')?.dataset.workspaceDirectory;
+        if (directory) location.replace(directory);
+        else location.reload();
+    }
+
     echo.private(context.dataset.channel)
+        .listen('.workspace.revoked', event => {
+            if (String(event.workspace) !== String(context.dataset.workspace || context.dataset.liveWorkspace)) return;
+            leaveWorkspace();
+        })
         .listen('.workspace.activity', (snapshot) => {
+            pageUpdates?.update(Number(snapshot.revision));
             apply(snapshot);
             if (panel && Number(snapshot.revision) > requestedPanelRevision) {
                 requestedPanelRevision = Number(snapshot.revision);
@@ -212,6 +418,7 @@ if (context) {
         .subscribed(async () => {
             const generation = ++subscription;
             connected = true;
+            pageUpdates?.connect();
             refreshPanel(true);
             if (!root) return;
             try {
@@ -229,7 +436,11 @@ if (context) {
                 }
             }
         })
-        .error(() => {
+        .error(error => {
+            if ([401,403].includes(Number(error?.status))) {
+                leaveWorkspace();
+                return;
+            }
             if (status) status.textContent = 'Subscription unavailable. Reload to reconnect.';
             if (panelStatus) panelStatus.textContent = 'Subscription unavailable. Reload to reconnect.';
         });

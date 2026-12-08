@@ -12,5 +12,4 @@
     </div>
     @include('replies.list')
 </section>
-<script defer src="{{ asset('js/workspace-activity.js') }}"></script>
 @endsection

@@ -13,5 +13,4 @@
 @push('js')
     <script src="{{ asset('vendor/sendportal/js/Chart.bundle.min.js') }}"></script>
     <script defer src="{{ asset('workbench/overview.js') }}"></script>
-    <script defer src="{{ asset('js/workspace-activity.js') }}"></script>
 @endpush

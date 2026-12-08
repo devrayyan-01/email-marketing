@@ -10,9 +10,10 @@ RUN npm run build
 WORKDIR /build/resources/live
 COPY resources/live/package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY resources/live/activity.js .
+COPY resources/live/*.js ./
 RUN npm run build && cp node_modules/laravel-echo/LICENSE.md ../../public/js/laravel-echo-LICENSE.txt \
-    && cp node_modules/pusher-js/LICENCE ../../public/js/pusher-LICENSE.txt
+    && cp node_modules/pusher-js/LICENCE ../../public/js/pusher-LICENSE.txt \
+    && cp node_modules/morphdom/LICENSE ../../public/js/morphdom-LICENSE.txt
 FROM php:8.4-apache-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libxml2-dev libonig-dev libicu-dev curl \
     && docker-php-ext-configure gd --with-jpeg --with-webp \

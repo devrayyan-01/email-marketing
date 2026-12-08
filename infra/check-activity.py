@@ -59,6 +59,17 @@ def verify_analytics(page, workspace):
     for selector in (".analytics-trend-chart", ".analytics-delivery-card", ".analytics-engagement-card",
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
+    expect(content.locator(".analytics-funnel .analytics-funnel-stage")).to_have_count(2)
+    expect(content.locator(".analytics-form-bars")).to_be_visible()
+    expect(content.locator(".analytics-campaign-bars")).to_be_visible()
+    expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
+    expect(content.locator("a.analytics-confirmation-ring")).to_be_visible()
+    assert content.locator(".analytics-ring-mark strong").text_content().strip()
+    for link in content.locator(".analytics-campaign-bars a.analytics-campaign-bar-row").all():
+        assert urlparse(link.get_attribute("href")).path.startswith("/campaigns/")
+    expect(content.locator(".analytics-forms-card table:visible, .analytics-campaign-card table:visible")).to_have_count(0)
+    expect(page.locator(".analytics-live-totals .analytics-signal-group")).to_have_count(3)
+    expect(page.locator(".analytics-live-totals [data-meter]")).to_have_count(10)
     expect(content.locator(".analytics-trend-chart svg polyline")).to_have_count(4)
     expect(content.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(30)
     expect(content.locator(".analytics-trend-chart [data-analytics-day] desc")).to_have_count(30)
@@ -91,6 +102,21 @@ def verify_campaigns(page, workspace):
 def wait_campaign_revision(page, previous):
     page.wait_for_function(
         "previous => Number(document.querySelector('#campaign-list-content')?.dataset.revision) > previous",
+        arg=previous, timeout=15000,
+    )
+
+
+def verify_generic_page(page, workspace, user):
+    main = page.locator("#workspace-main")
+    expect(main).to_have_attribute("data-live-workspace", str(workspace))
+    expect(main).to_have_attribute("data-live-user", str(user))
+    expect(main).to_have_attribute("data-live-state", "live", timeout=15000)
+    assert int(main.get_attribute("data-live-revision")) >= 0
+
+
+def wait_generic_revision(page, previous):
+    page.wait_for_function(
+        "previous => Number(document.querySelector('#workspace-main')?.dataset.liveRevision) > previous",
         arg=previous, timeout=15000,
     )
 
@@ -148,6 +174,9 @@ def verify(project, port, replies_only=False):
         overviews = []
         dashboards = []
         campaigns = []
+        subscribers = []
+        outreach = None
+        editor = None
         for side in ["left", "right"]:
             account = fixture(side, "user")
             accounts.append(account)
@@ -189,6 +218,26 @@ def verify(project, port, replies_only=False):
                 "Campaigns did not receive a valid initial HTML fragment"
             campaign_page.evaluate("window.__campaignTestMarker = true")
             campaigns.append(campaign_page)
+            subscriber_page = context.new_page()
+            subscriber_page.goto(base + "/subscribers", wait_until="domcontentloaded")
+            verify_generic_page(subscriber_page, account["workspace"], account["id"])
+            subscriber_page.evaluate("window.__genericDocument = document")
+            subscribers.append(subscriber_page)
+            if side == "left":
+                outreach = context.new_page()
+                outreach.goto(base + "/outreach", wait_until="domcontentloaded")
+                verify_generic_page(outreach, account["workspace"], account["id"])
+                profile = outreach.locator("details.wb-disclosure").filter(has=outreach.locator("summary", has_text="Add sender profile"))
+                if profile.get_attribute("open") is None:
+                    profile.locator("summary").click()
+                profile.get_by_label("From name").fill("Unsaved local sender")
+                profile.get_by_label("From name").focus()
+                outreach.evaluate("window.__genericDocument = document")
+                editor = context.new_page()
+                editor.goto(base + f"/editor/campaigns/{campaign_ids[0]}", wait_until="domcontentloaded")
+                verify_generic_page(editor, account["workspace"], account["id"])
+                expect(editor.locator("#gjs")).to_be_visible(timeout=15000)
+                editor.evaluate("window.__genericDocument = document; window.__gjsNode = document.querySelector('#gjs')")
 
         left, right = pages
         if replies_only:
@@ -199,6 +248,9 @@ def verify(project, port, replies_only=False):
         left_overview, right_overview = overviews
         left_dashboard, right_dashboard = dashboards
         left_campaigns, right_campaigns = campaigns
+        left_subscribers, right_subscribers = subscribers
+        generic_pages = {"left subscribers": left_subscribers, "right subscribers": right_subscribers,
+                         "left outreach": outreach, "left editor": editor}
         contacts = '[data-count=contacts]'
         mirror = left.context.new_page()
         with mirror.expect_response(lambda response: "/analytics/content/" in response.url) as fragment:
@@ -251,15 +303,32 @@ def verify(project, port, replies_only=False):
         for index, campaign_page in enumerate(campaigns):
             campaign_page.on("request", lambda req, index=index: campaign_requests[index].append(req.url)
                              if "/campaigns/workbench/live/" in req.url else None)
+        generic_requests = {name: [] for name in generic_pages}
+        for name, generic_page in generic_pages.items():
+            generic_page.on("request", lambda req, name=name: generic_requests[name].append(req)
+                            if req.headers.get("x-workspace-snapshot") else None)
         left.wait_for_timeout(5500)
-        assert not requests and not any(overview_requests) and not any(dashboard_requests) and not any(analytics_requests) and not any(campaign_requests), "Idle page made a periodic snapshot request"
+        assert not requests and not any(overview_requests) and not any(dashboard_requests) and not any(analytics_requests) and not any(campaign_requests) and not any(generic_requests.values()), "Idle page made a periodic snapshot request"
         analytics_revisions = [int(page.locator("#analytics-content").get_attribute("data-revision")) for page in pages]
         campaign_revisions = [int(page.locator("#campaign-list-content").get_attribute("data-revision")) for page in campaigns]
-        left_overview.bring_to_front()
+        generic_revisions = {name: int(generic_page.locator("#workspace-main").get_attribute("data-live-revision"))
+                             for name, generic_page in generic_pages.items()}
+        left_meter_before = left.locator('[data-meter="contacts"]').evaluate("el => el.style.width")
+        outreach.bring_to_front()
+        profile.get_by_label("From name").focus()
         start = time.monotonic()
         left_contact = fixture("left", "contact")["email"]
         expect(left.locator(contacts)).to_have_text("1", timeout=5000)
         expect(mirror.locator(contacts)).to_have_text("1", timeout=5000)
+        assert left.locator('[data-meter="contacts"]').evaluate("el => el.style.width") != left_meter_before, \
+            "Analytics signal meter did not update with the live count"
+        for name in ("left subscribers", "left outreach", "left editor"):
+            wait_generic_revision(generic_pages[name], generic_revisions[name])
+            assert generic_pages[name].evaluate("document === window.__genericDocument"), f"{name} reloaded after push"
+        expect(left_subscribers.locator("#workspace-main")).to_contain_text(left_contact)
+        expect(profile.get_by_label("From name")).to_have_value("Unsaved local sender")
+        expect(profile.get_by_label("From name")).to_be_focused()
+        assert editor.evaluate("document.querySelector('#gjs') === window.__gjsNode"), "Editor canvas was replaced"
         wait_analytics_revision(left, analytics_revisions[0])
         verify_analytics(left, accounts[0]["workspace"])
         wait_campaign_revision(left_campaigns, campaign_revisions[0])
@@ -278,19 +347,34 @@ def verify(project, port, replies_only=False):
         assert len(dashboard_requests[0]) == 1 and not dashboard_requests[1], "Dashboard workspace isolation failed after left push"
         assert len(analytics_requests[0]) == 1 and not analytics_requests[1], "Analytics workspace isolation failed after left push"
         assert len(campaign_requests[0]) == 1 and not campaign_requests[1], "Campaign workspace isolation failed after left push"
+        assert all(len(generic_requests[name]) == 1 for name in ("left subscribers", "left outreach", "left editor")), \
+            f"Generic pages missed a private refresh: {generic_requests}"
+        assert not generic_requests["right subscribers"], "Other workspace fetched a generic snapshot after left push"
+        for name in ("left subscribers", "left outreach", "left editor"):
+            req = generic_requests[name][0]
+            assert req.headers.get("accept", "").startswith("text/html")
+            assert req.headers.get("x-workspace-snapshot") == str(accounts[0]["workspace"])
+            assert urlparse(req.url).path == urlparse(generic_pages[name].url).path
         assert int(right.locator("#analytics-content").get_attribute("data-revision")) == analytics_revisions[1]
         assert int(right_campaigns.locator("#campaign-list-content").get_attribute("data-revision")) == campaign_revisions[1]
+        assert int(right_subscribers.locator("#workspace-main").get_attribute("data-live-revision")) == generic_revisions["right subscribers"]
+        expect(right_subscribers.locator("#workspace-main")).not_to_contain_text(left_contact)
         left.wait_for_timeout(5500)
         assert not requests, "Live update made a snapshot request"
         assert len(overview_requests[0]) == 1 and not overview_requests[1], "Overview polled while idle"
         assert len(dashboard_requests[0]) == 1 and not dashboard_requests[1], "Dashboard polled while idle"
         assert len(analytics_requests[0]) == 1 and not analytics_requests[1], "Analytics polled while idle"
         assert len(campaign_requests[0]) == 1 and not campaign_requests[1], "Campaigns polled while idle"
+        assert all(len(generic_requests[name]) == 1 for name in ("left subscribers", "left outreach", "left editor")) and \
+            not generic_requests["right subscribers"], "Generic pages polled while idle"
         print(f"Committed contact update appeared in {elapsed:.2f}s via WebSocket; overview metric, list and chart refreshed without navigation.", flush=True)
 
         right_overview.bring_to_front()
         right_contact = fixture("right", "contact")["email"]
         expect(right.locator(contacts)).to_have_text("1", timeout=5000)
+        wait_generic_revision(right_subscribers, generic_revisions["right subscribers"])
+        expect(right_subscribers.locator("#workspace-main")).to_contain_text(right_contact)
+        expect(left_subscribers.locator("#workspace-main")).not_to_contain_text(right_contact)
         wait_analytics_revision(right, analytics_revisions[1])
         verify_analytics(right, other)
         wait_campaign_revision(right_campaigns, campaign_revisions[1])
@@ -306,9 +390,15 @@ def verify(project, port, replies_only=False):
         assert len(dashboard_requests[1]) == 1 and len(dashboard_requests[0]) == 1, "Workspace dashboard isolation failed"
         assert len(analytics_requests[1]) == 1 and len(analytics_requests[0]) == 1, "Workspace analytics isolation failed"
         assert len(campaign_requests[1]) == 1 and len(campaign_requests[0]) == 1, "Workspace Campaigns isolation failed"
+        assert len(generic_requests["right subscribers"]) == 1 and \
+            all(len(generic_requests[name]) == 1 for name in ("left subscribers", "left outreach", "left editor")), \
+            "Generic workspace isolation failed"
+        print("Verified scoped private refresh on Subscribers, Outreach and editor without losing the active input or canvas.", flush=True)
         print("Verified both workspaces keep their own recent subscriber rows and overview snapshots.", flush=True)
 
         # Stop only the disposable stack's socket server. HTTP and PostgreSQL stay available.
+        generic_before_reconnect = {name: int(generic_page.locator("#workspace-main").get_attribute("data-live-revision"))
+                                    for name, generic_page in generic_pages.items()}
         supervisor = ["docker", "compose", "-p", project, "exec", "-T", "backend", "supervisorctl"]
         try:
             subprocess.run(supervisor + ["stop", "reverb"], check=True, capture_output=True)
@@ -319,6 +409,11 @@ def verify(project, port, replies_only=False):
         expect(left.locator("#activity-status")).to_have_text("Live", timeout=30000)
         expect(left.locator(contacts)).to_have_text("2")
         expect(mirror.locator(contacts)).to_have_text("2")
+        for name in ("left subscribers", "left outreach", "left editor"):
+            wait_generic_revision(generic_pages[name], generic_before_reconnect[name])
+        expect(left_subscribers.locator("#workspace-main")).to_contain_text(missed_contact)
+        expect(profile.get_by_label("From name")).to_have_value("Unsaved local sender")
+        assert editor.evaluate("document.querySelector('#gjs') === window.__gjsNode"), "Editor canvas was replaced on reconnect"
         verify_analytics(left, accounts[0]["workspace"])
         verify_campaigns(left_campaigns, accounts[0]["workspace"])
         verify_overview(left_overview, accounts[0]["workspace"], 2, missed_contact, right_contact)
@@ -332,7 +427,9 @@ def verify(project, port, replies_only=False):
         assert len(dashboard_requests[0]) == 2 and len(dashboard_requests[1]) == 2, "Dashboards should refresh once on reconnect"
         assert len(analytics_requests[0]) == 2 and len(analytics_requests[1]) == 2, "Analytics should refresh once on reconnect"
         assert len(campaign_requests[0]) == 2 and len(campaign_requests[1]) == 2, "Campaigns should refresh once on reconnect"
-        print("Verified reconnect catches up the missed change with one snapshot.", flush=True)
+        assert all(len(events) == 2 for events in generic_requests.values()), \
+            "Generic pages should catch up once on reconnect"
+        print("Verified reconnect catches up the missed change with one snapshot per subscribed page.", flush=True)
 
         browser.close()
 

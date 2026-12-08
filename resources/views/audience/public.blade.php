@@ -9,10 +9,11 @@
     <link rel="stylesheet" href="{{ asset('workbench/surfaces.css') }}">
 </head>
 <body>
+@include('workbench.public-header', ['heading' => $form->headline, 'headingId' => 'subscribe-title'])
 <main class="wb-auth wb-public">
     <section class="card wb-auth__panel" aria-labelledby="subscribe-title">
         <p class="wb-public__sender">{{ $form->from_name }}</p>
-        <h1 id="subscribe-title">{{ $form->headline }}</h1>
+
         <p>{{ $form->description }}</p>
         @if($errors->any())<p class="wb-public__error" role="alert">{{ $errors->first() }}</p>@endif
         <form method="post" action="{{ route('audience.public.subscribe', $form->public_id) }}">

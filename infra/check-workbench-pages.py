@@ -12,6 +12,7 @@ switches workspaces, changes preferences, or creates records.
 import argparse
 import csv
 import os
+import re
 from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -23,7 +24,35 @@ def open_page(page, url, shell=True):
     if shell:
         expect(page.locator("[data-workbench]")).to_be_visible(timeout=15000)
         expect(page.locator(".wb-header h1")).to_be_visible()
+        assert_header_geometry(page, url)
     return response
+
+
+def assert_header_geometry(page, label):
+    boxes = page.evaluate("""() => {
+        const rect = selector => {
+            const box = document.querySelector(selector)?.getBoundingClientRect();
+            return box && {left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width};
+        };
+        return {viewport: innerWidth, header: rect('.wb-header'), heading: rect('.wb-header h1'),
+            switcher: rect('.wb-header .wb-switcher summary'),
+            toggle: rect('.wb-header .wb-mobile-toggle')};
+    }""")
+    header, heading, switcher = boxes["header"], boxes["heading"], boxes["switcher"]
+    assert header and heading, f"{label}: header element is missing: {boxes}"
+    assert header["left"] >= -1 and header["right"] <= boxes["viewport"] + 1 and header["width"] > 100, \
+        f"{label}: header escapes viewport: {boxes}"
+    for name, box in (("heading", heading), ("switcher", switcher)):
+        if box is None:
+            continue
+        assert box["left"] >= header["left"] - 1 and box["right"] <= header["right"] + 1 and \
+            box["top"] >= header["top"] - 1 and box["bottom"] <= header["bottom"] + 1, \
+            f"{label}: {name} escapes header: {boxes}"
+    if switcher:
+        assert heading["right"] <= switcher["left"] + 1, f"{label}: title overlaps workspace switcher: {boxes}"
+    toggle = boxes["toggle"]
+    if toggle and toggle["width"] > 0:
+        assert toggle["right"] <= heading["left"] + 1, f"{label}: mobile toggle overlaps title: {boxes}"
 
 
 def assert_no_visible_overflow(page, label):
@@ -208,6 +237,37 @@ def verify_analytics(page, base_url, filters=False):
     for selector in (".analytics-trend-chart", ".analytics-delivery-card", ".analytics-engagement-card",
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
+    expect(content.locator(".analytics-funnel .analytics-funnel-stage")).to_have_count(2)
+    expect(content.locator(".analytics-form-bars")).to_be_visible()
+    expect(content.locator(".analytics-campaign-bars")).to_be_visible()
+    summary_links = content.locator(".analytics-summary-grid a.analytics-summary-card[href]")
+    expect(summary_links).to_have_count(4)
+    for link in summary_links.all():
+        assert urlparse(link.get_attribute("href")).path == "/messages"
+    for selector in ("a.analytics-funnel", "a.analytics-confirmation-ring"):
+        link = content.locator(selector)
+        expect(link).to_be_visible()
+        assert urlparse(link.get_attribute("href")).path in ("/audience", "/subscribers")
+    assert content.locator(".analytics-ring-mark strong").text_content().strip()
+    for link in content.locator(".analytics-form-bar-list a.analytics-form-bar-row").all():
+        assert link.get_attribute("aria-label")
+        assert urlparse(link.get_attribute("href")).path in ("/audience", "/subscribers")
+    for link in content.locator(".analytics-campaign-bars a.analytics-campaign-bar-row").all():
+        assert link.get_attribute("aria-label")
+        assert urlparse(link.get_attribute("href")).path.startswith("/campaigns/")
+    expect(content.locator(".analytics-forms-card table:visible, .analytics-campaign-card table:visible")).to_have_count(0)
+    assert urlparse(content.locator(".analytics-forms-card .analytics-source-link").get_attribute("href")).path in ("/audience", "/subscribers")
+    assert urlparse(content.locator(".analytics-campaign-card .analytics-source-link").get_attribute("href")).path == "/campaigns"
+    totals = page.locator(".analytics-live-totals")
+    expect(totals.locator(".analytics-signal-group")).to_have_count(3)
+    expect(totals.locator(".analytics-signal-row")).to_have_count(10)
+    expect(totals.locator("[data-meter]")).to_have_count(10)
+    for link in totals.locator("a:has([data-count])").all():
+        assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/messages", "/replies")
+    for key, status in (("queued", "2"), ("sending", "3")):
+        href = totals.locator(f'a:has([data-count="{key}"])').get_attribute("href")
+        assert urlparse(href).path == "/campaigns"
+        assert f"status={status}" in urlparse(href).query and "days=all" in urlparse(href).query
     expect(content.locator(".analytics-trend-chart svg polyline")).to_have_count(4)
     expect(content.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(30)
     expect(content.locator(".analytics-trend-chart [data-analytics-day] desc")).to_have_count(30)
@@ -279,26 +339,59 @@ def verify_campaigns(page, base_url, filters=False):
         assert page.request.get(urljoin(base_url, href)).ok, "Campaign row detail link failed"
 
     if filters:
+        page.evaluate("window.__campaignDocument = document; window.__campaignSidebar = document.querySelector('.mail-sidebar')")
+        original_nav = page.locator("html").get_attribute("data-nav")
+        document_requests = []
+        page.on("request", lambda request: document_requests.append(request.url) if request.is_navigation_request() else None)
+
+        def assert_in_place(label):
+            assert page.evaluate("document === window.__campaignDocument && document.querySelector('.mail-sidebar') === window.__campaignSidebar"), \
+                f"{label}: full document or sidebar was replaced"
+            assert page.locator("html").get_attribute("data-nav") == original_nav, f"{label}: sidebar state changed"
+            assert not document_requests, f"{label}: document navigation occurred: {document_requests}"
+            expect(page.locator("#campaigns-status")).to_have_text("Live", timeout=15000)
+            assert_header_geometry(page, label)
+
         query = "no-such-campaign-for-workbench-check"
         page.locator("#campaign-search").fill(query)
         page.locator("#campaign-days-filter").select_option("7")
         workbench.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
         page.wait_for_function("q => new URL(location.href).searchParams.get('q') === q", arg=query)
+        assert_in_place("Draft filters")
         expect(page.locator("#campaign-search")).to_have_value(query)
         expect(page.locator("#campaign-days-filter")).to_have_value("7")
         expect(page.locator(".campaign-trend-chart svg")).to_be_visible()
         expect(page.locator(".campaign-table tbody .campaign-empty")).to_be_visible()
 
-        tabs.get_by_role("link", name="Sent").click()
-        expect(tabs.get_by_role("link", name="Sent")).to_have_attribute("aria-current", "page")
+        sent_tab = tabs.locator('[data-campaign-tab="sent"]')
+        sent_tab.click()
+        page.wait_for_function("location.pathname === '/campaigns/sent'")
+        assert_in_place("Sent tab")
+        expect(sent_tab).to_have_attribute("aria-current", "page")
+        expect(sent_tab).to_have_class(re.compile(r"\bactive\b"))
+        expect(sent_tab).to_be_focused()
         expect(page.locator("#campaign-search")).to_have_value(query)
-        page.locator("#campaign-search").fill("")
         expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "sent")
+        expect(page.locator("#campaign-days-filter")).to_have_value("7")
+        expect(page.locator("#campaign-status-filter")).to_have_value("all")
         expect(page.locator("#campaign-status-filter option[value='4']")).to_have_count(1)
+
+        page.go_back()
+        page.wait_for_function("location.pathname === '/campaigns'")
+        assert_in_place("Browser Back")
+        expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "draft")
+        expect(page.locator("#campaign-search")).to_have_value(query)
+        page.go_forward()
+        page.wait_for_function("location.pathname === '/campaigns/sent'")
+        assert_in_place("Browser Forward")
+        expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "sent")
+
+        page.locator("#campaign-search").fill("")
         page.locator("#campaign-status-filter").select_option("4")
         page.locator("#campaign-days-filter").select_option("90")
         page.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
         page.wait_for_function("new URL(location.href).searchParams.get('days') === '90'")
+        assert_in_place("Sent filters")
         assert urlparse(page.url).path == "/campaigns/sent"
         expect(page.locator("#campaign-status-filter")).to_have_value("4")
         expect(page.locator(".campaign-trend-chart svg")).to_be_visible()
@@ -307,6 +400,7 @@ def verify_campaigns(page, base_url, filters=False):
         page.locator("#campaign-days-filter").select_option("all")
         page.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
         page.wait_for_function("new URL(location.href).searchParams.get('days') === 'all'")
+        assert_in_place("All dates")
         expect(page.locator("#campaign-days-filter")).to_have_value("all")
         expect(page.locator(".campaign-trend-chart")).to_contain_text("90 days")
         expect(page.locator(".campaign-table")).to_be_visible()
@@ -396,6 +490,8 @@ def verify_guest(browser, base_url):
         open_page(page, base_url + "/login", shell=False)
         card = page.locator(".wb-auth .card")
         expect(card).to_be_visible()
+        expect(page.locator(".wb-header h1")).to_be_visible()
+        assert_header_geometry(page, "guest login at 390px")
         expect(page.get_by_label("Email address")).to_be_visible()
         expect(page.get_by_label("Password")).to_be_visible()
         style = card.evaluate(
@@ -409,6 +505,9 @@ def verify_guest(browser, base_url):
         assert style["blur"] != "none", f"Guest card has no glass blur: {style}"
         assert style["inputBorder"] != "rgba(0, 0, 0, 0)", f"Guest input border missing: {style}"
         assert_no_visible_overflow(page, "guest login at 390px")
+        page.set_viewport_size({"width": 1440, "height": 900})
+        assert_header_geometry(page, "guest login desktop")
+        assert_no_visible_overflow(page, "guest login desktop")
         print(f"Guest computed surfaces: {style}")
     finally:
         context.close()

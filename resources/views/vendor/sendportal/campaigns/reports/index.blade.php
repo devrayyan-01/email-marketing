@@ -94,6 +94,8 @@
         <div class="card-body">
             <div style="width: 99%;">
                 <canvas id="opensChart" role="img" aria-label="Unique opens by hour"></canvas>
+                @php $opensDataset = ['labels' => json_decode($chartLabels, true), 'counts' => json_decode($chartData, true)]; @endphp
+                <script type="application/json" id="opens-chart-values">@json($opensDataset)</script>
             </div>
         </div>
     </div>
@@ -139,13 +141,14 @@
     <script>
         $(function () {
             var ctx = document.getElementById("opensChart");
+            function values() { return JSON.parse(document.getElementById('opens-chart-values').textContent); }
             ctx.height = 300;
             var myChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: {!! $chartLabels !!},
+                    labels: values().labels,
                     datasets: [{
-                        data: {!! $chartData !!},
+                        data: values().counts,
                         label: "{{ __("Opens") }}",
                         backgroundColor: getComputedStyle(ctx).getPropertyValue('--ui-accent').trim(),
                     }]
@@ -183,6 +186,12 @@
             }
             applyTheme();
             document.addEventListener('workspace:appearance', applyTheme);
+            document.addEventListener('workspace:page-updated', function () {
+                var latest = values();
+                myChart.data.labels = latest.labels;
+                myChart.data.datasets[0].data = latest.counts;
+                myChart.update(0);
+            });
             $("select[name=interval]").on("change", function () {
                 var url = new URL(window.location.href);
                 url.searchParams.set('interval', $(this).val());

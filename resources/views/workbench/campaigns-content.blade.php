@@ -22,7 +22,7 @@
     $engagementLabels = ['clicked' => 'Clicked', 'opened_only' => 'Opened only', 'delivered_only' => 'Delivered only', 'sent_only' => 'Sent only'];
 @endphp
 
-<div id="campaign-list-content" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}" data-tab="{{ $tab ?? (request()->routeIs('sendportal.campaigns.sent') ? 'sent' : 'draft') }}">
+<div id="campaign-list-content" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}" data-tab="{{ $tab ?? (request()->routeIs('sendportal.campaigns.sent') ? 'sent' : 'draft') }}" data-search="{{ $search ?? '' }}" data-status="{{ $statusFilter ?? 'all' }}" data-days="{{ $days }}" data-page="{{ $campaigns->currentPage() }}" data-status-options='@json($statusOptions ?? [])' data-snapshot-url="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab ?? 'draft', 'q' => $search ?? '', 'status' => $statusFilter ?? 'all', 'days' => $days, 'page' => $campaigns->currentPage()]) }}">
     <div class="campaign-health-grid">
         <article class="campaign-health-card"><span><i class="fas fa-layer-group" aria-hidden="true"></i> Campaigns</span><strong>{{ number_format((int) ($summary['campaigns'] ?? 0)) }}</strong><small>{{ $days === 'all' ? 'Across all dates' : 'In the selected period' }}</small></article>
         <article class="campaign-health-card"><span><i class="fas fa-paper-plane" aria-hidden="true"></i> Emails sent</span><strong>{{ number_format((int) ($summary['sent'] ?? 0)) }}</strong><small>Across matching campaigns</small></article>

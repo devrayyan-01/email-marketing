@@ -1,5 +1,6 @@
 .campaign-workbench {--camp-accent:var(--ui-accent);--camp-light:var(--ui-soft);--camp-ink:var(--ui-text);--camp-muted:var(--ui-muted);--camp-line:var(--ui-line);--camp-surface:var(--ui-surface);--camp-series-two:color-mix(in srgb,var(--ui-accent) 70%,var(--ui-text));--camp-series-three:color-mix(in srgb,var(--ui-accent) 55%,var(--ui-surface));--camp-series-four:var(--ui-muted);color:var(--camp-ink);padding-bottom:2rem}
 .campaign-workbench *,.campaign-workbench *::before,.campaign-workbench *::after {box-sizing:border-box}
+.campaign-workbench.is-loading #campaign-list-content {opacity:.45;pointer-events:none}
 .campaign-page-top {display:flex;align-items:end;justify-content:space-between;gap:1.5rem;margin:.5rem 0 1.25rem}
 .campaign-eyebrow,.campaign-kicker {display:block;color:var(--camp-muted);font-size:.64rem;letter-spacing:.11em;text-transform:uppercase;font-weight:750}
 .campaign-page-top h2 {margin:.3rem 0 .25rem;font-size:1.65rem;letter-spacing:-.04em;font-weight:700}

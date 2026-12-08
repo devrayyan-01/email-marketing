@@ -258,7 +258,7 @@ def verify(base_url, email, password, channel):
                 phone.wait_for_url("**/analytics")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
                 expect(phone.locator(".wb-header h1")).to_contain_text("Analytics")
-                for region in ("#analytics-campaign-detail table", ".analytics-live-grid"):
+                for region in (".analytics-campaign-card", ".analytics-signal-groups"):
                     expect(phone.locator(region)).to_be_visible()
                 phone.evaluate("document.fonts.ready")
                 for selector in (".analytics-summary-card strong", ".analytics-axis-label"):
@@ -300,6 +300,20 @@ def verify(base_url, email, password, channel):
                 phone.get_by_role("link", name="Campaigns", exact=True).tap()
                 phone.wait_for_url("**/campaigns")
                 expect(phone.locator("a.campaign-editor-link")).to_be_visible()
+                search = phone.locator("#campaign-search")
+                border = search.evaluate("el => getComputedStyle(el).borderTopColor")
+                search.tap()
+                expect(search).to_have_css("outline-style", "none")
+                expect(search).to_have_css("box-shadow", "none")
+                expect(search).to_have_css("border-top-color", border)
+                apply = phone.locator(".campaign-filters button")
+                apply.tap()
+                expect(apply).to_have_css("box-shadow", "none")
+                expect(apply).to_have_css("outline-style", "none")
+                search.tap()
+                phone.keyboard.press("Tab")
+                expect(phone.locator("#campaign-status-filter")).to_be_focused()
+                expect(phone.locator("#campaign-status-filter")).not_to_have_css("outline-style", "none")
             finally:
                 phone_context.close()
 

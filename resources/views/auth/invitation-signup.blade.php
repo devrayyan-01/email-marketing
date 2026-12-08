@@ -5,10 +5,11 @@
 @endprepend
 
 @section('htmlBody')
+@include('workbench.public-header', ['heading' => 'Join '.$invitation->workspace->name, 'headingId' => 'public-heading'])
 <main class="wb-auth"><div class="wb-auth__panel"><div class="container"><div class="row justify-content-center"><div class="col-md-8">
     @include('auth.partials.logo')
     <div class="card">
-        <div class="card-header"><div class="card-header-inner">Join {{ $invitation->workspace->name }}</div></div>
+
         <div class="card-body">
             <p>Create your account with the email address that received this invitation.</p>
             @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif

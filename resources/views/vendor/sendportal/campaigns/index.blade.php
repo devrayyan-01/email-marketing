@@ -22,7 +22,7 @@
     <div class="campaign-toolbar">
         <nav class="nav nav-pills" aria-label="Campaign status">
             @foreach (['draft' => ['Draft', 'sendportal.campaigns.index'], 'sent' => ['Sent', 'sendportal.campaigns.sent']] as $group => [$label, $route])
-                <a class="nav-link{{ $tab === $group ? ' active' : '' }}" href="{{ route($route, array_filter(['q' => $search, 'days' => $days], static fn ($value) => $value !== '')) }}" @if($tab === $group) aria-current="page" @endif>{{ __($label) }}</a>
+                <a class="nav-link{{ $tab === $group ? ' active' : '' }}" data-campaign-tab="{{ $group }}" href="{{ route($route, array_filter(['q' => $search, 'days' => $days], static fn ($value) => $value !== '')) }}" @if($tab === $group) aria-current="page" @endif>{{ __($label) }}</a>
             @endforeach
         </nav>
         <span id="campaigns-live" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
@@ -42,4 +42,3 @@
 </div>
 @endsection
 @push('css')<link rel="stylesheet" href="{{ asset('workbench/campaigns.css') }}">@endpush
-@push('js')<script defer src="{{ asset('js/workspace-activity.js') }}"></script>@endpush

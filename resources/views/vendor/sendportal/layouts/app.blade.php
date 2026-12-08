@@ -33,7 +33,7 @@
     $title = $workspace?->name ?? __('Workspace');
     $isDashboard = request()->routeIs('sendportal.dashboard');
 @endphp
-<div class="mail-workbench" data-workbench>
+<div class="mail-workbench" data-workbench data-workspace-directory="{{ route('workspaces.index') }}">
     <a class="wb-skip" href="#workspace-main">Skip to content</a>
     <button class="wb-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
     <aside id="workspace-navigation" class="mail-sidebar" aria-label="Workspace navigation">
@@ -83,7 +83,7 @@
         <header class="wb-header" @if($isDashboard) data-dashboard-header @endif>
             <button type="button" class="wb-mobile-toggle" aria-controls="workspace-navigation" aria-expanded="false" aria-label="Open navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
             @if($isDashboard)
-                <div class="dashboard-heading"><h1>Dashboard</h1><p>Your campaigns at a glance</p></div>
+                <div class="dashboard-heading"><h1>Dashboard</h1></div>
                 <form action="{{ route('sendportal.dashboard') }}#dashboard-performance" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">
                     <input type="hidden" name="period" value="{{ $period }}">
                     <input name="q" type="search" value="{{ $search }}" maxlength="255" aria-label="Search email performance" placeholder="Search emails">
@@ -102,7 +102,13 @@
             </details>
             @endif
         </header>
-        <main class="main-content" id="workspace-main" tabindex="-1">
+        <main class="main-content" id="workspace-main" tabindex="-1"
+            @if($workspace)
+                data-live-workspace="{{ $workspace->id }}" data-live-user="{{ $user->id }}"
+                data-live-revision="{{ request()->attributes->get('workspace_live_revision', -1) }}"
+                data-channel="workspaces.{{ $workspace->id }}.users.{{ $user->id }}"
+                data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}"
+            @endif>
             @include('sendportal::layouts.partials.errors')
             @include('sendportal::layouts.partials.success')
             @include('sendportal::layouts.partials.warning')
@@ -115,4 +121,5 @@
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
 <script defer src="{{ asset('workbench/scroll.js') }}"></script>
+@if($workspace)<script defer src="{{ asset('js/workspace-activity.js') }}"></script>@endif
 @endsection

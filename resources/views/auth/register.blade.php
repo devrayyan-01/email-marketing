@@ -5,6 +5,7 @@
 @endprepend
 
 @section('htmlBody')
+@include('workbench.public-header', ['heading' => __('Register'), 'headingId' => 'public-heading'])
 <main class="wb-auth"><div class="wb-auth__panel"><div class="container">
     <div class="row justify-content-center">
         <div class="col-md-8">
@@ -12,11 +13,7 @@
             @include('auth.partials.logo')
 
             <div class="card">
-                <div class="card-header">
-                    <div class="card-header-inner">
-                        {{ __('Register') }}
-                    </div>
-                </div>
+
 
                 <div class="card-body">
                     <form method="POST" action="{{ route('register') }}">

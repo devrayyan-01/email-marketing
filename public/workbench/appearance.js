@@ -22,6 +22,11 @@
         dark: { shell: '#0e0c12', surface: '#19161f', raised: '#25212e', text: '#f0edf4', muted: '#b9afc5', line: '#3e3548', danger: '#ffb0b7', success: '#53d895' },
     };
     const root = document.documentElement;
+    document.addEventListener('pointerdown', () => { root.dataset.focusSource = 'pointer'; }, true);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Tab') root.dataset.focusSource = 'keyboard';
+    }, true);
+    try { root.dataset.nav = localStorage.getItem('sendportal:sidebar') === 'compact' ? 'compact' : 'expanded'; } catch {}
     const rgb = color => color.slice(1).match(/../g).map(value => parseInt(value, 16));
     const mix = (a, b, fraction) => '#' + rgb(a).map((value, i) => Math.round(value + (rgb(b)[i] - value) * fraction).toString(16).padStart(2, '0')).join('');
     function hexToHsv(value) {

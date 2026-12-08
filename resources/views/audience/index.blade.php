@@ -27,7 +27,7 @@
         </details>
     <div class="wb-records" tabindex="0" aria-label="Signup forms">
     @forelse($forms as $form)
-        <div class="card mb-4"><div class="card-body">
+        <div class="card mb-4" id="audience-form-{{ $form->id }}"><div class="card-body">
             <h4>{{ $form->name }}</h4>
             <p>Public link: <a href="{{ route('audience.public.show', $form->public_id) }}" target="_blank" rel="noopener">{{ route('audience.public.show', $form->public_id) }}</a></p>
             <h5>Welcome sequence</h5>

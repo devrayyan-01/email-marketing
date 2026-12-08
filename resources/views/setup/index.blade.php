@@ -12,7 +12,8 @@
 
 @section('htmlBody')
 
-    <main class="wb-auth"><div class="wb-auth__panel wb-auth__panel--wide"><div class="container">
+    @include('workbench.public-header', ['heading' => __('Application setup'), 'headingId' => 'public-heading'])
+<main class="wb-auth"><div class="wb-auth__panel wb-auth__panel--wide"><div class="container">
         <div class="row justify-content-center">
             <div class="col-md-8">
                 @include('auth.partials.logo')

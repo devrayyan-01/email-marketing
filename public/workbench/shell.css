@@ -62,8 +62,16 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-popover a[aria-current] {color:var(--ui-text)}
 .wb-popover form {margin:0;border-top:1px solid var(--ui-line)}
 .wb-page {margin-left:calc(var(--wb-rail) + var(--wb-gap));min-width:0}
-.wb-header {display:flex;align-items:center;gap:.72rem;min-height:4rem;padding:.5rem 1rem;position:sticky;top:0;z-index:35;background:var(--ui-shell);border-bottom:1px solid var(--ui-line)}
-.wb-header h1 {margin:0;min-width:0;font-size:1.125rem;font-weight:650;letter-spacing:-.025em;line-height:1.2}
+.wb-header {
+    display:flex;align-items:center;gap:.65rem;position:sticky;z-index:35;
+    top:max(.5rem,env(safe-area-inset-top));
+    margin:max(.5rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) .25rem max(1rem,env(safe-area-inset-left));
+    min-height:3.25rem;padding:.3rem clamp(.75rem,1.3vw,1.5rem);box-sizing:border-box;
+    border:1px solid var(--ui-line);border-radius:999px;
+    background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--wb-glass-shadow);
+    font-family:"Inter",system-ui,sans-serif;
+}
+.wb-header h1 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0;min-width:0;font-size:1.125rem;font-weight:650;letter-spacing:-.025em;line-height:1.2}
 .wb-mobile-toggle,.wb-switcher summary {border:1px solid var(--ui-line);color:var(--ui-text);background:var(--ui-surface);border-radius:.625rem}
 .wb-mobile-toggle {display:none;align-items:center;justify-content:center;min-height:2.75rem;min-width:2.75rem}
 .wb-rail-tools {margin:.5rem 0 .625rem;padding-bottom:.625rem;border-bottom:1px solid var(--ui-line)}
@@ -135,7 +143,6 @@ body:has(.mail-workbench), body:has(.wb-login) {
     .mail-sidebar {z-index:1020;width:min(17rem,84vw);transform:translateX(calc(-100% - var(--wb-gap) * 2));visibility:hidden}
     .mail-workbench[data-drawer=open] .mail-sidebar {transform:none;visibility:visible}
     .wb-backdrop:not([hidden]) {display:block;position:fixed;inset:0;z-index:1015;border:0;background:#17142169}
-    .wb-header {padding:.55rem .8rem;min-height:3.85rem}
     .mail-workbench .main-content {padding:.85rem}
     .mail-workbench .table-responsive {max-width:100%;overflow-x:auto}
 }
@@ -180,10 +187,6 @@ body:has(.mail-workbench), body:has(.wb-login) {
         .mail-sidebar,.wb-popover {
             background:color-mix(in srgb,var(--ui-surface) 91%,transparent);
             backdrop-filter:blur(14px);
-        }
-        .wb-header {
-            background:color-mix(in srgb,var(--ui-shell) 92%,transparent);
-            backdrop-filter:blur(12px);
         }
     }
 }

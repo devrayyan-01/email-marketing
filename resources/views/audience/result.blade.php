@@ -9,9 +9,10 @@
     <link rel="stylesheet" href="{{ asset('workbench/surfaces.css') }}">
 </head>
 <body>
+@include('workbench.public-header', ['heading' => __('Subscription'), 'headingId' => 'result-title'])
 <main class="wb-auth wb-public">
     <section class="card wb-auth__panel" aria-labelledby="result-title">
-        <h1 id="result-title">Subscription</h1>
+
         <p role="status">{{ $message }}</p>
     </section>
 </main>

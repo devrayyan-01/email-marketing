@@ -5,10 +5,11 @@
 @endprepend
 
 @section('htmlBody')
+@include('workbench.public-header', ['heading' => __('Sign in'), 'headingId' => 'login-title'])
 <main class="wb-login wb-auth">
     <section class="card wb-auth__panel" aria-labelledby="login-title">
         <div class="wb-brand"><span class="wb-brandmark" aria-hidden="true"><i class="fas fa-paper-plane"></i></span>SendPortal</div>
-        <h1 id="login-title">{{ __('Sign in') }}</h1>
+
         <form method="post" action="{{ route('login') }}">
             @csrf
             <div class="form-group">
