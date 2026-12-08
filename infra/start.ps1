@@ -26,6 +26,9 @@ if (!(Test-Path .env)) {
     )
     [IO.File]::WriteAllLines((Join-Path $PWD '.env'), $settings)
 }
+if (!(Select-String -Quiet -LiteralPath .env -Pattern '^OUTREACH_WEBHOOK_SECRET=')) {
+    [IO.File]::AppendAllText((Join-Path $PWD '.env'), [Environment]::NewLine + 'OUTREACH_WEBHOOK_SECRET=' + (New-LocalSecret) + [Environment]::NewLine)
+}
 if (!(Test-Path .local/owner-password)) {
     [IO.File]::WriteAllText((Join-Path $PWD '.local/owner-password'), (New-LocalSecret))
 }

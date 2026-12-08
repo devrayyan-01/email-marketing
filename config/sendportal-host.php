@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'trusted_gateway' => env('TRUSTED_GATEWAY'),
+    'web_setup' => env('WEB_SETUP_ENABLED', true),
+    'native_webhooks' => env('NATIVE_PROVIDER_WEBHOOKS', false),
 
     /*
     |--------------------------------------------------------------------------

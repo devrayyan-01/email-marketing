@@ -1,6 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Broadcast;
+use App\Models\User;
+
+Broadcast::channel('workspaces.{workspace}.users.{member}', function (User $user, $workspace, $member) {
+    return (int) $member === (int) $user->id && $user->workspaces()->whereKey($workspace)->exists();
+});
 
 /*
 |--------------------------------------------------------------------------

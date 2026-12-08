@@ -109,3 +109,8 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(
 );
 
 Sendportal::publicWebRoutes();
+
+require __DIR__.'/activity.php';
+require __DIR__.'/audience.php';
+require __DIR__.'/outreach.php';
+require __DIR__.'/editor.php';

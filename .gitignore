@@ -23,6 +23,7 @@ resources/views/vendor/sendportal/messages/*
 !resources/views/vendor/sendportal/messages/index.blade.php
 !resources/views/vendor/sendportal/messages/show.blade.php
 /.local/
+/.test-tmp/
 /backups/
 phpunit.xml
 
@@ -30,3 +31,8 @@ phpunit.xml
 app/graphify-out/*
 !app/graphify-out/graph.json
 !app/graphify-out/GRAPH_REPORT.md
+/resources/live/node_modules/
+/editor-assets/node_modules/
+/public/js/workspace-activity.js
+/public/js/laravel-echo-LICENSE.txt
+/public/js/pusher-LICENSE.txt

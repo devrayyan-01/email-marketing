@@ -15,4 +15,5 @@ Route::middleware([
 });
 
 // Non-auth'd API routes.
-Sendportal::publicApiRoutes();
+Route::middleware(\App\Http\Middleware\ConfiguredProviderWebhook::class)
+    ->group(static fn () => Sendportal::publicApiRoutes());

@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Outreach\WebhookSignature;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Sendportal\Base\Models\Message;
+
+final class OutreachWebhookController extends Controller
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        $valid = (new WebhookSignature((string) config('outreach.webhook_secret')))->valid(
+            $request->getContent(),
+            (string) $request->header('X-Outreach-Timestamp', ''),
+            (string) $request->header('X-Outreach-Signature', '')
+        );
+        if (! $valid) {
+            return response()->json(['error' => 'Invalid signature'], 401);
+        }
+
+        $input = Validator::make($request->json()->all(), [
+            'provider' => ['required', 'string', 'max:80'],
+            'event_id' => ['required', 'string', 'max:191'],
+            'workspace_id' => ['required', 'integer', 'min:1'],
+            'message_id' => ['required', 'integer', 'min:1'],
+            'event_type' => ['required', 'in:delivered,reply,bounce,complaint'],
+            'occurred_at' => ['required', 'date'],
+        ])->validate();
+
+        $message = Message::query()
+            ->whereKey($input['message_id'])
+            ->where('workspace_id', $input['workspace_id'])
+            ->first();
+        if (! $message) {
+            return response()->json(['error' => 'Message not found'], 404);
+        }
+
+        $occurredAt = CarbonImmutable::parse($input['occurred_at'])->utc();
+        $inserted = DB::transaction(function () use ($input, $message, $occurredAt): bool {
+            // Same lock order as outbound dispatch: message, then shared gate.
+            $locked = Message::query()->whereKey($message->id)->lockForUpdate()->first();
+            abort_unless($locked && (int) $locked->workspace_id === (int) $input['workspace_id'], 404);
+            if (in_array($input['event_type'], ['reply', 'bounce', 'complaint'], true)) {
+                DB::table('outreach_quota_lock')->where('id', 1)->lockForUpdate()->first();
+            }
+            $new = DB::table('outreach_events')->insertOrIgnore([
+                'provider' => $input['provider'],
+                'external_event_id' => $input['event_id'],
+                'workspace_id' => $message->workspace_id,
+                'message_id' => $message->id,
+                'event_type' => $input['event_type'],
+                'occurred_at' => $occurredAt,
+                'created_at' => now('UTC'),
+            ]);
+            if ($new === 0) {
+                return false;
+            }
+
+            $email = strtolower(trim($message->recipient_email));
+            if ($input['event_type'] === 'delivered') {
+                Message::whereKey($message->id)->whereNull('delivered_at')->update(['delivered_at' => $occurredAt]);
+            } elseif ($input['event_type'] === 'reply') {
+                DB::table('outreach_replies')->updateOrInsert(
+                    ['workspace_id' => $message->workspace_id, 'email' => $email],
+                    ['last_replied_at' => $occurredAt]
+                );
+                DB::table('outreach_enrollments')->where('workspace_id', $message->workspace_id)
+                    ->where('subscriber_id', $message->subscriber_id)
+                    ->where('status', 'active')->update(['status' => 'replied', 'updated_at' => now('UTC')]);
+            } else {
+                $column = $input['event_type'] === 'bounce' ? 'bounced_at' : 'complained_at';
+                Message::whereKey($message->id)->whereNull($column)->update([$column => $occurredAt]);
+                DB::table('outreach_suppressions')->updateOrInsert(
+                    ['workspace_id' => $message->workspace_id, 'email' => $email],
+                    ['reason' => $input['event_type'], 'created_at' => now('UTC'), 'updated_at' => now('UTC')]
+                );
+                DB::table('outreach_enrollments')->where('workspace_id', $message->workspace_id)
+                    ->where('subscriber_id', $message->subscriber_id)
+                    ->where('status', 'active')->update(['status' => 'suppressed', 'updated_at' => now('UTC')]);
+            }
+
+            return true;
+        });
+
+        return response()->json(['status' => $inserted ? 'recorded' : 'duplicate']);
+    }
+}

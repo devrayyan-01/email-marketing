@@ -102,8 +102,6 @@
                     </div>
                     <div class="card-body">
 
-                        @if(config('sendportal-host.auth.register'))
-
                             <form action="{{ route('users.invitations.store') }}" method="post">
 
                                 @csrf
@@ -120,12 +118,6 @@
                                     </div>
                                 </div>
                             </form>
-
-                        @else
-
-                            <p class="empty-table-text">In order to invite users, you have to enable registration in the Sendportal configuration file.</p>
-
-                        @endif
 
                     </div>
                 </div>

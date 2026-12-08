@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Jobs\DispatchWelcomeStep;
+use App\Services\Audience\SegmentMembership;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+use Sendportal\Base\Models\Campaign;
+use Sendportal\Base\Models\CampaignStatus;
+use Sendportal\Base\Models\EmailService;
+use Sendportal\Base\Models\Subscriber;
+use Sendportal\Base\Models\Tag;
+use Sendportal\Base\Services\Messages\DispatchTestMessage;
+use Sendportal\Base\Services\Messages\MessageOptions;
+
+final class AudienceController extends Controller
+{
+    private function workspaceId(Request $request): int
+    {
+        return (int) $request->user()->currentWorkspace()->id;
+    }
+
+    public function index(Request $request): View
+    {
+        $workspaceId = $this->workspaceId($request);
+        return view('audience.index', [
+            'forms' => DB::table('audience_forms')->where('workspace_id', $workspaceId)->orderByDesc('id')->get(),
+            'segments' => DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderByDesc('id')->get(),
+            'steps' => DB::table('audience_welcome_steps')->where('workspace_id', $workspaceId)->orderBy('step_number')->get()->groupBy('form_id'),
+            'tags' => Tag::where('workspace_id', $workspaceId)->orderBy('name')->get(),
+            'services' => EmailService::where('workspace_id', $workspaceId)->orderBy('name')->get(),
+        ]);
+    }
+
+    public function storeForm(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'headline' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'consent_text' => ['required', 'string', 'max:500'],
+            'tag_id' => ['required', 'integer'],
+            'email_service_id' => ['required', 'integer'],
+            'from_name' => ['required', 'string', 'max:120'],
+            'from_email' => ['required', 'email', 'max:254'],
+        ]);
+        $workspaceId = $this->workspaceId($request);
+        abort_unless(Tag::where('workspace_id', $workspaceId)->whereKey($data['tag_id'])->exists(), 422);
+        abort_unless(EmailService::where('workspace_id', $workspaceId)->whereKey($data['email_service_id'])->exists(), 422);
+        DB::table('audience_forms')->insert(array_merge($data, [
+            'workspace_id' => $workspaceId,
+            'public_id' => (string) Str::uuid(),
+            'active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]));
+        return back()->with('success', 'Signup form created.');
+    }
+
+    public function storeStep(Request $request, int $form): RedirectResponse
+    {
+        $data = $request->validate([
+            'step_number' => ['required', 'integer', 'between:1,20'],
+            'delay_minutes' => ['required', 'integer', 'between:0,525600'],
+            'subject' => ['required', 'string', 'max:255'],
+            'content' => ['required', 'string', 'max:100000'],
+        ]);
+        $workspaceId = $this->workspaceId($request);
+        $signupForm = DB::table('audience_forms')->where('workspace_id', $workspaceId)->where('id', $form)->first();
+        abort_unless($signupForm, 404);
+        if (! str_contains(str_replace(' ', '', $data['content']), '{{unsubscribe_url}}')) {
+            $data['content'] .= '<p><a href="{{unsubscribe_url}}">Unsubscribe</a></p>';
+        }
+        $existing = DB::table('audience_welcome_steps')->where('form_id', $form)->where('workspace_id', $workspaceId)->where('step_number', $data['step_number'])->first();
+        $campaign = $existing ? Campaign::where('workspace_id', $workspaceId)->findOrFail($existing->campaign_id) : new Campaign();
+        $campaign->fill([
+            'workspace_id' => $workspaceId,
+            'name' => 'Welcome: '.$signupForm->name.' #'.$data['step_number'],
+            'status_id' => CampaignStatus::STATUS_DRAFT,
+            'email_service_id' => $signupForm->email_service_id,
+            'subject' => $data['subject'],
+            'content' => $data['content'],
+            'from_name' => $signupForm->from_name,
+            'from_email' => $signupForm->from_email,
+            'send_to_all' => false,
+            'save_as_draft' => true,
+            'is_open_tracking' => false,
+            'is_click_tracking' => false,
+        ]);
+        $campaign->save();
+        DB::table('audience_welcome_steps')->updateOrInsert(
+            ['form_id' => $form, 'step_number' => $data['step_number']],
+            array_merge($data, ['workspace_id' => $workspaceId, 'campaign_id' => $campaign->id, 'updated_at' => now(), 'created_at' => now()])
+        );
+        return back()->with('success', 'Welcome step saved for future confirmations.');
+    }
+
+    public function storeSegment(Request $request, SegmentMembership $membership): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'source_tag_id' => ['required', 'integer'],
+            'email_domain' => ['nullable', 'string', 'max:253', 'regex:/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i'],
+        ]);
+        $workspaceId = $this->workspaceId($request);
+        abort_unless(Tag::where('workspace_id', $workspaceId)->whereKey($data['source_tag_id'])->exists(), 422);
+        $targetTag = new Tag(['name' => 'Segment: '.$data['name']]);
+        $targetTag->workspace_id = $workspaceId;
+        $targetTag->save();
+        $id = DB::table('audience_segments')->insertGetId([
+            'workspace_id' => $workspaceId,
+            'name' => $data['name'],
+            'source_tag_id' => $data['source_tag_id'],
+            'target_tag_id' => $targetTag->id,
+            'email_domain' => isset($data['email_domain']) ? Str::lower($data['email_domain']) : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $membership->refresh($id, $workspaceId);
+        return back()->with('success', 'Segment created. Select its Segment tag in a native campaign.');
+    }
+
+    public function refreshSegment(Request $request, int $segment, SegmentMembership $membership): RedirectResponse
+    {
+        $membership->refresh($segment, $this->workspaceId($request));
+        return back()->with('success', 'Segment membership refreshed.');
+    }
+
+    public function showPublic(string $publicId): View
+    {
+        $form = DB::table('audience_forms')->where('public_id', $publicId)->where('active', true)->first();
+        abort_unless($form, 404);
+        return view('audience.public', compact('form'));
+    }
+
+    public function subscribe(Request $request, string $publicId, DispatchTestMessage $sender): View
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:254'],
+            'first_name' => ['nullable', 'string', 'max:120'],
+            'last_name' => ['nullable', 'string', 'max:120'],
+            'consent' => ['accepted'],
+        ]);
+        $form = DB::table('audience_forms')->where('public_id', $publicId)->where('active', true)->first();
+        abort_unless($form, 404);
+        $email = Str::lower(trim($data['email']));
+        $existing = DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email)->orderByDesc('id')->first();
+        if ($existing && $existing->status === 'confirmed' && Subscriber::where('workspace_id', $form->workspace_id)->where('email', $email)->whereNull('unsubscribed_at')->exists()) {
+            return view('audience.result', ['message' => 'You are already subscribed.']);
+        }
+        $token = Str::random(64);
+        $hash = hash('sha256', $token);
+        DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email)->where('status', 'pending')->update(['token_hash' => null, 'status' => 'expired', 'updated_at' => now()]);
+        DB::table('audience_consents')->insert([
+                'form_id' => $form->id, 'email' => $email,
+                'workspace_id' => $form->workspace_id,
+                'first_name' => $data['first_name'] ?? null,
+                'last_name' => $data['last_name'] ?? null,
+                'status' => 'pending',
+                'token_hash' => $hash,
+                'expires_at' => now()->addDay(),
+                'requested_at' => now(),
+                'confirmed_at' => null,
+                'request_ip' => $request->ip(),
+                'request_user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
+                'consent_text' => $form->consent_text,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]);
+        $service = EmailService::where('workspace_id', $form->workspace_id)->findOrFail($form->email_service_id);
+        $link = route('audience.public.confirm', $token);
+        $options = (new MessageOptions())
+            ->setTo($email)
+            ->setFromEmail($form->from_email)
+            ->setFromName($form->from_name)
+            ->setSubject('Confirm your subscription')
+            ->setBody('<p>Please confirm your subscription by opening this link:</p><p><a href="'.e($link).'">Confirm subscription</a></p>');
+        $sender->testService($form->workspace_id, $service, $options);
+        return view('audience.result', ['message' => 'Check your inbox for a confirmation link.']);
+    }
+
+    public function confirm(Request $request, string $token): View
+    {
+        $hash = hash('sha256', $token);
+        $consent = DB::transaction(function () use ($hash, $request) {
+            $record = DB::table('audience_consents')->where('token_hash', $hash)->lockForUpdate()->first();
+            abort_unless($record && $record->status === 'pending' && Carbon::parse($record->expires_at)->isFuture(), 404);
+            $form = DB::table('audience_forms')->where('id', $record->form_id)->where('workspace_id', $record->workspace_id)->where('active', true)->first();
+            abort_unless($form, 404);
+            $subscriber = Subscriber::where('workspace_id', $record->workspace_id)->where('email', $record->email)->first();
+            if (! $subscriber) {
+                $subscriber = new Subscriber(['email' => $record->email, 'first_name' => $record->first_name, 'last_name' => $record->last_name]);
+                $subscriber->workspace_id = $record->workspace_id;
+            } else {
+                $subscriber->first_name = $record->first_name ?: $subscriber->first_name;
+                $subscriber->last_name = $record->last_name ?: $subscriber->last_name;
+                if ($subscriber->unsubscribed_at) {
+                    // A fresh opt-in to this form must not silently restore other lists.
+                    $subscriber->tags()->detach();
+                }
+                $subscriber->unsubscribed_at = null;
+                $subscriber->unsubscribe_event_id = null;
+            }
+            $subscriber->save();
+            $subscriber->tags()->syncWithoutDetaching([$form->tag_id]);
+            DB::table('audience_consents')->where('id', $record->id)->update([
+                'status' => 'confirmed', 'token_hash' => null, 'confirmed_at' => now(),
+                'confirm_ip' => $request->ip(), 'confirm_user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
+                'subscriber_id' => $subscriber->id, 'updated_at' => now(),
+            ]);
+            foreach (DB::table('audience_welcome_steps')->where('form_id', $form->id)->orderBy('step_number')->get() as $step) {
+                $dueAt = now()->addMinutes($step->delay_minutes);
+                $deliveryId = DB::table('audience_welcome_deliveries')->insertGetId([
+                    'workspace_id' => $record->workspace_id, 'consent_id' => $record->id,
+                    'step_id' => $step->id, 'status' => 'pending', 'due_at' => $dueAt,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DispatchWelcomeStep::dispatch($deliveryId)->delay($dueAt)->afterCommit();
+            }
+            return $record;
+        });
+        return view('audience.result', ['message' => 'Your subscription is confirmed.']);
+    }
+
+    public function showConfirm(string $token): View
+    {
+        $record = DB::table('audience_consents')->where('token_hash', hash('sha256', $token))->where('status', 'pending')->first();
+        abort_unless($record && Carbon::parse($record->expires_at)->isFuture(), 404);
+        $form = DB::table('audience_forms')->where('id', $record->form_id)->where('workspace_id', $record->workspace_id)->where('active', true)->first();
+        abort_unless($form, 404);
+        return view('audience.confirm', compact('form', 'token'));
+    }
+}

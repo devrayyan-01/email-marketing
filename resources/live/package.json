@@ -1,0 +1,14 @@
+{
+  "name": "workspace-activity",
+  "private": true,
+  "scripts": {
+    "build": "esbuild activity.js --bundle --minify --outfile=../../public/js/workspace-activity.js"
+  },
+  "dependencies": {
+    "laravel-echo": "2.2.6",
+    "pusher-js": "8.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

@@ -51,6 +51,9 @@
             </table>
 
             <hr>
+            @if ($message->sent_at && $message->submitted_html === null)
+                <p class="text-muted">Historical preview reconstructed from the campaign. This message predates saved delivery copies.</p>
+            @endif
 
             <iframe title="{{ __('Message body') }}" sandbox="allow-same-origin" width="100%" height="100%" scrolling="no" frameborder="0" srcdoc="{{ $content }}" onload="resizeTextArea(this)"></iframe>
         </div>

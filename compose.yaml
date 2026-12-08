@@ -32,6 +32,21 @@ services:
     environment:
       APP_URL: https://localhost:${HTTPS_PORT:-8443}
       REVERB_HOST: 127.0.0.1
+      SESSION_DRIVER: database
+      WEB_SETUP_ENABLED: "false"
+      REVERB_APP_RATE_LIMITING_ENABLED: "true"
+      REVERB_APP_MAX_CONNECTIONS: 500
+      REVERB_APP_MAX_CHANNELS_PER_CONNECTION: 8
+      REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM: none
+      SESSION_ENCRYPT: "true"
+      CACHE_DRIVER: database
+      TRUSTED_GATEWAY: frontend
+      MAIL_MAILER: smtp
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: 1025
+      MAIL_ENCRYPTION: "null"
+      MAIL_FROM_ADDRESS: owner@example.test
+      MAIL_FROM_NAME: Local workspace
       MP_WEBROOT: /preview-inbox/
       MP_DATABASE: /data/mailpit.db
       MP_SMTP_BIND_ADDR: 127.0.0.1:1025

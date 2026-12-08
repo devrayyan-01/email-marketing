@@ -1,10 +1,43 @@
 {
     auto_https disable_redirects
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 30s
+            write 60s
+            idle 120s
+        }
+    }
 }
 https://localhost {
     tls internal
-    reverse_proxy /preview-inbox/* backend:8025
+    request_body {
+        max_size 20MB
+    }
+    header {
+        -Server
+        -X-Powered-By
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+    handle /preview-inbox/* {
+        forward_auth backend:80 {
+            uri /local-preview-access
+        }
+        reverse_proxy backend:8025 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
     @websocket path /app/*
-    reverse_proxy @websocket backend:8080
-    reverse_proxy backend:80
+    handle @websocket {
+        reverse_proxy backend:8080 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        reverse_proxy backend:80 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
 }

@@ -14,6 +14,15 @@ class TrustProxies extends Middleware
      */
     protected $proxies;
 
+    public function handle(Request $request, \Closure $next)
+    {
+        $gateway = config('sendportal-host.trusted_gateway');
+        if ($gateway) {
+            $this->proxies = gethostbynamel($gateway) ?: [];
+        }
+        return parent::handle($request, $next);
+    }
+
     /**
      * The headers that should be used to detect proxies.
      *

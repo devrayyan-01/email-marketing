@@ -4,11 +4,99 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Outreach\ReplyState;
+use App\Services\Editor\CampaignApprovalGate;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Sendportal\Base\Models\Message;
+use Sendportal\Base\Models\EmailServiceType;
 use Sendportal\Base\Services\Messages\DispatchMessage;
 
 final class DispatchSubscribedMessage extends DispatchMessage
 {
+    public function handle(Message $message): ?string
+    {
+        // The row lock covers the final eligibility check and the SMTP hand-off. A
+        // duplicated queue delivery cannot send the same message concurrently.
+        return DB::transaction(function () use ($message): ?string {
+            $fresh = Message::query()->whereKey($message->id)->lockForUpdate()->first();
+            // Event ingestion takes the same lock before applying replies and
+            // suppressions, so this check cannot race a committed stop event.
+            DB::table('outreach_quota_lock')->where('id', 1)->lockForUpdate()->first();
+            if (! $fresh || ! $this->isValidMessage($fresh)) {
+                if ($fresh) {
+                    DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)
+                        ->where('workspace_id', $fresh->workspace_id)
+                        ->where('status', 'queued')->update(['status' => 'stopped', 'updated_at' => now('UTC')]);
+                }
+                return null;
+            }
+
+            $binding = DB::table('outreach_campaign_senders')->where('campaign_id', $fresh->source_id)
+                ->where('workspace_id', $fresh->workspace_id)->first();
+            $sender = null;
+            if ($fresh->isCampaign() && $binding) {
+                $sender = DB::table('outreach_senders')->where('id', $binding->sender_id)
+                    ->where('workspace_id', $fresh->workspace_id)->first();
+                $serviceType = DB::table('sendportal_campaigns as campaign')
+                    ->join('sendportal_email_services as service', 'campaign.email_service_id', '=', 'service.id')
+                    ->where('campaign.id', $fresh->source_id)
+                    ->where('campaign.workspace_id', $fresh->workspace_id)
+                    ->where('service.workspace_id', $fresh->workspace_id)
+                    ->value('service.type_id');
+                if (! $sender || (int) $serviceType !== EmailServiceType::SMTP) {
+                    return null;
+                }
+                $fresh->from_name = $sender->name;
+                $fresh->from_email = $sender->email;
+                $fresh->save();
+            }
+
+            $now = CarbonImmutable::now('UTC');
+            $deferred = DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->first();
+            if ($deferred && $now->lessThan(CarbonImmutable::parse($deferred->retry_at, 'UTC'))) {
+                return null;
+            }
+
+            $date = $now->format('Y-m-d');
+            $minute = $now->format('Y-m-d H:i:00');
+            $dailyCount = (int) DB::table('outreach_daily_usage')->where('usage_date', $date)->value('sent_count');
+            $minuteCount = (int) DB::table('outreach_minute_usage')->where('usage_minute', $minute)->value('sent_count');
+            $dailyLimit = max(0, (int) config('outreach.daily_limit'));
+            $minuteLimit = max(0, (int) config('outreach.minute_limit'));
+
+            if ($dailyCount >= $dailyLimit || $minuteCount >= $minuteLimit) {
+                $dailyBlocked = $dailyCount >= $dailyLimit;
+                $retryAt = $dailyBlocked ? $now->addDay()->startOfDay() : $now->addMinute()->startOfMinute();
+                DB::table('outreach_deferred_messages')->updateOrInsert(
+                    ['message_id' => $fresh->id],
+                    ['retry_at' => $retryAt, 'reason' => $dailyBlocked ? 'daily_limit' : 'minute_limit', 'created_at' => $now, 'updated_at' => $now]
+                );
+
+                return null;
+            }
+
+            DB::table('outreach_daily_usage')->updateOrInsert(
+                ['usage_date' => $date],
+                ['sent_count' => $dailyCount + 1]
+            );
+            DB::table('outreach_minute_usage')->updateOrInsert(
+                ['usage_minute' => $minute],
+                ['sent_count' => $minuteCount + 1]
+            );
+
+            $id = OutreachSenderContext::withReplyTo($sender?->reply_to, fn (): ?string => parent::handle($fresh));
+            DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->delete();
+            if ($id !== null) {
+                DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)
+                    ->where('workspace_id', $fresh->workspace_id)
+                    ->where('status', 'queued')->update(['status' => 'sent', 'updated_at' => now('UTC')]);
+            }
+
+            return $id;
+        }, 3);
+    }
+
     protected function isValidMessage(Message $message): bool
     {
         return parent::isValidMessage($message)
@@ -16,6 +104,54 @@ final class DispatchSubscribedMessage extends DispatchMessage
                 ->where('workspace_id', $message->workspace_id)
                 ->where('email', $message->recipient_email)
                 ->whereNull('unsubscribed_at')
-                ->exists();
+                ->lockForUpdate()->first(['id']) !== null
+            && ! DB::table('outreach_suppressions')
+                ->where('workspace_id', $message->workspace_id)
+                ->where('email', strtolower(trim($message->recipient_email)))
+                ->exists()
+            && $this->sequenceMaySend($message)
+            && $this->welcomeMaySend($message)
+            && app(CampaignApprovalGate::class)->canDispatch($message);
+    }
+
+    protected function getMergedContent(Message $message): string
+    {
+        $html = parent::getMergedContent($message);
+        $message->submitted_html = $html;
+        // MarkAsSent persists this field and the transport ID on the same instance.
+        return $html;
+    }
+
+    private function sequenceMaySend(Message $message): bool
+    {
+        $enrollment = DB::table('outreach_sequence_messages as mapping')
+            ->join('outreach_enrollments as enrollment', 'mapping.enrollment_id', '=', 'enrollment.id')
+            ->join('outreach_sequences as sequence', 'sequence.id', '=', 'enrollment.sequence_id')
+            ->where('mapping.message_id', $message->id)
+            ->select('enrollment.status', 'enrollment.workspace_id', 'sequence.active')
+            ->first();
+
+        return ! $enrollment || (
+            (int) $enrollment->workspace_id === (int) $message->workspace_id
+            && (bool) $enrollment->active
+            && $enrollment->status === 'active'
+            && ! app(ReplyState::class)->hasReplied($message->workspace_id, $message->recipient_email)
+        );
+    }
+
+    private function welcomeMaySend(Message $message): bool
+    {
+        $consent = DB::table('audience_welcome_deliveries as delivery')
+            ->join('audience_consents as consent', 'delivery.consent_id', '=', 'consent.id')
+            ->where('delivery.message_id', $message->id)
+            ->select('consent.workspace_id', 'consent.status', 'consent.email')
+            ->first();
+
+        return ! $consent || (
+            (int) $consent->workspace_id === (int) $message->workspace_id
+            && $consent->status === 'confirmed'
+            && strtolower(trim($consent->email)) === strtolower(trim($message->recipient_email))
+            && ! app(ReplyState::class)->hasReplied($message->workspace_id, $message->recipient_email)
+        );
     }
 }

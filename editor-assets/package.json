@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "name": "email-marketing-editor-assets",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "grapesjs": "0.23.9",
+    "grapesjs-preset-newsletter": "1.0.2"
+  }
+}

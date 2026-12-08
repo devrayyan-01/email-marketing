@@ -44,11 +44,11 @@ class ApiTokenController extends Controller
 
         $this->apiTokensRepo->store(
             Sendportal::currentWorkspaceId(),
-            ['api_token' => $newToken, 'description' => $input['description']]
+            ['api_token' => 'sha256:'.hash('sha256', $newToken), 'description' => $input['description'], 'created_by' => $request->user()->id]
         );
 
         return redirect()
-            ->route('api-tokens.index');
+            ->route('api-tokens.index')->with('issued_api_token', $newToken);
     }
 
     /**

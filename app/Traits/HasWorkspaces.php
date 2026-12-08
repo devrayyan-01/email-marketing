@@ -45,23 +45,7 @@ trait HasWorkspaces
 
     public function currentWorkspaceId(): ?int
     {
-        if ($this->activeWorkspace !== null) {
-            return $this->activeWorkspace->id;
-        }
-
-        if ($this->current_workspace_id) {
-            $this->switchToWorkspace(Workspace::find($this->current_workspace_id));
-
-            return $this->activeWorkspace->id;
-        }
-
-        if ($this->activeWorkspace === null && $this->hasWorkspaces()) {
-            $this->switchToWorkspace($this->workspaces()->first());
-
-            return $this->activeWorkspace->id;
-        }
-
-        return null;
+        return $this->currentWorkspace()?->id;
     }
 
     public function getCurrentWorkspaceAttribute(): ?Workspace
@@ -92,18 +76,17 @@ trait HasWorkspaces
             return $this->activeWorkspace;
         }
 
-        if ($this->current_workspace_id) {
-            $this->switchToWorkspace(Workspace::find($this->current_workspace_id));
-
-            return $this->activeWorkspace;
+        $this->activeWorkspace = $this->current_workspace_id
+            ? $this->workspaces()->whereKey($this->current_workspace_id)->first()
+            : null;
+        if ($this->activeWorkspace === null) {
+            $this->activeWorkspace = $this->workspaces()->first();
+            if ($this->current_workspace_id !== $this->activeWorkspace?->id) {
+                $this->current_workspace_id = $this->activeWorkspace?->id;
+                $this->save();
+            }
         }
 
-        if ($this->activeWorkspace === null && $this->hasWorkspaces()) {
-            $this->switchToWorkspace($this->workspaces()->first());
-
-            return $this->activeWorkspace;
-        }
-
-        return null;
+        return $this->activeWorkspace;
     }
 }

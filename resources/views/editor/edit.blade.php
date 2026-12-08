@@ -1,0 +1,73 @@
+@extends('sendportal::layouts.app')
+
+@section('title', __('Design campaign'))
+@section('heading', __('Design campaign'))
+
+@push('css')
+    <link href="{{ asset('vendor/email-editor/grapes.min.css') }}" rel="stylesheet">
+    <style>
+        #gjs { min-height: 65vh; border: 1px solid #d6d6df; }
+        .editor-help { max-width: 58rem; }
+    </style>
+@endpush
+
+@section('content')
+    <div class="mb-3"><a href="{{ route('editor.index') }}">← All draft designs</a> · <a href="{{ route('sendportal.campaigns.preview', $campaign->id) }}">Campaign preview and sending</a></div>
+    <h3>{{ $campaign->name }}</h3>
+    <p class="editor-help text-muted">Drag sections and edit text in the canvas. Images are stored for this workspace. The unsubscribe footer is added when you save and cannot be removed in the editor.</p>
+    @if ($campaign->draft && $role !== 'reviewer')
+        <form id="design-form" method="post" action="{{ route('editor.campaigns.save', $campaign->id) }}" class="mb-3">
+            @csrf
+            <input type="hidden" name="version" value="{{ $version->version ?? 0 }}">
+            <input type="hidden" name="design_json" id="design-json">
+            <input type="hidden" name="html" id="design-html">
+            <button type="submit" class="btn btn-primary">Save design</button>
+            <span class="text-muted ml-2">Version {{ $version->version ?? 0 }}</span>
+        </form>
+        <div id="gjs"></div>
+    @else
+        <div class="card mb-3"><div class="card-body">
+            <iframe title="Campaign design preview" sandbox="" style="width:100%;height:65vh;border:0" srcdoc="{{ $version->rendered_html ?? $campaign->content }}"></iframe>
+        </div></div>
+    @endif
+
+    <div class="card mt-4 mb-4"><div class="card-header card-header-accent">Review</div><div class="card-body">
+        <p>Approval: <strong>{{ $review ? ($reviewCurrent ? ucfirst($review->status) : 'Outdated review') : 'Not requested' }}</strong>@if ($reviewRequired) · Required before sending @endif</p>
+        @if ($review && $review->note) <p>Reviewer note: {{ $review->note }}</p> @endif
+        @if ($campaign->draft && $version && $role !== 'reviewer')
+            <form method="post" action="{{ route('editor.reviews.request', $campaign->id) }}" class="mb-3">@csrf <button class="btn btn-outline-primary" type="submit">Request review of saved version</button></form>
+        @endif
+        @if ($campaign->draft && $review && $review->status === 'requested' && in_array($role, ['owner', 'reviewer'], true) && (int) $review->requested_by !== (int) auth()->id())
+            <form method="post" action="{{ route('editor.reviews.approve', $campaign->id) }}" class="mb-2">@csrf <input class="form-control mb-2" name="note" maxlength="1000" placeholder="Optional review note"><button class="btn btn-success" type="submit">Approve current version</button></form>
+            <form method="post" action="{{ route('editor.reviews.reject', $campaign->id) }}">@csrf <input class="form-control mb-2" name="note" maxlength="1000" placeholder="Reason for changes"><button class="btn btn-outline-danger" type="submit">Request changes</button></form>
+        @endif
+    </div></div>
+@endsection
+
+@if ($campaign->draft && $role !== 'reviewer')
+@push('js')
+    <script src="{{ asset('vendor/email-editor/grapes.min.js') }}"></script>
+    <script src="{{ asset('vendor/email-editor/newsletter.min.js') }}"></script>
+    <script>
+        const editor = grapesjs.init({
+            container: '#gjs',
+            height: '65vh',
+            storageManager: false,
+            plugins: ['grapesjs-preset-newsletter'],
+            assetManager: {
+                upload: @json(route('editor.assets.upload')),
+                uploadName: 'files',
+                headers: { 'X-CSRF-TOKEN': @json(csrf_token()) },
+            },
+            components: @json($version ? '' : ($campaign->content ?: '<div style="font-family:Arial,sans-serif;padding:32px"><h1>Write your headline</h1><p>Start your message here.</p></div>')),
+        });
+        @if ($version)
+            editor.loadProjectData(JSON.parse(@json($version->design_json)));
+        @endif
+        document.querySelector('#design-form').addEventListener('submit', event => {
+            document.querySelector('#design-json').value = JSON.stringify(editor.getProjectData());
+            document.querySelector('#design-html').value = editor.runCommand('gjs-get-inlined-html') || editor.getHtml();
+        });
+    </script>
+@endpush
+@endif

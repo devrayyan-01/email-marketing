@@ -16,6 +16,7 @@ class SetupController extends Controller
      */
     public function index()
     {
+        abort_unless(config('sendportal-host.web_setup'), 404);
         try {
             if (User::exists()) {
                 return redirect()->route('login');

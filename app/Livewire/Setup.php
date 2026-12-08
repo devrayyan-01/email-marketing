@@ -42,6 +42,11 @@ class Setup extends Component
         $this->check();
     }
 
+    public function boot(): void
+    {
+        abort_unless(config('sendportal-host.web_setup'), 404);
+    }
+
     public function previous(): void
     {
         $this->active--;

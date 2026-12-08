@@ -6,7 +6,11 @@
 </p>
 
 <p>
-    <a href="{{ url('register?invitation='.$invitation->token) }}">{{ url('register?invitation='.$invitation->token) }}</a>
+    @if(config('sendportal-host.auth.register'))
+        <a href="{{ url('register?invitation='.$invitation->token) }}">{{ url('register?invitation='.$invitation->token) }}</a>
+    @else
+        <a href="{{ route('invitation.signup.show', $invitation->token) }}">Accept invitation</a>
+    @endif
 </p>
 
 <p>{{__('See you soon!')}}</p>

@@ -1,36 +1,36 @@
 # Graph Report - app  (2026-12-08)
 
 ## Corpus Check
-- 74 files · ~6,809 words
+- 103 files · ~12,968 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 425 nodes · 784 edges · 33 communities (10 shown, 23 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.85)
+- 626 nodes · 1233 edges · 32 communities (13 shown, 19 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2ffc6a00`
+- Built from commit: `d8ddd873`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Controller
 - Setup.php
-- Illuminate\Foundation\Http\FormRequest
+- Illuminate\Contracts\View\View
 - Workspace
 - User
-- Illuminate\Http\RedirectResponse
+- Illuminate\Support\Facades\DB
 - WorkspaceUsersController.php
 - InstallApplication
 - Invitation
 - Closure
 - AppServiceProvider.php
-- Illuminate\Contracts\View\View
-- WorkspaceInvitationStoreRequest
+- DispatchWelcomeStep.php
+- RegisterController.php
 - RouteServiceProvider
 - Kernel
-- Handler
+- DnsReadiness
 - EventServiceProvider.php
 - Authenticate
 - TrustHosts
@@ -40,101 +40,112 @@
 - EncryptCookies.php
 - PreventRequestForgery.php
 - TrimStrings.php
-- ChecksInvitations
-- ApiTokenController.php
-- ConfirmPasswordController
-- LoginController
-- VerificationController
-- ResetPasswordController
+- Models/Workspace.php
+- EnrollRecipients.php
+- HasWorkspaces
+- HorizonServiceProvider.php
+- AddWorkspaceMember
 - Resources/Workspace.php
-- TrustProxies.php
+- Illuminate\Http\Request
 
 ## God Nodes (most connected - your core abstractions)
-1. `Workspace` - 38 edges
-2. `Controller` - 32 edges
-3. `User` - 32 edges
-4. `InstallApplication` - 22 edges
-5. `Invitation` - 22 edges
+1. `Controller` - 46 edges
+2. `Workspace` - 40 edges
+3. `User` - 34 edges
+4. `Invitation` - 23 edges
+5. `InstallApplication` - 22 edges
 6. `HasWorkspaces` - 13 edges
-7. `Setup` - 11 edges
-8. `StepInterface` - 11 edges
-9. `RegisterController` - 9 edges
-10. `HasSendportalMigrationHandlers` - 9 edges
+7. `AudienceController` - 12 edges
+8. `OutreachController` - 12 edges
+9. `Setup` - 12 edges
+10. `StepInterface` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `{closure#1}()` --references--> `User`  [EXTRACTED]
+  app/Providers/HorizonServiceProvider.php → app/Models/User.php
+- `AudienceController` --inherits--> `Controller`  [EXTRACTED]
+  app/Http/Controllers/AudienceController.php → app/Http/Controllers/Controller.php
 - `ApiTokenController` --inherits--> `Controller`  [EXTRACTED]
   app/Http/Controllers/Auth/ApiTokenController.php → app/Http/Controllers/Controller.php
-- `ChangePasswordController` --inherits--> `Controller`  [EXTRACTED]
-  app/Http/Controllers/Auth/ChangePasswordController.php → app/Http/Controllers/Controller.php
-- `ConfirmPasswordController` --inherits--> `Controller`  [EXTRACTED]
-  app/Http/Controllers/Auth/ConfirmPasswordController.php → app/Http/Controllers/Controller.php
-- `LoginController` --inherits--> `Controller`  [EXTRACTED]
-  app/Http/Controllers/Auth/LoginController.php → app/Http/Controllers/Controller.php
-- `ProfileController` --inherits--> `Controller`  [EXTRACTED]
-  app/Http/Controllers/Auth/ProfileController.php → app/Http/Controllers/Controller.php
+- `InvitationSignupController` --inherits--> `Controller`  [EXTRACTED]
+  app/Http/Controllers/Auth/InvitationSignupController.php → app/Http/Controllers/Controller.php
+- `{closure#1}()` --references--> `User`  [EXTRACTED]
+  app/Http/Controllers/Auth/InvitationSignupController.php → app/Models/User.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (33 total, 23 thin omitted)
+## Communities (32 total, 19 thin omitted)
+
+### Community 0 - "Controller"
+Cohesion: 0.07
+Nodes (8): ChangePasswordController, ConfirmPasswordController, ForgotPasswordController, ResetPasswordController, VerificationController, Controller, EditorAssetController, ChangePasswordRequest
 
 ### Community 1 - "Setup.php"
-Cohesion: 0.06
+Cohesion: 0.05
 Nodes (9): Setup, Admin, Database, Env, Key, Migrations, StepInterface, Url (+1 more)
 
-### Community 2 - "Illuminate\Foundation\Http\FormRequest"
-Cohesion: 0.08
-Nodes (6): ChangePasswordController, ApiTokenStoreRequest, ChangePasswordRequest, CreateWorkspaceRequest, WorkspaceStoreRequest, WorkspaceUpdateRequest
+### Community 2 - "Illuminate\Contracts\View\View"
+Cohesion: 0.05
+Nodes (14): ApiTokenController, LoginController, ProfileController, {closure#1}(), WorkspacesController, ApiTokenStoreRequest, ProfileUpdateRequest, CreateWorkspaceRequest (+6 more)
 
-### Community 3 - "Workspace"
-Cohesion: 0.13
-Nodes (3): ApiToken, Workspace, HasWorkspaces
-
-### Community 4 - "User"
-Cohesion: 0.07
-Nodes (10): {closure#1}(), RegisterController, User, {closure#1}(), HorizonServiceProvider, WorkspacesRepository, AcceptInvitation, AddWorkspaceMember (+2 more)
-
-### Community 5 - "Illuminate\Http\RedirectResponse"
-Cohesion: 0.21
-Nodes (4): SetupController, PendingInvitationController, SwitchWorkspaceController, OwnsRequestedWorkspace
+### Community 5 - "Illuminate\Support\Facades\DB"
+Cohesion: 0.06
+Nodes (10): CampaignEditorController, {closure#1}(), AppServiceProvider, AudienceServiceProvider, BroadcastServiceProvider, {closure#1}(), EditorServiceProvider, AudienceCampaignDispatchService (+2 more)
 
 ### Community 7 - "InstallApplication"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (4): InstallApplication, UpgradeApplication, HasSendportalCommandUtilities, HasSendportalMigrationHandlers
 
 ### Community 8 - "Invitation"
-Cohesion: 0.10
-Nodes (4): WorkspaceInvitationsController, Invitation, {closure#1}(), SendInvitation
+Cohesion: 0.07
+Nodes (8): {closure#1}(), SetupController, PendingInvitationController, WorkspaceInvitationsController, Invitation, AcceptInvitation, {closure#1}(), SendInvitation
 
 ### Community 9 - "Closure"
-Cohesion: 0.17
-Nodes (4): LocaleMiddleware, OwnsCurrentWorkspace, RedirectIfAuthenticated, RequireWorkspace
+Cohesion: 0.11
+Nodes (7): ConfiguredProviderWebhook, LocaleMiddleware, OwnsCurrentWorkspace, OwnsRequestedWorkspace, RedirectIfAuthenticated, RequireWorkspace, ReviewerReadOnly
 
 ### Community 10 - "AppServiceProvider.php"
-Cohesion: 0.08
-Nodes (5): DispatchSubscribedMessage, SmtpAdapter, AppServiceProvider, {closure#1}(), BroadcastServiceProvider
+Cohesion: 0.06
+Nodes (7): OutreachWebhookController, {closure#1}(), DispatchSubscribedMessage, OutreachSenderContext, SmtpAdapter, WebhookSignature, {closure#1}()
 
-### Community 11 - "Illuminate\Contracts\View\View"
-Cohesion: 0.25
-Nodes (3): ProfileController, WorkspacesController, ProfileUpdateRequest
+### Community 11 - "DispatchWelcomeStep.php"
+Cohesion: 0.08
+Nodes (8): {closure#1}(), DispatchOutreachFollowups, PublishWorkspaceActivity, WorkspaceActivityController, {closure#1}(), DispatchWelcomeStep, ReplyState, WorkspaceActivity
+
+### Community 12 - "RegisterController.php"
+Cohesion: 0.12
+Nodes (5): RegisterController, {closure#1}(), WorkspaceInvitationStoreRequest, ValidInvitation, ChecksInvitations
+
+### Community 15 - "DnsReadiness"
+Cohesion: 0.18
+Nodes (4): Handler, DnsReadiness, DnsTxtResolver, SystemDnsTxtResolver
+
+### Community 26 - "EnrollRecipients.php"
+Cohesion: 0.23
+Nodes (6): {closure#2}(), {closure#3}(), {closure#6}(), {closure#7}(), {closure#8}(), EnrollRecipients
+
+### Community 32 - "Illuminate\Http\Request"
+Cohesion: 0.07
+Nodes (9): AudienceController, InvitationSignupController, CampaignReviewController, EditorSettingsController, {closure#1}(), MessageHistoryController, OutreachController, TrustProxies (+1 more)
 
 ## Knowledge Gaps
-- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User` to `Illuminate\Foundation\Http\FormRequest`, `Workspace`, `Illuminate\Http\RedirectResponse`, `WorkspaceUsersController.php`, `InstallApplication`, `Invitation`, `AppServiceProvider.php`?**
-  _High betweenness centrality (0.190) - this node is a cross-community bridge._
+- **Why does `Controller` connect `Controller` to `Illuminate\Http\Request`, `Illuminate\Contracts\View\View`, `Illuminate\Support\Facades\DB`, `WorkspaceUsersController.php`, `Invitation`, `AppServiceProvider.php`, `DispatchWelcomeStep.php`, `RegisterController.php`?**
+  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+- **Should `Controller` be split into smaller, more focused modules?**
+  _Cohesion score 0.06707317073170732 - nodes in this community are weakly interconnected._
+- **Why does `User` connect `User` to `Setup.php`, `Illuminate\Contracts\View\View`, `WorkspaceUsersController.php`, `InstallApplication`, `Invitation`, `AppServiceProvider.php`, `RegisterController.php`, `Models/Workspace.php`, `HasWorkspaces`, `HorizonServiceProvider.php`, `AddWorkspaceMember`?**
+  _High betweenness centrality (0.117) - this node is a cross-community bridge._
 - **Should `Setup.php` be split into smaller, more focused modules?**
-  _Cohesion score 0.058279370952821465 - nodes in this community are weakly interconnected._
-- **Why does `Workspace` connect `Workspace` to `Illuminate\Foundation\Http\FormRequest`, `User`, `Illuminate\Http\RedirectResponse`, `WorkspaceUsersController.php`, `InstallApplication`, `Invitation`, `Illuminate\Contracts\View\View`, `WorkspaceInvitationStoreRequest`?**
-  _High betweenness centrality (0.148) - this node is a cross-community bridge._
-- **Should `Illuminate\Foundation\Http\FormRequest` be split into smaller, more focused modules?**
-  _Cohesion score 0.08172043010752689 - nodes in this community are weakly interconnected._
-- **Why does `Controller` connect `Controller` to `Illuminate\Foundation\Http\FormRequest`, `User`, `Illuminate\Http\RedirectResponse`, `WorkspaceUsersController.php`, `Invitation`, `Illuminate\Contracts\View\View`, `ApiTokenController.php`, `ConfirmPasswordController`, `LoginController`, `VerificationController`, `ResetPasswordController`?**
-  _High betweenness centrality (0.144) - this node is a cross-community bridge._
-- **Should `Workspace` be split into smaller, more focused modules?**
-  _Cohesion score 0.1330049261083744 - nodes in this community are weakly interconnected._
-- **Should `User` be split into smaller, more focused modules?**
-  _Cohesion score 0.0666049953746531 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05279034690799397 - nodes in this community are weakly interconnected._
+- **Why does `Workspace` connect `Workspace` to `Setup.php`, `Illuminate\Contracts\View\View`, `User`, `WorkspaceUsersController.php`, `InstallApplication`, `Invitation`, `DispatchWelcomeStep.php`, `RegisterController.php`, `Models/Workspace.php`, `HasWorkspaces`, `AddWorkspaceMember`?**
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
+- **Should `Illuminate\Contracts\View\View` be split into smaller, more focused modules?**
+  _Cohesion score 0.053246753246753244 - nodes in this community are weakly interconnected._
+- **Should `Illuminate\Support\Facades\DB` be split into smaller, more focused modules?**
+  _Cohesion score 0.06033182503770739 - nodes in this community are weakly interconnected._

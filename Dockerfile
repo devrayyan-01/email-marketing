@@ -1,6 +1,18 @@
 FROM composer:2 AS composer
 FROM postgres:16-bookworm AS pgclient
 FROM axllent/mailpit:v1.27.8 AS preview
+FROM node:22-bookworm-slim AS assets
+WORKDIR /build/editor-assets
+COPY editor-assets/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY editor-assets/build.mjs .
+RUN npm run build
+WORKDIR /build/resources/live
+COPY resources/live/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY resources/live/activity.js .
+RUN npm run build && cp node_modules/laravel-echo/LICENSE.md ../../public/js/laravel-echo-LICENSE.txt \
+    && cp node_modules/pusher-js/LICENCE ../../public/js/pusher-LICENSE.txt
 FROM php:8.4-apache-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libxml2-dev libonig-dev libicu-dev curl \
     && docker-php-ext-install -j4 pdo_pgsql zip gd pcntl bcmath intl sockets \
@@ -24,4 +36,5 @@ RUN composer dump-autoload --no-dev --optimize \
     && php artisan vendor:publish --provider='Sendportal\Base\SendportalBaseServiceProvider' --force \
     && chown -R www-data:www-data storage bootstrap/cache
 COPY resources/views/vendor/sendportal/messages/ resources/views/vendor/sendportal/messages/
+COPY --from=assets /build/public/ public/
 CMD ["sh", "infra/backend-start.sh"]

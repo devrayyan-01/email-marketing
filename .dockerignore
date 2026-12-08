@@ -1,11 +1,13 @@
 .git
 .env*
 .local
+.test-tmp
 backups
 Memory
 .obsidian
 graphify-out
 **/graphify-out
 node_modules
+**/node_modules
 vendor
 storage/logs/*

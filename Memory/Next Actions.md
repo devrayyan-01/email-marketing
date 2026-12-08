@@ -8,4 +8,4 @@ updated: 2026-12-08
 
 ## Prioritized actions
 
-Choose a provider that permits the intended campaign audience before enabling outbound delivery. Test provider integration and reply handling separately.
+For an external pilot, select a provider that accepts the intended outreach, connect its signed delivery and inbound-reply notifications, configure a publicly reachable campaign domain and verify results with controlled recipient inboxes. The installed transport captures mail locally.

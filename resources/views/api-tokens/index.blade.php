@@ -1,6 +1,11 @@
 @extends('sendportal::layouts.app')
 
 @section('content')
+    @if (session()->has('issued_api_token'))
+        <div class="alert alert-info">Copy your new API token now. It is shown once.
+            <code>{{ session()->pull('issued_api_token') }}</code>
+        </div>
+    @endif
 
     <div class="row">
         <div class="col-lg-8 offset-lg-2">
@@ -32,7 +37,7 @@
                         <tbody>
                         @foreach ($tokens as $token)
                             <tr>
-                                <td>{{ $token->api_token }}</td>
+                                <td>#{{ $token->id }}</td>
                                 <td>{{ $token->description }}</td>
                                 <td>{{ $token->created_at }}</td>
                                 <td>

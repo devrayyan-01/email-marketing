@@ -57,6 +57,15 @@ def verify(project, port, cert):
             raise RuntimeError("Login did not open the owner workspace")
     print("Verified HTTPS login and authenticated workspace", flush=True)
 
+    for path, marker in [
+        ("/", 'id="workspace-activity"'), ("/campaign-reports", "growthChart"),
+        ("/editor", "draft"), ("/outreach", "Follow-up sequences"), ("/audience", "segment"),
+    ]:
+        with client.open(base + path, timeout=15) as result:
+            if marker.lower() not in result.read().decode().lower():
+                raise RuntimeError(f"Unexpected authenticated page at {path}")
+    print("Verified live dashboard, campaign reports, editor, outreach and audience pages", flush=True)
+
     key = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines()
                if line.startswith("REVERB_APP_KEY="))
     token = uuid.uuid4().hex

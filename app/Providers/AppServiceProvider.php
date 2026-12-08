@@ -10,6 +10,9 @@ use App\Mail\SmtpAdapter;
 use App\Models\ApiToken;
 use App\Models\User;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use RuntimeException;
@@ -26,10 +29,31 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DispatchMessage::class, DispatchSubscribedMessage::class);
+        $this->app->bind(\Sendportal\Base\Http\Controllers\MessagesController::class, \App\Http\Controllers\MessageHistoryController::class);
     }
 
     public function boot(): void
     {
+        config(['reverb.apps.apps.0.allowed_origins' => [parse_url(config('app.url'), PHP_URL_HOST)]]);
+        RateLimiter::for('workspace-web', static function (Request $request) {
+            $ip = $request->ip();
+            if ($request->routeIs('outreach.events')) {
+                return Limit::perMinute(120)->by('events:'.$ip);
+            }
+            if ($request->is('broadcasting/auth')) {
+                return Limit::perMinute(60)->by('channel:'.($request->user()?->id ?? $ip));
+            }
+            if ($request->isMethodSafe()) {
+                return Limit::none();
+            }
+            if ($request->is('login', 'invitation/*', 'invitations/*', 'register', 'password/*')) {
+                return Limit::perMinute(12)->by('account:'.$ip);
+            }
+            if ($request->routeIs('editor.assets.upload')) {
+                return Limit::perMinute(12)->by('upload:'.$request->user()?->id);
+            }
+            return Limit::perMinute(90)->by('write:'.($request->user()?->id ?? $ip));
+        });
         Paginator::useBootstrap();
         MailAdapterFactory::$adapterMap[EmailServiceType::SMTP] = SmtpAdapter::class;
 
@@ -42,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
 
                 if ($user && $user->currentWorkspaceId()) {
                     $workspaceId = $user->currentWorkspaceId();
-                } elseif ($request && (($apiToken = $request->bearerToken()) || ($apiToken = $request->get('api_token')))) {
+                } elseif ($request && ($apiToken = $request->bearerToken())) {
                     $workspaceId = ApiToken::resolveWorkspaceId($apiToken);
                 }
 
