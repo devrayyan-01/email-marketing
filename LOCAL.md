@@ -18,6 +18,8 @@ Open [SendPortal](https://localhost:8443/login). The initial owner is `owner@exa
 
 The backend migrates the database before serving requests. Supervisor restarts individual background processes. The frontend and backend reuse the existing certificate, application-file and preview volumes. The app runs scheduled work while the computer is awake and Docker is running.
 
+An optional [load-balancing rehearsal](docs/local-load-balancing.md) runs two private web replicas behind the same gateway in an isolated installation.
+
 ```powershell
 docker compose ps
 docker compose exec -T backend supervisorctl status
@@ -50,7 +52,15 @@ The local gateway accepts loopback HTTPS only. PostgreSQL holds shared encrypted
 
 Use the Authorization bearer header for API access. New tokens are displayed once and their digests are stored in the database. The local installation disables web setup and unused native provider webhook handlers. Owner and teammate invitations are captured by the local preview inbox.
 
+The backend runs only on Docker's internal network. Connecting an external provider requires an explicit outbound network path as well as credentials. The frontend remains the sole inbound gateway.
+
 To exercise the full local send path, run `docker compose exec -T backend php infra/check-campaigns.php`. The test leaves two uniquely tagged campaigns and verifies the three expected captured emails, including the case where a contact opts out in one workspace after queuing.
+
+## Repeating the acceptance checks
+
+Use the isolated recovery installation for fixture-based tests. The editor and outreach checks in `tests/Feature/*_acceptance.php` exercise the Laravel services. `infra/check-editor.py` opens Edge, inserts a design block, saves and reopens it. `infra/check-activity.py` opens separate browser sessions, checks workspace isolation and briefly restarts the recovery Reverb process. Both browser scripts accept `--project <recovery-project> --port 18443`.
+
+The three PHP checks under `infra/tests/` exercise consent, welcome delivery and private staff signup. They require the recovery URL on port 18443 and the explicit environment flag `AUDIENCE_ACCEPTANCE_RECOVERY=1`. Run the repository's PHPUnit suite with development dependencies installed and a dedicated test database. It refreshes its database during the run.
 
 ## Backups and recovery
 

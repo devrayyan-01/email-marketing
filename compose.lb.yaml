@@ -1,0 +1,70 @@
+# Optional local profile: docker compose -f compose.yaml -f compose.lb.yaml up -d --build
+# The normal three-container installation remains compose.yaml alone.
+services:
+  backend:
+    networks:
+      private:
+        aliases: [mailpit]
+    environment:
+      # Only the optional private network can reach this listener.
+      MP_SMTP_BIND_ADDR: 0.0.0.0:1025
+
+  frontend:
+    volumes:
+      - ./infra/Caddy-lb:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web_a:
+        condition: service_healthy
+      web_b:
+        condition: service_healthy
+
+  web_a: &web_replica
+    image: email-marketing-local:backend
+    command: ["sh", "infra/web-replica-start.sh"]
+    restart: unless-stopped
+    networks: [private]
+    env_file: .env
+    environment:
+      APP_URL: https://localhost:${HTTPS_PORT:-8443}
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      CACHE_DRIVER: database
+      TRUSTED_GATEWAY: frontend
+      WEB_SETUP_ENABLED: "false"
+      MAIL_MAILER: smtp
+      MAIL_HOST: backend
+      MAIL_PORT: 1025
+      MAIL_ENCRYPTION: "null"
+      MAIL_FROM_ADDRESS: owner@example.test
+      MAIL_FROM_NAME: Local workspace
+      REVERB_HOST: backend
+      WEB_REPLICA: web-a
+    volumes:
+      - files:/var/www/html/storage/app
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "2", "http://127.0.0.1/login", "-o", "/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+  web_b:
+    <<: *web_replica
+    environment:
+      APP_URL: https://localhost:${HTTPS_PORT:-8443}
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      CACHE_DRIVER: database
+      TRUSTED_GATEWAY: frontend
+      WEB_SETUP_ENABLED: "false"
+      MAIL_MAILER: smtp
+      MAIL_HOST: backend
+      MAIL_PORT: 1025
+      MAIL_ENCRYPTION: "null"
+      MAIL_FROM_ADDRESS: owner@example.test
+      MAIL_FROM_NAME: Local workspace
+      REVERB_HOST: backend
+      WEB_REPLICA: web-b
