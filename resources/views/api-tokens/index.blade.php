@@ -17,14 +17,7 @@
                     </div>
                 </div>
 
-                @if ($tokens->isEmpty())
-
-                    <div class="card-body">
-                        <p>No API tokens have been generated.</p>
-                    </div>
-
-                @else
-
+                <div class="card-table table-responsive wb-records" tabindex="0" aria-label="API tokens">
                     <table class="table table-striped">
                         <thead>
                         <tr>
@@ -35,7 +28,7 @@
                         </tr>
                         </thead>
                         <tbody>
-                        @foreach ($tokens as $token)
+                        @forelse ($tokens as $token)
                             <tr>
                                 <td>#{{ $token->id }}</td>
                                 <td>{{ $token->description }}</td>
@@ -50,11 +43,13 @@
                                     </form>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="4">@include('workbench.empty', ['message' => 'No API tokens have been generated.'])</td></tr>
+                        @endforelse
                         </tbody>
                     </table>
 
-                @endif
+                </div>
 
             </div>
 

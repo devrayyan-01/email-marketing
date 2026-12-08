@@ -13,7 +13,7 @@
                 <div class="card-header">
                     {{ __('Current Workspaces') }}
                 </div>
-                <div class="card-table">
+                <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Current workspaces">
                     <table class="table table-hover">
                         <thead>
                         <tr>
@@ -28,7 +28,7 @@
                         </thead>
 
                         <tbody>
-                        @foreach ($workspaces as $workspace)
+                        @forelse ($workspaces as $workspace)
                             <tr>
                                 <td>
                                     <div class="pl-2">
@@ -48,21 +48,22 @@
                                     @endif
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="3">@include('workbench.empty', ['message' => 'No workspaces yet.'])</td></tr>
+                        @endforelse
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            @if (count($invitations))
-                <div class="card mt-3">
+            <div class="card mt-3">
                     <div class="card-header">
                         <div class="card-header-inner">
                             {{ __('Invitations') }}
                         </div>
                     </div>
 
-                    <div class="card-table">
+                    <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Workspace invitations">
                         <table class="table">
                             <thead>
                             <tr>
@@ -74,7 +75,7 @@
                             </thead>
 
                             <tbody>
-                            @foreach ($invitations as $invitation)
+                            @forelse ($invitations as $invitation)
                                 <tr>
                                     <td>{{ $invitation->workspace->name }}</td>
                                     <td>{{ $invitation->created_at->format('Y-m-d') }}</td>
@@ -107,12 +108,13 @@
                                         </form>
                                     </td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr><td colspan="4">@include('workbench.empty', ['message' => 'No invitations yet.'])</td></tr>
+                            @endforelse
                             </tbody>
                         </table>
                     </div>
                 </div>
-            @endif
 
             <div class="card mt-3">
                 <div class="card-header">

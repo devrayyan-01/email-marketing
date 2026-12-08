@@ -102,5 +102,6 @@
     @include('workbench.appearance')
 </div>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
+<script defer src="{{ asset('workbench/records.js') }}"></script>
 <script defer src="{{ asset('workbench/scroll.js') }}"></script>
 @endsection

@@ -9,7 +9,7 @@
         <div class="card-body">
             <p>Design your campaign and request a teammate's review before sending when approval is enabled.</p>
             <p><a class="btn btn-primary" href="{{ route('sendportal.campaigns.create') }}">Create campaign</a></p>
-            <div class="table-responsive"><table class="table table-striped">
+            <div class="table-responsive wb-records" tabindex="0" aria-label="Draft campaigns"><table class="table table-striped">
                 <thead><tr><th>Campaign</th><th>Review</th><th>Action</th></tr></thead>
                 <tbody>
                 @forelse ($campaigns as $campaign)
@@ -26,7 +26,7 @@
                         <td><a href="{{ route('editor.campaigns.edit', $campaign->id) }}">Open editor</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="3">No draft campaigns yet.</td></tr>
+                    <tr><td colspan="3">@include('workbench.empty', ['message' => 'No draft campaigns yet.'])</td></tr>
                 @endforelse
                 </tbody>
             </table></div>
@@ -47,15 +47,15 @@
                 <p class="text-muted mt-2">When enabled, queued and scheduled campaigns, including welcome messages, need approval. The reviewer must be a different teammate.</p>
             </div>
         </details>
-        <details class="card mb-4 wb-disclosure" @if($errors->any()) open @endif>
-            <summary class="card-header">Team review access</summary>
+        <div class="card mb-4">
+            <div class="card-header">Team review access</div>
             <div class="card-body">
                 <p>Reviewers can read campaigns and approve or reject submitted designs. They cannot change campaigns or send mail.</p>
                 <p class="text-muted">Workspace API tokens created before user attribution stop working while a reviewer exists. Create a new token from an owner or member account for any integration that still needs access.</p>
-                <div class="table-responsive"><table class="table">
+                <div class="table-responsive wb-records" tabindex="0" aria-label="Team review access"><table class="table">
                     <thead><tr><th>Teammate</th><th>Role</th><th></th></tr></thead>
                     <tbody>
-                    @foreach ($team as $member)
+                    @forelse ($team as $member)
                         <tr><td>{{ $member->name }} ({{ $member->email }})</td><td>{{ ucfirst($member->pivot->role) }}</td><td>
                             @if ($member->id !== auth()->id() && $member->pivot->role !== 'owner')
                                 <form method="post" action="{{ route('editor.team.role', $member->id) }}" class="form-inline">
@@ -65,10 +65,12 @@
                                 </form>
                             @endif
                         </td></tr>
-                    @endforeach
+                    @empty
+                        <tr><td colspan="3">@include('workbench.empty', ['message' => 'No teammates yet.'])</td></tr>
+                    @endforelse
                     </tbody>
                 </table></div>
             </div>
-        </details>
+        </div>
     @endif
 @endsection

@@ -79,29 +79,32 @@
                 <div class="overview-chart-wrap">
                     <canvas id="growthChart" role="img" aria-label="Line chart showing active subscriber totals over the last 30 days"></canvas>
                 </div>
-                <details class="overview-data-details">
-                    <summary>View subscriber data</summary>
-                    <div class="overview-data-scroll">
-                        <table>
+                <div class="overview-chart-data">
+                    <h4>Subscriber data</h4>
+                    <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Daily subscriber data, scroll for more rows">
+                        <table class="overview-chart-table">
                             <caption>Daily active subscriber totals</caption>
                             <thead><tr><th scope="col">Date</th><th scope="col">Subscribers</th></tr></thead>
                             <tbody>
                                 @foreach ($growthLabels as $index => $label)
                                     <tr>
                                         <td>{{ $label }}</td>
-                                        <td>{{ number_format($growthValues[$index] ?? 0) }}</td>
+                                        <td>
+                                            @if (isset($growthValues[$index]))
+                                                {{ number_format($growthValues[$index]) }}
+                                            @else
+                                                @include('workbench.empty', ['message' => 'Subscriber count unavailable'])
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
-                </details>
+                </div>
             @else
                 <div class="overview-empty-chart">
-                    <i class="fas fa-users" aria-hidden="true"></i>
-                    <strong>No subscriber activity yet</strong>
-                    <span>Your subscriber trend will appear here as your audience grows.</span>
-                    <a href="{{ route('sendportal.subscribers.index') }}">View subscribers</a>
+                    @include('workbench.empty', ['message' => 'No subscriber activity yet'])
                 </div>
             @endif
         </section>
@@ -117,10 +120,10 @@
                 <div class="overview-chart-wrap">
                     <canvas id="campaignComparisonChart" role="img" aria-label="Bar chart comparing sent, opened and clicked counts across recent completed campaigns"></canvas>
                 </div>
-                <details class="overview-data-details">
-                    <summary>View campaign data</summary>
-                    <div class="overview-data-scroll">
-                        <table>
+                <div class="overview-chart-data">
+                    <h4>Campaign data</h4>
+                    <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Campaign chart data, scroll for more rows">
+                        <table class="overview-chart-table">
                             <caption>Sent, opened and clicked counts by campaign</caption>
                             <thead>
                                 <tr>
@@ -142,29 +145,24 @@
                             </tbody>
                         </table>
                     </div>
-                </details>
+                </div>
             @else
                 <div class="overview-empty-chart">
-                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
-                    <strong>No completed campaigns yet</strong>
-                    <span>Sent, opened and clicked counts will appear after your first campaign.</span>
-                    <a href="{{ route('sendportal.campaigns.create') }}">Create campaign</a>
+                    @include('workbench.empty', ['message' => 'No completed campaigns yet'])
                 </div>
             @endif
         </section>
     </div>
 
-    <details class="overview-table-disclosure">
-        <summary>Completed campaigns <span>{{ number_format($campaignCount) }} records</span></summary>
     <section class="overview-panel overview-table-panel" aria-labelledby="campaigns-title">
         <div class="overview-panel-heading">
             <div>
                 <h3 id="campaigns-title">Completed campaigns</h3>
-                <p>Delivery and engagement for completed sends</p>
+                <p>Delivery and engagement for completed sends · {{ number_format($campaignCount) }} records</p>
             </div>
             <a href="{{ route('sendportal.campaigns.index') }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
-        <div class="overview-data-scroll">
+        <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Completed campaigns, scroll for more rows">
             <table class="overview-table">
                 <thead>
                     <tr>
@@ -189,38 +187,27 @@
                                     <a href="{{ route('sendportal.campaigns.status', $campaign->id) }}">{{ $campaign->name }}</a>
                                 @endif
                             </td>
-                            <td>{{ number_format($campaignStats[$campaign->id]['counts']['sent']) }}</td>
-                            <td>{{ number_format($campaignStats[$campaign->id]['ratios']['open'] * 100, 1) }}%</td>
-                            <td>{{ number_format($campaignStats[$campaign->id]['ratios']['click'] * 100, 1) }}%</td>
+                            <td>@if (isset($campaignStats[$campaign->id]['counts']['sent'])){{ number_format($campaignStats[$campaign->id]['counts']['sent']) }}@else @include('workbench.empty', ['message' => 'Sent count unavailable']) @endif</td>
+                            <td>@if (isset($campaignStats[$campaign->id]['ratios']['open'])){{ number_format($campaignStats[$campaign->id]['ratios']['open'] * 100, 1) }}%@else @include('workbench.empty', ['message' => 'Open rate unavailable']) @endif</td>
+                            <td>@if (isset($campaignStats[$campaign->id]['ratios']['click'])){{ number_format($campaignStats[$campaign->id]['ratios']['click'] * 100, 1) }}%@else @include('workbench.empty', ['message' => 'Click rate unavailable']) @endif</td>
                             <td><span title="{{ $campaign->created_at }}">{{ $campaign->created_at->diffForHumans() }}</span></td>
                             <td>@include('sendportal::campaigns.partials.status')</td>
-                            <td>
-                                <div class="dropdown">
-                                    <button class="btn btn-light btn-sm" type="button"
-                                            id="campaign-actions-{{ $campaign->id }}" data-toggle="dropdown"
-                                            data-boundary="viewport" aria-haspopup="true" aria-expanded="false"
-                                            aria-label="Actions for {{ $campaign->name }}">
-                                        <i class="fas fa-ellipsis-h" aria-hidden="true"></i>
-                                    </button>
-                                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="campaign-actions-{{ $campaign->id }}">
-                                        @if ($campaign->draft)
-                                            <a class="dropdown-item" href="{{ route('sendportal.campaigns.edit', $campaign->id) }}">Edit</a>
-                                        @else
-                                            <a class="dropdown-item" href="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}">View report</a>
-                                        @endif
-                                        <a class="dropdown-item" href="{{ route('sendportal.campaigns.duplicate', $campaign->id) }}">Duplicate</a>
-                                        @if ($campaign->draft)
-                                            <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item" href="{{ route('sendportal.campaigns.destroy.confirm', $campaign->id) }}">Delete</a>
-                                        @endif
-                                    </div>
-                                </div>
+                            <td class="overview-row-actions">
+                                @if ($campaign->draft)
+                                    <a href="{{ route('sendportal.campaigns.edit', $campaign->id) }}" aria-label="Edit {{ $campaign->name }}">Edit</a>
+                                @else
+                                    <a href="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}" aria-label="View report for {{ $campaign->name }}">Report</a>
+                                @endif
+                                <a href="{{ route('sendportal.campaigns.duplicate', $campaign->id) }}" aria-label="Duplicate {{ $campaign->name }}">Duplicate</a>
+                                @if ($campaign->draft)
+                                    <a href="{{ route('sendportal.campaigns.destroy.confirm', $campaign->id) }}" aria-label="Delete {{ $campaign->name }}">Delete</a>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="7" class="overview-empty-row">
-                                You have not completed any campaigns. <a href="{{ route('sendportal.campaigns.create') }}">Create one</a>
+                                @include('workbench.empty', ['message' => 'No completed campaigns'])
                             </td>
                         </tr>
                     @endforelse
@@ -228,19 +215,16 @@
             </table>
         </div>
     </section>
-    </details>
 
-    <details class="overview-table-disclosure">
-        <summary>Recent subscribers <span>{{ number_format($recentSubscribers->count()) }} contacts</span></summary>
     <section class="overview-panel overview-table-panel" aria-labelledby="subscribers-title">
         <div class="overview-panel-heading">
             <div>
                 <h3 id="subscribers-title">Recent subscribers</h3>
-                <p>Latest contacts in this workspace</p>
+                <p>Latest contacts in this workspace · {{ number_format($recentSubscribers->count()) }} contacts</p>
             </div>
             <a href="{{ route('sendportal.subscribers.index') }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
-        <div class="overview-data-scroll">
+        <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Recent subscribers, scroll for more rows">
             <table class="overview-table">
                 <thead>
                     <tr>
@@ -257,7 +241,7 @@
                             <td class="overview-table-name">
                                 <a href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">{{ $subscriber->email }}</a>
                             </td>
-                            <td>{{ $subscriber->full_name }}</td>
+                            <td>@if (filled($subscriber->full_name)){{ $subscriber->full_name }}@else @include('workbench.empty', ['message' => 'Subscriber name unavailable']) @endif</td>
                             <td><span title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span></td>
                             <td>
                                 @if ($subscriber->unsubscribed_at)
@@ -273,7 +257,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="overview-empty-row">
-                                No recent subscribers. <a href="{{ route('sendportal.subscribers.index') }}">View subscribers</a>
+                                @include('workbench.empty', ['message' => 'No recent subscribers'])
                             </td>
                         </tr>
                     @endforelse
@@ -281,7 +265,6 @@
             </table>
         </div>
     </section>
-    </details>
 </div>
 
 <script id="overview-chart-data" type="application/json">@json($chartData)</script>

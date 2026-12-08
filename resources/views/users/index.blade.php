@@ -13,7 +13,7 @@
                     {{ __('Current Users') }}
                 </div>
 
-                <div class="card-table table-responsive">
+                <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Current users">
                     <table class="table">
                         <thead>
                         <tr>
@@ -25,7 +25,7 @@
                         </thead>
 
                         <tbody>
-                        @foreach ($users as $user)
+                        @forelse ($users as $user)
                             <tr>
                                 <td>{{ $user->name }}</td>
                                 <td>{{ $user->email }}</td>
@@ -50,19 +50,21 @@
                                     @endif
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="4">@include('workbench.empty', ['message' => 'No users yet.'])</td></tr>
+                        @endforelse
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            @if ( auth()->user()->ownsCurrentWorkspace() && count($invitations) > 0)
+            @if ( auth()->user()->ownsCurrentWorkspace())
                 <div class="card mt-3">
                     <div class="card-header">
                         {{ __('Invited Users') }}
                     </div>
 
-                    <div class="card-table">
+                    <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Invited users">
                         <table class="table">
                             <thead>
                             <tr>
@@ -73,7 +75,7 @@
                             </thead>
 
                             <tbody>
-                            @foreach ($invitations as $invitation)
+                            @forelse ($invitations as $invitation)
                                 <tr>
                                     <td>{{ $invitation->email }}</td>
                                     <td>{{ $invitation->expires_at->format('Y-m-d') }}</td>
@@ -88,7 +90,9 @@
                                         </form>
                                     </td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr><td colspan="3">@include('workbench.empty', ['message' => 'No invitations yet.'])</td></tr>
+                            @endforelse
                             </tbody>
                         </table>
                     </div>

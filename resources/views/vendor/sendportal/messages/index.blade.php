@@ -47,7 +47,7 @@
     @endcomponent
 
     <div class="card">
-        <div class="card-table table-responsive">
+        <div class="card-table table-responsive wb-records" tabindex="0" aria-label="{{ __('Messages') }}">
             <table class="table">
                 <thead>
                 <tr>
@@ -114,7 +114,7 @@
                     @empty
                         <tr>
                             <td colspan="100%">
-                                <p class="empty-table-text">{{ __('There are no messages') }}</p>
+                                <p class="empty-table-text">@include('workbench.empty', ['message' => __('There are no messages')])</p>
                             </td>
                         </tr>
                     @endforelse

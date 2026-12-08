@@ -1,0 +1,65 @@
+/* Keep navigation, section headings and pagination outside the scrolling records. */
+.mail-workbench .wb-records,
+.mail-workbench .card-table:has(> table > thead) {
+    max-block-size: min(var(--wb-record-limit, 18rem), 60svh);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: auto;
+    scroll-padding-block-start: var(--wb-header-height, 2.5rem);
+}
+.mail-workbench .wb-records:focus-visible {
+    outline: 2px solid var(--ui-ink);
+    outline-offset: -2px;
+}
+.mail-workbench .wb-records > table {
+    width: 100%;
+    margin-bottom: 0;
+}
+.mail-workbench .wb-records > table > thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--ui-surface);
+    box-shadow: inset 0 -1px var(--ui-line);
+}
+.mail-workbench .wb-records .empty-table-text,
+.mail-workbench .wb-empty-record {
+    margin: 0;
+    color: var(--ui-muted);
+    text-align: center;
+}
+.wb-records-gallery {
+    --wb-record-limit: 32rem;
+    padding: .5rem;
+}
+.wb-records-gallery .row {margin: 0 -.5rem}
+.wb-records-gallery .row > div {padding: 0 .5rem}
+
+/* Use the existing action links directly so menus cannot be clipped by the panel. */
+.wb-records td .dropdown:has(> .dropdown-menu) > [data-toggle="dropdown"] {display:none}
+.wb-records td .dropdown > .dropdown-menu {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+    width: max-content;
+    max-width: 24rem;
+    min-width: 0;
+    float: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+.wb-records td .dropdown-menu .dropdown-item {
+    width: auto;
+    padding: .35rem .55rem;
+    border-radius: .45rem;
+    background: var(--ui-raised);
+    color: var(--ui-text);
+}
+.wb-records td .dropdown-menu .dropdown-item:hover {background:var(--ui-soft);color:var(--ui-ink)}
+.wb-records td .dropdown-menu .dropdown-divider {display:none}

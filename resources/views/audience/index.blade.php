@@ -25,16 +25,15 @@
                 <button class="btn btn-primary" type="submit">Create form</button>
             </form>
         </details>
-    </div></div>
-
-    @foreach($forms as $form)
+    <div class="wb-records" tabindex="0" aria-label="Signup forms">
+    @forelse($forms as $form)
         <div class="card mb-4"><div class="card-body">
             <h4>{{ $form->name }}</h4>
             <p>Public link: <a href="{{ route('audience.public.show', $form->public_id) }}" target="_blank" rel="noopener">{{ route('audience.public.show', $form->public_id) }}</a></p>
             <h5>Welcome sequence</h5>
             @forelse($steps->get($form->id, collect()) as $step)
                 <p>Step {{ $step->step_number }} · {{ $step->subject }} · {{ $step->delay_minutes }} minutes after confirmation · <a href="{{ route('editor.campaigns.edit', $step->campaign_id) }}">Edit and review</a></p>
-            @empty <p>No welcome steps yet.</p> @endforelse
+            @empty <p>@include('workbench.empty', ['message' => 'No welcome steps yet.'])</p> @endforelse
             <details class="wb-disclosure" @if($errors->any()) open @endif>
                 <summary>Add welcome step</summary>
                 <form method="post" action="{{ route('audience.steps.store', $form->id) }}">@csrf
@@ -48,7 +47,10 @@
                 </form>
             </details>
         </div></div>
-    @endforeach
+    @empty
+        <p class="text-muted">@include('workbench.empty', ['message' => 'No signup forms yet.'])</p>
+    @endforelse
+    </div></div></div>
 
     <div class="card"><div class="card-body">
         <h3>Saved segments</h3>
@@ -62,11 +64,15 @@
                 <div class="form-group col-md-2"><label>&nbsp;</label><button class="btn btn-primary btn-block" type="submit">Create</button></div>
             </form>
         </details>
-        @foreach($segments as $segment)
-            <form method="post" action="{{ route('audience.segments.refresh', $segment->id) }}" class="mb-2">@csrf
+        <div class="wb-records" tabindex="0" aria-label="Saved segments">
+        @forelse($segments as $segment)
+            <form method="post" action="{{ route('audience.segments.refresh', $segment->id) }}" class="mb-2 border-bottom pb-2">@csrf
                 <strong>{{ $segment->name }}</strong>@if($segment->email_domain) · &#64;{{ $segment->email_domain }}@endif · target tag #{{ $segment->target_tag_id }} · refreshed {{ $segment->refreshed_at ?? 'never' }}
                 <button class="btn btn-sm btn-light" type="submit">Refresh members</button>
             </form>
-        @endforeach
+        @empty
+            <p class="text-muted">@include('workbench.empty', ['message' => 'No saved segments yet.'])</p>
+        @endforelse
+        </div>
     </div></div>
 @endsection

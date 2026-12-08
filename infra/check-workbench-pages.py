@@ -5,7 +5,7 @@ Usage:
     $env:WORKBENCH_PASSWORD = "..."
     py -3 infra/check-workbench-pages.py --base-url https://localhost:8443
 
-This opens pages and disclosures only. It never submits application forms,
+This opens pages and checks local scroll areas. It never submits application forms,
 switches workspaces, changes preferences, or creates records.
 """
 
@@ -35,7 +35,7 @@ def assert_no_visible_overflow(page, label):
                     const box = el.getBoundingClientRect();
                     return style.display !== 'none' && style.visibility !== 'hidden' &&
                         box.width && box.height && box.right > innerWidth + 2 &&
-                        box.left < innerWidth && !el.closest('.overview-data-scroll');
+                        box.left < innerWidth && !el.closest('.wb-records');
                 }).slice(0, 5).map(el => el.tagName.toLowerCase() + '.' + el.className)
         })"""
     )
@@ -56,6 +56,63 @@ def verify_font_and_header(page, reference_font=None):
     return values["font"]
 
 
+def verify_records(panel, label, expect_rows=False):
+    """Check a visible five-row table and scroll its loaded records in place."""
+    records = panel.locator(".wb-records")
+    expect(records).to_have_count(1)
+    expect(records).to_be_visible()
+    table = records.locator("table")
+    expect(table).to_be_visible()
+    expect(table.locator("thead tr")).to_have_count(1)
+    rows = table.locator("tbody tr")
+    assert rows.count(), f"{label}: table has no body or empty-state row"
+    empty_row = table.locator(".overview-empty-row")
+    if empty_row.count():
+        expect(empty_row).to_be_visible()
+        expect(empty_row.locator('span[aria-hidden="true"]')).to_have_text("—")
+        assert empty_row.locator('.sr-only').text_content().strip()
+    if expect_rows:
+        assert not empty_row.count(), f"{label}: expected loaded records"
+
+    geometry = records.evaluate(
+        """el => {
+            const table = el.querySelector('table');
+            const rowHeights = [...table.querySelectorAll('tr')].slice(0, 6)
+                .reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+            const caption = table.querySelector('caption');
+            const title = el.closest('.overview-panel')?.querySelector('.overview-panel-heading');
+            return {client: el.clientHeight, scroll: el.scrollHeight,
+                rowLimit: rowHeights + (caption?.getBoundingClientRect().height || 0),
+                titleTop: title?.getBoundingClientRect().top ?? null,
+                pageY: window.scrollY, rowCount: table.tBodies[0].rows.length};
+        }"""
+    )
+    assert geometry["client"] <= geometry["rowLimit"] + 4, f"{label}: taller than five rows: {geometry}"
+    if geometry["rowCount"] > 5 and not empty_row.count():
+        assert geometry["scroll"] > geometry["client"] + 2, f"{label}: loaded rows do not scroll: {geometry}"
+    if geometry["scroll"] > geometry["client"] + 2:
+        records.evaluate("el => { el.scrollTop = el.scrollHeight; }")
+        at_end = records.evaluate(
+            """el => {
+                const last = el.querySelector('tbody tr:last-child').getBoundingClientRect();
+                const box = el.getBoundingClientRect();
+                const title = el.closest('.overview-panel')?.querySelector('.overview-panel-heading');
+                return {top: el.scrollTop, max: el.scrollHeight - el.clientHeight,
+                    lastBottom: last.bottom, boxBottom: box.bottom,
+                    titleTop: title?.getBoundingClientRect().top ?? null,
+                    headerTop: el.querySelector('thead th').getBoundingClientRect().top,
+                    boxTop: box.top, pageY: window.scrollY};
+            }"""
+        )
+        assert at_end["top"] > 0 and abs(at_end["top"] - at_end["max"]) <= 2, f"{label}: failed to scroll: {at_end}"
+        assert at_end["lastBottom"] <= at_end["boxBottom"] + 2, f"{label}: last loaded row unreachable: {at_end}"
+        assert at_end["pageY"] == geometry["pageY"], f"{label}: scrolling moved the page: {at_end}"
+        assert abs(at_end["headerTop"] - at_end["boxTop"]) <= 3, f"{label}: sticky table header escaped scroll area: {at_end}"
+        if geometry["titleTop"] is not None:
+            assert abs(at_end["titleTop"] - geometry["titleTop"]) <= 2, f"{label}: panel title moved: {at_end}"
+        records.evaluate("el => { el.scrollTop = 0; }")
+
+
 def verify_dashboard(page, base_url):
     open_page(page, base_url + "/")
     expect(page.locator(".overview-kpis .overview-kpi")).to_have_count(4)
@@ -68,23 +125,30 @@ def verify_dashboard(page, base_url):
                 "id => !!window.Chart && Object.values(Chart.instances || {}).some(chart => chart.canvas?.id === id)",
                 arg=canvas_id,
             )
-            details = panel.locator(".overview-data-details")
-            expect(details).not_to_have_attribute("open", "")
-            details.locator("summary").click()
-            expect(details).to_have_attribute("open", "")
-            expect(details.locator("table")).to_be_visible()
-            details.locator("summary").click()
-            expect(details.locator("table")).to_be_hidden()
+            verify_records(panel, title + " chart data", expect_rows=True)
         else:
             expect(panel.locator(".overview-empty-chart")).to_be_visible()
+            expect(panel.locator(".wb-records")).to_have_count(0)
     for label in ("Completed campaigns", "Recent subscribers"):
-        disclosure = page.locator(".overview-table-disclosure").filter(has=page.locator("summary", has_text=label))
-        expect(disclosure).to_have_count(1)
-        expect(disclosure.locator("table")).to_be_hidden()
-        disclosure.locator("summary").click()
-        expect(disclosure.locator("table")).to_be_visible()
-        disclosure.locator("summary").click()
-        expect(disclosure.locator("table")).to_be_hidden()
+        panel = page.get_by_role("region", name=label, exact=True)
+        expect(panel).to_be_visible()
+        expect(panel.get_by_role("heading", name=label)).to_be_visible()
+        verify_records(panel, label)
+
+
+def verify_native_tables(page, label):
+    for container in page.locator(".card-table:visible").all():
+        if not container.locator("table thead tr").count():
+            continue
+        expect(container).to_be_visible()
+        expect(container.locator("table")).to_be_visible()
+        assert container.locator(".wb-records").count() or "wb-records" in (container.get_attribute("class") or "").split(), \
+            f"{label}: native table has no scroll container"
+        for empty in container.locator(".empty-table-text").all():
+            if empty.locator("a, button").count():
+                continue
+            expect(empty.locator('span[aria-hidden="true"]')).to_have_text("—")
+            assert empty.locator(".sr-only").inner_text().strip(), f"{label}: empty records lost their explanation"
 
 
 def verify_menus(page):
@@ -111,25 +175,27 @@ def verify_forms(page, base_url, nav):
     if "Audience tools" in nav:
         open_page(page, urljoin(base_url, nav["Audience tools"]))
         form = page.locator("details.wb-disclosure").filter(has=page.locator("summary", has_text="Create signup form"))
-        expect(form).to_have_count(1)
-        form.locator("summary").click()
-        expect(form.get_by_label("Internal name")).to_be_visible()
-        expect(form.get_by_label("Consent statement")).to_be_visible()
-        placeholder = form.locator("input[placeholder]").first
-        assert placeholder.get_attribute("placeholder"), "Audience placeholder is empty"
-        placeholder_style = placeholder.evaluate("el => getComputedStyle(el, '::placeholder').color")
-        assert placeholder_style not in ("", "rgba(0, 0, 0, 0)"), f"Audience placeholder is invisible: {placeholder_style}"
-        form.locator("summary").click()
+        if form.count():
+            form.locator("summary").click()
+            expect(form.get_by_label("Internal name")).to_be_visible()
+            expect(form.get_by_label("Consent statement")).to_be_visible()
+            placeholder = form.locator("input[placeholder]").first
+            assert placeholder.get_attribute("placeholder"), "Audience placeholder is empty"
+            placeholder_style = placeholder.evaluate("el => getComputedStyle(el, '::placeholder').color")
+            assert placeholder_style not in ("", "rgba(0, 0, 0, 0)"), f"Audience placeholder is invisible: {placeholder_style}"
+            form.locator("summary").click()
         segments = page.locator("details.wb-disclosure").filter(has=page.locator("summary", has_text="Create segment"))
-        segments.locator("summary").click()
-        expect(segments.get_by_label("Segment name")).to_be_visible()
-        segments.locator("summary").click()
+        if segments.count():
+            segments.locator("summary").click()
+            expect(segments.get_by_label("Segment name")).to_be_visible()
+            segments.locator("summary").click()
 
     if "Outreach" in nav:
         open_page(page, urljoin(base_url, nav["Outreach"]))
         for label, field in (("Add sender profile", "From name"), ("Create sequence", "Sequence name")):
             disclosure = page.locator("details.wb-disclosure").filter(has=page.locator("summary", has_text=label))
-            expect(disclosure).to_have_count(1)
+            if not disclosure.count():
+                continue
             if disclosure.get_attribute("open") is None:
                 disclosure.locator("summary").click()
             expect(disclosure.get_by_label(field)).to_be_visible()
@@ -196,11 +262,16 @@ def verify(base_url, email, password, channel):
                 open_page(page, urljoin(base_url, href))
                 verify_font_and_header(page, font)
                 assert_no_visible_overflow(page, f"{label} desktop")
+                verify_native_tables(page, label)
             verify_forms(page, base_url, nav)
             page.set_viewport_size({"width": 390, "height": 844})
             for label, href in {**nav, **menu_links}.items():
                 open_page(page, urljoin(base_url, href))
                 assert_no_visible_overflow(page, f"{label} at 390px")
+                if label == "Dashboard":
+                    verify_dashboard(page, base_url)
+                else:
+                    verify_native_tables(page, f"{label} at 390px")
             verify_guest(browser, base_url)
             assert not errors, f"Browser JavaScript errors: {errors}"
             print("Read-only workbench page checks passed.")

@@ -31,8 +31,7 @@
                     </form>
                     </details>
                 </div>
-                @if ($senders->isNotEmpty())
-                <ul class="list-group list-group-flush">@foreach ($senders as $sender)
+                <ul class="list-group list-group-flush wb-records" tabindex="0" aria-label="Sender profiles">@forelse ($senders as $sender)
                     <li class="list-group-item"><strong>{{ $sender->name }}</strong> &lt;{{ $sender->email }}&gt;<br>
                         <small>Reply-To: {{ $sender->reply_to }} · Domain: {{ $sender->domain }}</small><br>
                         <small>SPF TXT: {{ $sender->spf_status }} · DKIM TXT: {{ $sender->dkim_status }} · DMARC policy: {{ $sender->dmarc_status }}
@@ -40,8 +39,9 @@
                         @if ($sender->dns_error)<br><small class="text-danger">{{ $sender->dns_error }}</small>@endif
                         <form class="mt-2" method="post" action="{{ route('outreach.senders.check-dns', $sender->id) }}">@csrf<button class="btn btn-sm btn-outline-secondary" type="submit">Check DNS records</button></form>
                     </li>
-                @endforeach</ul>
-                @endif
+                @empty
+                    <li class="list-group-item">@include('workbench.empty', ['message' => 'No sender profiles yet.'])</li>
+                @endforelse</ul>
             </div>
         </div>
         <div class="col-lg-7">
@@ -72,14 +72,19 @@
                             @endforeach
                         </nav>
                     @endif
+                    @if($status !== 'all')
+                        <a class="d-inline-block mb-2" href="{{ route('outreach.index') }}">Show all sequences</a>
+                    @endif
+                    <div class="wb-records" tabindex="0" aria-label="Follow-up sequences">
                     @forelse ($visibleSequences as $sequence)
                     <div class="border rounded p-3 mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2"><strong>{{ $sequence->name }}</strong>
                             <form method="post" action="{{ route($sequence->active ? 'outreach.sequences.pause' : 'outreach.sequences.activate', $sequence->id) }}">@csrf<button class="btn btn-sm {{ $sequence->active ? 'btn-outline-secondary' : 'btn-outline-primary' }}" type="submit">{{ $sequence->active ? 'Pause' : 'Activate' }}</button></form>
                         </div>
+                        <strong class="d-block mb-2">Steps</strong>
+                        <ol class="pl-3 mb-2">@forelse ($steps->get($sequence->id, collect()) as $step)<li>{{ $step->campaign_name }} <small class="text-muted">({{ $step->delay_hours }} hours after previous send)</small></li>@empty<li>@include('workbench.empty', ['message' => 'No steps yet.'])</li>@endforelse</ol>
                         <details class="wb-disclosure" @if($errors->any()) open @endif>
-                        <summary>Steps and enrollment</summary>
-                        <ol class="pl-3 mb-2">@forelse ($steps->get($sequence->id, collect()) as $step)<li>{{ $step->campaign_name }} <small class="text-muted">({{ $step->delay_hours }} hours after previous send)</small></li>@empty<li>No steps yet</li>@endforelse</ol>
+                        <summary>Add steps and enroll contacts</summary>
                         <form class="form-inline mb-2" method="post" action="{{ route('outreach.steps.store', $sequence->id) }}">@csrf
                             <label class="mr-2" for="step-campaign-{{ $sequence->id }}">Campaign</label><select id="step-campaign-{{ $sequence->id }}" class="form-control form-control-sm mr-2" name="campaign_id" required><option value="">Campaign</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}</option>@endforeach</select>
                             <label class="mr-2" for="step-delay-{{ $sequence->id }}">Delay (hours)</label><input id="step-delay-{{ $sequence->id }}" class="form-control form-control-sm mr-2" type="number" name="delay_hours" min="0" max="2160" value="24" aria-label="Delay hours" style="width: 7rem">
@@ -98,13 +103,16 @@
                         <small class="text-muted">@foreach ($enrollments->get($sequence->id, collect()) as $state){{ $state->status }}: {{ $state->total }} · @endforeach</small>
                         </details>
                     </div>
-                    @empty <p class="text-muted mb-0">@if($status === 'all')No sequences yet.@else No {{ $status }} sequences. <a href="{{ route('outreach.index') }}">Show all sequences</a>@endif</p> @endforelse
+                    @empty <p class="text-muted mb-0">@include('workbench.empty', ['message' => $status === 'all' ? 'No sequences yet.' : 'No ' . $status . ' sequences.'])</p> @endforelse
+                    </div>
                 </div>
             </div>
-            <details class="card mb-4 wb-disclosure"><summary class="card-header">Recent delivery feedback ({{ $recentEvents->count() }})</summary><div class="card-body">
+            <div class="card mb-4"><div class="card-header">Recent delivery feedback ({{ $recentEvents->count() }})</div><div class="card-body">
+                <div class="wb-records" tabindex="0" aria-label="Recent delivery feedback">
                 @forelse ($recentEvents as $event)<div class="py-1 border-bottom"><strong>{{ ucfirst($event->event_type) }}</strong> · {{ $event->recipient_email }} <small class="text-muted">{{ $event->occurred_at }}</small></div>
-                @empty <p class="text-muted mb-0">No signed delivery or reply events have been received.</p> @endforelse
-            </div></details>
+                @empty <p class="text-muted mb-0">@include('workbench.empty', ['message' => 'No signed delivery or reply events have been received.'])</p> @endforelse
+                </div>
+            </div></div>
         </div>
     </div>
 </div>
