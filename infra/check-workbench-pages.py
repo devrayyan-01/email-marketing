@@ -178,13 +178,30 @@ def verify_dashboard(page, base_url):
     expect(page.locator(".dashboard-export-link")).to_be_visible()
 
 
+def assert_report_navigation(page, section, label=None):
+    primary = page.locator('.mail-sidebar-nav [aria-current="page"]')
+    secondary = page.locator('.wb-secondary-nav [aria-current="page"]')
+    expect(primary).to_have_count(1)
+    expect(primary).to_have_attribute("aria-label", section)
+    expect(secondary).to_have_count(1)
+    expect(secondary).to_have_text(label or page.locator(".wb-header h1").inner_text())
+    current = urlparse(page.url)
+    target = urlparse(secondary.get_attribute("href"))
+    assert target.path.rstrip("/") == current.path.rstrip("/"), (target.path, current.path)
+    assert parse_qs(target.query) == parse_qs(current.query), (target.query, current.query)
+
+
 def verify_dashboard_actions(page, base_url):
     """Use read-only filters and download; no application records are changed."""
+    page.get_by_role("button", name="Hide section navigation").click()
     for metric in ("sent", "delivered", "subscribed", "unsubscribed"):
         page.locator(f'.dashboard-metric[data-metric="{metric}"]').click()
         assert urlparse(page.url).path.endswith("/records/" + metric) and "month=" in page.url
         expect(page.locator("main table")).to_be_visible()
+        assert_report_navigation(page, "Dashboard")
+        expect(page.locator(".wb-secondary-nav [aria-current]")).to_be_visible()
         page.go_back()
+        assert_report_navigation(page, "Dashboard", "Overview")
     month = page.locator(".dashboard-chart-month-label").first
     expected = month.get_attribute("href")
     month.click()
@@ -203,7 +220,9 @@ def verify_dashboard_actions(page, base_url):
         cell.scroll_into_view_if_needed()
         box = cell.bounding_box()
         page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        page.wait_for_url("**/analytics/records/sent?**")
+        page.wait_for_url("**/dashboard/records/sent?**")
+        page.reload()
+        assert_report_navigation(page, "Dashboard", "Email performance")
         assert parse_qs(urlparse(page.url).query)["recipient"] == [recipient]
         emails = page.locator("tbody th").all_text_contents()
         assert emails and all(email.strip().lower() == recipient.lower() for email in emails)
@@ -304,6 +323,7 @@ def verify_analytics(page, base_url, filters=False):
         try:
             detail.goto(content.locator(selector).get_attribute("href"))
             expect(detail.locator(".wb-header h1")).to_have_text(title)
+            assert_report_navigation(detail, "Analytics")
             expect(detail.locator("main table")).to_be_visible()
             assert "days=" in detail.url
         finally:
@@ -325,14 +345,21 @@ def verify_analytics(page, base_url, filters=False):
     range_button = content.locator(".analytics-trend-chart #analytics-filter")
     expect(range_button).to_have_accessible_name("Filter date range, last 30 days")
     if filters:
+        if rows.count():
+            rows.first.click()
+            assert_report_navigation(page, "Campaigns", "Campaign report")
+            page.go_back()
+            assert_report_navigation(page, "Analytics", "Overview")
         for index, metric in enumerate(("sent", "delivered", "opened", "clicked")):
             card = content.locator(".analytics-summary-card").nth(index)
             card.click()
             assert urlparse(page.url).path.endswith("/records/" + metric)
             assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "basis": ["sent"]}
             expect(page.locator("main table")).to_be_visible()
+            assert_report_navigation(page, "Analytics")
             page.go_back()
         content.locator(".analytics-chart-scroll").click()
+        assert_report_navigation(page, "Analytics")
         expect(page.locator("main tbody tr")).to_have_count(30)
         page.go_back()
         for days in ("7", "90", "30"):
@@ -644,6 +671,12 @@ def verify(base_url, email, password, channel):
                 if label == "Dashboard":
                     verify_dashboard(page, base_url)
                     assert_no_visible_overflow(page, "dashboard at 390px")
+                    page.locator('.dashboard-metric[data-metric="sent"]').click()
+                    expect(page.locator(".wb-mobile-toggle")).to_have_attribute("aria-expanded", "false")
+                    page.locator(".wb-mobile-toggle").click()
+                    assert_report_navigation(page, "Dashboard", "Sent emails")
+                    expect(page.locator(".wb-secondary-nav [aria-current]")).to_be_in_viewport()
+                    page.locator(".wb-drawer-close").click()
                 elif label == "Analytics":
                     verify_analytics(page, base_url)
                     assert_no_visible_overflow(page, "Analytics at 390px")

@@ -1,7 +1,8 @@
 @php
+    $reportDays = $days ?? $filters['days'] ?? 30;
     $sections = [
-        'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports']]],
-        'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend','activity.records'], [['Overview', 'activity.show'], ['Form conversion', 'activity.forms', ['days' => $days ?? 30]], ['Campaign comparison', 'activity.campaigns', ['days' => $days ?? 30]]]],
+        'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports', 'dashboard.records'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports']]],
+        'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend','activity.records'], [['Overview', 'activity.show'], ['Delivery and engagement trend', 'activity.trend', ['days' => $reportDays]], ['Form conversion', 'activity.forms', ['days' => $reportDays]], ['Campaign comparison', 'activity.campaigns', ['days' => $reportDays]]]],
         'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent'], ['Campaign editor', 'editor.index']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
         'subscribers' => ['Subscribers', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All subscribers', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
@@ -19,6 +20,12 @@
     }
     $section ??= 'account';
     [$secondaryTitle, , $browseLinks] = $sections[$section];
+    if (request()->routeIs('activity.records', 'dashboard.records')) {
+        $browseLinks[] = [
+            $__env->yieldContent('heading'), request()->route()->getName(),
+            ['metric' => request()->route('metric')] + $filters + request()->only('page'),
+        ];
+    }
     $contextLinks = [];
     $routeId = static function (...$names): ?int {
         foreach ($names as $name) {

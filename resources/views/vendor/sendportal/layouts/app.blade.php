@@ -32,6 +32,7 @@
     }
     $title = $workspace?->name ?? __('Workspace');
     $isDashboard = request()->routeIs('sendportal.dashboard');
+    $isDashboardReport = request()->routeIs('activity.reports', 'dashboard.records');
     $parentRoute = 'sendportal.dashboard';
     foreach (array_merge($links, $settings) as [, $index, $pattern]) {
         if (!request()->routeIs($index) && request()->routeIs($pattern)) $parentRoute = $index;
@@ -40,7 +41,7 @@
     if (request()->routeIs('sendportal.tags.*')) $parentRoute = 'sendportal.subscribers.index';
     if (request()->routeIs('profile.edit', 'profile.password.*')) $parentRoute = 'profile.show';
     if (request()->routeIs('workspaces.edit')) $parentRoute = 'workspaces.index';
-    if (request()->routeIs('activity.reports')) $parentRoute = 'sendportal.dashboard';
+    if ($isDashboardReport) $parentRoute = 'sendportal.dashboard';
 @endphp
 <div class="mail-workbench" data-workbench data-workspace-directory="{{ route('workspaces.index') }}">
     <a class="wb-skip" href="#workspace-main">Skip to content</a>
@@ -63,7 +64,7 @@
                     <div class="wb-nav-group">
                         @foreach ($group as [$label, $name, $pattern, $icon])
                             @php
-                                $active = request()->routeIs('activity.reports')
+                                $active = $isDashboardReport
                                     ? $name === 'sendportal.dashboard'
                                     : request()->routeIs($pattern)
                                         || ($name === 'sendportal.campaigns.index' && request()->routeIs('editor.*'))

@@ -50,7 +50,7 @@
                     $trendMax = count($trend) ? max($trend) : 0;
                     $change = $metric['change'] ?? null;
                 @endphp
-                <a class="dashboard-metric" data-metric="{{ $key }}" href="{{ route('activity.records', ['metric' => $key, 'month' => $current_month]) }}">
+                <a class="dashboard-metric" data-metric="{{ $key }}" data-chart-destination href="{{ route('dashboard.records', ['metric' => $key, 'month' => $current_month]) }}">
                     <div class="dashboard-metric-top"><span class="dashboard-metric-icon"><i class="fas {{ $metricIcons[$key] }}" aria-hidden="true"></i></span><span class="dashboard-metric-label">{{ $label }}</span></div>
                     <div class="dashboard-metric-bottom">
                         <div><strong>{{ number_format((int) ($metric['value'] ?? 0)) }}</strong>
@@ -93,24 +93,24 @@
                         <div class="dashboard-chart-stack">
                             @foreach(['sent', 'delivered', 'opened'] as $event)
                                 @if($month[$event] > 0)
-                                    <a class="is-{{ $event }}" href="{{ route('activity.records', ['metric' => $event, 'month' => $month['month']]) }}" style="height:{{ $month[$event] / $monthTotal * 100 }}%" aria-label="{{ $month['month'] }}: {{ $month[$event] }} {{ $event }}"></a>
+                                    <a class="is-{{ $event }}" data-chart-destination href="{{ route('dashboard.records', ['metric' => $event, 'month' => $month['month']]) }}" style="height:{{ $month[$event] / $monthTotal * 100 }}%" aria-label="{{ $month['month'] }}: {{ $month[$event] }} {{ $event }}"></a>
                                 @endif
                             @endforeach
                         </div>
-                        <a class="dashboard-chart-month-label" href="{{ route('activity.records', ['metric' => 'sent', 'month' => $month['month']]) }}" aria-label="Emails sent in {{ $month['month'] }}">{{ $month['label'] }}</a>
+                        <a class="dashboard-chart-month-label" data-chart-destination href="{{ route('dashboard.records', ['metric' => 'sent', 'month' => $month['month']]) }}" aria-label="Emails sent in {{ $month['month'] }}">{{ $month['label'] }}</a>
                     </div>
                 @empty
                     <p class="dashboard-chart-empty">No email activity for this period.</p>
                 @endforelse
             </div>
-            <div class="dashboard-chart-legend" aria-label="Chart legend">@foreach(['sent','delivered','opened'] as $event)<a href="{{ route('activity.records', ['metric' => $event, 'months' => $period]) }}"><span class="is-{{ $event }}">{{ ucfirst($event) }}</span></a>@endforeach</div>
+            <div class="dashboard-chart-legend" aria-label="Chart legend">@foreach(['sent','delivered','opened'] as $event)<a data-chart-destination href="{{ route('dashboard.records', ['metric' => $event, 'months' => $period]) }}"><span class="is-{{ $event }}">{{ ucfirst($event) }}</span></a>@endforeach</div>
         </section>
     </div>
 
     <div class="dashboard-detail-grid">
         <section id="dashboard-performance" class="dashboard-panel dashboard-performance" data-dashboard-region="performance" aria-labelledby="dashboard-performance-title">
             <div class="dashboard-panel-header dashboard-performance-header">
-                <div><h3 id="dashboard-performance-title"><a href="{{ route('activity.records', ['metric' => 'sent', 'months' => $period, 'q' => $search, 'performance' => 1]) }}">Email performance</a></h3><p>{{ number_format($performanceCount) }} records</p></div>
+                <div><h3 id="dashboard-performance-title"><a data-chart-destination href="{{ route('dashboard.records', ['metric' => 'sent', 'months' => $period, 'q' => $search, 'performance' => 1]) }}">Email performance</a></h3><p>{{ number_format($performanceCount) }} records</p></div>
             <form class="dashboard-search-form" method="get" action="{{ route('sendportal.dashboard') }}" role="search">
                 <input type="hidden" name="period" value="{{ $period }}">
                 <label class="sr-only" for="dashboard-search">Search recipient email</label>
@@ -126,7 +126,7 @@
                         @forelse ($performanceItems as $item)
                             <tr>
                                 <td><time datetime="{{ $item->date }}">{{ substr($item->date, 0, 10) }}</time></td>
-                                <th scope="row" title="{{ $item->email }}"><a class="dashboard-recipient-link" href="{{ route('activity.records', ['metric' => 'sent', 'months' => $period, 'recipient' => $item->email]) }}"><span class="dashboard-contact-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($item->email, 0, 1)) }}</span>{{ $item->email }}</a></th>
+                                <th scope="row" title="{{ $item->email }}"><a class="dashboard-recipient-link" data-chart-destination href="{{ route('dashboard.records', ['metric' => 'sent', 'months' => $period, 'recipient' => $item->email]) }}"><span class="dashboard-contact-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($item->email, 0, 1)) }}</span>{{ $item->email }}</a></th>
                                 <td>{{ number_format($item->sent) }}</td>
                                 @foreach (['clicked', 'delivered', 'unsubscribed', 'complained'] as $field)
                                     <td title="{{ number_format($item->{$field}) }} of {{ number_format($item->sent) }} sent">{{ number_format(100 * $item->{$field} / $item->sent, 1) }}%</td>
@@ -157,7 +157,7 @@
             @endif
             <div class="dashboard-gauges">
                 @foreach ([['delivered', 'Delivery rate', $deliveryRate], ['opened', 'Open rate', $openRate]] as [$event, $label, $rate])
-                    <a class="dashboard-gauge" href="{{ route('activity.records', ['metric' => $event, 'month' => $current_month, 'basis' => 'sent']) }}"><svg viewBox="0 0 120 68" role="img" aria-label="{{ $label }}: {{ $rate === null ? 'unavailable' : number_format($rate, 1).' percent' }}"><path class="dashboard-gauge-track" d="M 12 59 A 48 48 0 0 1 108 59" pathLength="100"/><path class="dashboard-gauge-fill" d="M 12 59 A 48 48 0 0 1 108 59" pathLength="100" style="stroke-dasharray:{{ $rate ?? 0 }} 100"/></svg><strong>{{ $rate === null ? '—' : number_format($rate, 0).'%' }}</strong><span>{{ $label }}</span></a>
+                    <a class="dashboard-gauge" data-chart-destination href="{{ route('dashboard.records', ['metric' => $event, 'month' => $current_month, 'basis' => 'sent']) }}"><svg viewBox="0 0 120 68" role="img" aria-label="{{ $label }}: {{ $rate === null ? 'unavailable' : number_format($rate, 1).' percent' }}"><path class="dashboard-gauge-track" d="M 12 59 A 48 48 0 0 1 108 59" pathLength="100"/><path class="dashboard-gauge-fill" d="M 12 59 A 48 48 0 0 1 108 59" pathLength="100" style="stroke-dasharray:{{ $rate ?? 0 }} 100"/></svg><strong>{{ $rate === null ? '—' : number_format($rate, 0).'%' }}</strong><span>{{ $label }}</span></a>
                 @endforeach
             </div>
         </section>

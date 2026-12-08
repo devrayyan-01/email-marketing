@@ -64,6 +64,11 @@
         try { localStorage.setItem(secondaryKey, value ? 'open' : 'closed'); } catch {}
         render(shell.dataset.drawer === 'open');
     }
+    page.addEventListener('click', event => {
+        if (secondaryOpen || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest('a[href]');
+        if (link?.closest('[data-chart-destination]')) setSecondary(true);
+    });
     secondaryClose.addEventListener('click', () => {
         setSecondary(false);
         (mainNav.querySelector('[aria-current=page]') || mainNav.querySelector('a')).focus();
@@ -125,7 +130,13 @@
         new MutationObserver(syncCampaign).observe(campaignRoot, {attributes:true, attributeFilter:['data-tab']});
         syncCampaign();
     }
-    mobileToggle.addEventListener('click', () => render(true));
+    mobileToggle.addEventListener('click', () => {
+        render(true);
+        const section = mainNav.querySelector('a[aria-current="page"]');
+        if (secondaryOpen && section && section.pathname !== location.pathname) {
+            secondary.querySelector('a[aria-current="page"]')?.focus();
+        }
+    });
     close.addEventListener('click', dismiss);
     backdrop.addEventListener('click', dismiss);
     mobile.addEventListener('change', () => render());

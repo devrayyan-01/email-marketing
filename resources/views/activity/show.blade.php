@@ -3,7 +3,7 @@
 @section('heading', 'Analytics')
 
 @section('content')
-<div class="analytics-workspace" id="workspace-activity" data-workspace="{{ $workspace->id }}" data-revision="{{ $counts['revision'] }}"
+<div class="analytics-workspace" data-chart-destination id="workspace-activity" data-workspace="{{ $workspace->id }}" data-revision="{{ $counts['revision'] }}"
     data-channel="workspaces.{{ $workspace->id }}.users.{{ auth()->id() }}"
     data-snapshot="{{ route('activity.snapshot', $workspace) }}"
     data-analytics-snapshot="{{ route('activity.analytics-content', ['workspace' => $workspace->id, 'days' => $days]) }}"
