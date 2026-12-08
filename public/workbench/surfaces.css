@@ -6,6 +6,42 @@
     --wb-glass-shadow: 0 12px 32px color-mix(in srgb, var(--ui-text, #27222f) 8%, transparent);
 }
 
+.mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel,.wb-disclosure),
+.mail-workbench :is(.mail-sidebar,.wb-header,.wb-popover),
+.wb-auth .card {
+    background: var(--wb-glass);
+    border-color: var(--wb-glass-border);
+    box-shadow: var(--wb-glass-shadow);
+}
+.mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel) {border-radius:1rem}
+.mail-workbench .wb-header {background:var(--ui-shell);box-shadow:none}
+.mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.dashboard-search-form,.form-control,.custom-select),
+.wb-auth .form-control {background-color:var(--wb-glass-input);border-color:var(--wb-glass-border);color:var(--ui-text)}
+.mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.form-control,.custom-select),
+.wb-auth .form-control {border-radius:.75rem}
+.mail-workbench .main-content :is(.form-control,.dashboard-search-form input,.campaign-filters input)::placeholder,.wb-auth .form-control::placeholder {color:var(--ui-muted);opacity:1}
+.mail-workbench .main-content :is(.wb-records,.card-table) table thead th {background:var(--wb-glass)!important;color:var(--ui-muted)!important}
+
+.mail-workbench .main-content .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]),
+.mail-workbench .main-content :is(.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button),
+.wb-auth .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-link),.wb-public button:not(.btn-danger) {
+    min-height:2.35rem;
+    padding:.55rem .85rem;
+    border:1px solid var(--ui-accent)!important;
+    border-radius:.72rem!important;
+    background:var(--ui-accent)!important;
+    color:var(--ui-on-accent)!important;
+    font-weight:650;
+    text-decoration:none;
+    transition:filter 160ms ease-out,transform 160ms ease-out,box-shadow 160ms ease-out;
+}
+.mail-workbench .main-content .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]):hover,
+.mail-workbench .main-content :is(.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button):hover,
+.wb-auth .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-link):hover,.wb-public button:not(.btn-danger):hover {filter:brightness(.93)}
+.mail-workbench .main-content .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]):active,
+.mail-workbench .main-content :is(.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button):active,
+.wb-auth .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-link):active,.wb-public button:not(.btn-danger):active {transform:scale(.97)}
+
 .mail-workbench :is(.card, .modal-content, .dropdown-menu, .list-group-item),
 .wb-auth .card {
     background: var(--wb-glass);
@@ -122,12 +158,12 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
 .wb-auth .btn-primary { min-height: 2.75rem; border-radius: .72rem; background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); font-weight: 650; }
 .wb-auth .btn-primary:hover { filter: brightness(.94); }
 .wb-auth .btn-block { width: 100%; }
-.wb-auth a { color: var(--ui-ink); }
-.wb-auth .btn-link { color: var(--ui-ink); }
+.wb-auth a { color:var(--ui-text); }
+.wb-auth .btn-link { color:var(--ui-text); }
 .wb-auth__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .55rem 1rem; margin-top: 1.2rem; }
 .wb-auth :focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 3px; }
 .wb-auth .alert { border-radius: .72rem; }
-.wb-public__sender { margin: 0 0 .45rem; color: var(--ui-ink) !important; font-size: .75rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.wb-public__sender { margin: 0 0 .45rem; color:var(--ui-text) !important; font-size: .75rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
 .wb-public__error { padding: .75rem 1rem; border: 1px solid var(--ui-danger); border-radius: .72rem; color: var(--ui-danger) !important; }
 .wb-public .form-control { display: block; width: 100%; padding: .62rem .8rem; font: inherit; }
 .wb-public label:not(.wb-public__consent) { display: block; margin-bottom: .4rem; }
@@ -143,6 +179,16 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
         -webkit-backdrop-filter: blur(14px);
         backdrop-filter: blur(14px);
     }
+    @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+        :root[data-theme="light"] {--wb-glass:color-mix(in srgb,var(--ui-surface) 84%,transparent);--wb-glass-input:color-mix(in srgb,var(--ui-surface) 78%,transparent)}
+        :root[data-theme="dark"] {--wb-glass:color-mix(in srgb,var(--ui-surface) 87%,transparent);--wb-glass-input:color-mix(in srgb,var(--ui-surface) 82%,transparent)}
+        .mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel,.wb-disclosure),
+        .mail-workbench :is(.mail-sidebar,.wb-header,.wb-popover,.modal-content,.dropdown-menu,.list-group-item,.card),
+        .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.dashboard-search-form,.form-control,.custom-select),
+        .wb-auth :is(.card,.form-control) {-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+        .mail-workbench .wb-header {background:color-mix(in srgb,var(--ui-shell) 87%,transparent)}
+        .mail-workbench .main-content :is(.wb-records,.card-table) table thead th {-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+    }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     :root[data-theme] { --wb-glass: var(--ui-surface); --wb-glass-input: var(--ui-surface); }
@@ -150,3 +196,18 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
     .wb-auth :is(.card, .form-control) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (max-width: 35rem) { .wb-auth__links { flex-direction: column; } }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel,.wb-disclosure),
+    .mail-workbench :is(.mail-sidebar,.wb-header,.wb-popover,.modal-content,.dropdown-menu,.list-group-item,.card),
+    .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.dashboard-search-form,.form-control,.custom-select),
+    .wb-auth :is(.card,.form-control) {-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+.mail-workbench .main-content :is(.campaign-filters,.analytics-period-form) {
+    background:var(--wb-glass);
+    border-color:var(--wb-glass-border);
+}
+.mail-workbench :is(input,textarea)::placeholder {font-style:normal}
+@media (prefers-reduced-motion: reduce) {
+    .mail-workbench .main-content :is(.btn,.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button),
+    .wb-auth :is(.btn,button) {transition:none}
+}

@@ -62,5 +62,48 @@
     background: var(--ui-raised);
     color: var(--ui-text);
 }
-.wb-records td .dropdown-menu .dropdown-item:hover {background:var(--ui-soft);color:var(--ui-ink)}
+.wb-records td .dropdown-menu .dropdown-item:hover {background:var(--ui-soft);color:var(--ui-text)}
 .wb-records td .dropdown-menu .dropdown-divider {display:none}
+
+/* Match the ERP Desk list density inside each scrollable panel. */
+.mail-workbench .wb-records:has(> table) {
+    border: 1px solid var(--ui-line);
+    border-radius: .875rem;
+    background: var(--wb-glass);
+}
+.mail-workbench .wb-records > table {
+    font-size: .75rem;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    border-spacing: 0;
+}
+.mail-workbench .wb-records > table tr > :is(td,th) {
+    vertical-align: middle;
+    padding: .5rem .75rem;
+    border-inline: 0;
+    border-block-start: 0;
+    border-block-end: 1px solid var(--ui-line);
+}
+.mail-workbench .wb-records > table > thead th {
+    height: 2.5rem;
+    color: var(--ui-muted);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.mail-workbench .wb-records > table > tbody > tr {
+    height: 2.875rem;
+}
+.mail-workbench .wb-records > table > tbody > tr:hover {
+    background: var(--ui-raised);
+}
+.mail-workbench .wb-records > table > tbody > tr:last-child > * {
+    border-block-end: 0;
+}
+.wb-records .dashboard-performance-table tr > :nth-child(n+3),
+.wb-records .campaign-table tr > :nth-child(n+4):nth-child(-n+7),
+.overview-table-panel[aria-labelledby="campaigns-title"] .overview-table tr > :nth-child(n+2):nth-child(-n+4) {
+    text-align: right;
+}
+.wb-records .campaign-rate-bars {justify-content:flex-end}

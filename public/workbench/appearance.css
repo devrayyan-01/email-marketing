@@ -75,7 +75,7 @@
 }
 .workbench-appearance__toolbar button:hover,
 .workbench-appearance__toolbar button[aria-pressed="true"],
-.workbench-appearance__toolbar button[aria-expanded="true"] { background: var(--ui-soft); color: var(--ui-ink); }
+.workbench-appearance__toolbar button[aria-expanded="true"] { background: var(--ui-soft); color:var(--ui-text); }
 .workbench-appearance__colors, .workbench-appearance__modes {
     position: absolute;
     top: 4.125rem;
@@ -96,7 +96,7 @@
 .workbench-appearance__modes > div { display: grid; gap: 4px; }
 .workbench-appearance__title { margin: 0 0 .625rem; font-weight: 650; }
 .workbench-appearance__modes button { width: 100%; min-height: 2.25rem; padding: .4375rem .625rem; border: 0; border-radius: 9px; background: transparent; color: var(--ui-text); text-align: left; }
-.workbench-appearance__modes button:hover, .workbench-appearance__modes button[aria-pressed="true"] { background: var(--ui-soft); color: var(--ui-ink); }
+.workbench-appearance__modes button:hover, .workbench-appearance__modes button[aria-pressed="true"] { background: var(--ui-soft); color:var(--ui-text); }
 .workbench-appearance__colors fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .workbench-appearance__colors legend { margin-bottom: .625rem; padding: 0; font-size: .8125rem; font-weight: 650; }
 .workbench-appearance__colors fieldset > button {
@@ -113,7 +113,7 @@
     text-align: left;
 }
 .workbench-appearance__colors fieldset > button:hover,
-.workbench-appearance__colors fieldset > button[aria-pressed="true"] { background: var(--ui-soft); color: var(--ui-ink); }
+.workbench-appearance__colors fieldset > button[aria-pressed="true"] { background: var(--ui-soft); color:var(--ui-text); }
 .workbench-appearance__colors fieldset > button[aria-pressed="true"] { border-color: var(--ui-line); }
 .workbench-appearance__dot { flex: none; width: .9375rem; height: .9375rem; border-radius: 50%; box-shadow: 0 0 0 1px var(--ui-line); }
 .workbench-appearance__check { margin-left: auto; opacity: 0; }

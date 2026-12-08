@@ -20,7 +20,11 @@
         </div>
     </div>
     <div class="campaign-toolbar">
-        @include('sendportal::campaigns.partials.nav')
+        <nav class="nav nav-pills" aria-label="Campaign status">
+            @foreach (['draft' => ['Draft', 'sendportal.campaigns.index'], 'sent' => ['Sent', 'sendportal.campaigns.sent']] as $group => [$label, $route])
+                <a class="nav-link{{ $tab === $group ? ' active' : '' }}" href="{{ route($route, array_filter(['q' => $search, 'days' => $days], static fn ($value) => $value !== '')) }}" @if($tab === $group) aria-current="page" @endif>{{ __($label) }}</a>
+            @endforeach
+        </nav>
         <span id="campaigns-live" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
             data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
             data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage()]) }}"

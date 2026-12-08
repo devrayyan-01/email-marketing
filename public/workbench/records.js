@@ -45,7 +45,9 @@
             const start = table || rows[0];
             if (!start?.getClientRects().length) return;
             if (last) {
-                const height = Math.ceil(last.getBoundingClientRect().bottom - start.getBoundingClientRect().top);
+                const panelStyle = getComputedStyle(panel);
+                const borders = parseFloat(panelStyle.borderTopWidth) + parseFloat(panelStyle.borderBottomWidth);
+                const height = Math.ceil(last.getBoundingClientRect().bottom - start.getBoundingClientRect().top + borders);
                 panel.style.setProperty('--wb-record-limit', height + 'px');
             } else {
                 panel.style.setProperty('--wb-record-limit', '60svh');

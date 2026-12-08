@@ -86,7 +86,7 @@
     height: 2rem;
     border-radius: 8px;
     background: var(--ui-soft,#fce7f1);
-    color: var(--ui-ink,var(--ui-accent,#c9006e));
+    color:var(--ui-text);
 }
 
 .overview-kpi strong {
@@ -96,7 +96,7 @@
     margin-top: .65rem;
     font-weight: 650;
     font-variant-numeric: tabular-nums;
-    color: var(--ui-ink,var(--ui-text,#191727));
+    color:var(--ui-text);
 }
 
 .overview-kpi>span:nth-of-type(2) {
@@ -151,7 +151,7 @@
 
 .overview-panel-heading>a {
     white-space: nowrap;
-    color: var(--ui-ink,var(--ui-accent,#c9006e));
+    color:var(--ui-text);
     font-weight: 600;
     font-size: .75rem;
 }
@@ -276,7 +276,7 @@
 }
 
 .overview-table-name a:hover {
-    color: var(--ui-ink,var(--ui-accent,#c9006e));
+    color:var(--ui-text);
 }
 
 .overview-table .overview-empty-row {
@@ -286,7 +286,7 @@
 }
 
 .overview-table .overview-empty-row a {
-    color: var(--ui-ink,var(--ui-accent,#c9006e));
+    color:var(--ui-text);
     font-weight: 650;
 }
 
@@ -304,7 +304,7 @@
 .overview-table .btn-light:hover {
     transform: translateY(-1px);
     border-color: var(--ui-accent,#e6007e);
-    color: var(--ui-ink,var(--ui-accent,#c9006e));
+    color:var(--ui-text);
 }
 
 .overview-data-scroll:focus-visible,
@@ -317,7 +317,7 @@
 .overview-row-actions a {
     display: inline-block;
     margin-right: .75rem;
-    color: var(--ui-ink,var(--ui-accent,#c9006e));
+    color:var(--ui-text);
     font-weight: 600;
 }
 

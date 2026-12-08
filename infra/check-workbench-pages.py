@@ -67,6 +67,9 @@ def verify_records(panel, label, expect_rows=False):
     expect(table.locator("thead tr")).to_have_count(1)
     rows = table.locator("tbody tr")
     assert rows.count(), f"{label}: table has no body or empty-state row"
+    expect(table).to_have_css("font-variant-numeric", "tabular-nums")
+    expect(table.locator("thead th").first).to_have_css("font-size", "12px")
+    assert rows.first.bounding_box()["height"] >= 46, f"{label}: row is shorter than the ERP list row"
     empty_row = table.locator(".overview-empty-row")
     if empty_row.count():
         expect(empty_row).to_be_visible()
@@ -225,7 +228,15 @@ def verify_analytics(page, base_url, filters=False):
 def verify_campaigns(page, base_url, filters=False):
     open_page(page, base_url + "/campaigns")
     workbench = page.locator(".campaign-workbench")
+    assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
+    tabs = workbench.get_by_role("navigation", name="Campaign status")
+    expect(tabs.get_by_role("link", name="Draft")).to_have_attribute("aria-current", "page")
+    for tab in tabs.get_by_role("link").all():
+        expect(tab).to_be_visible()
+        expect(tab).to_have_css("color", workbench.evaluate("el => getComputedStyle(el).color"))
+        expect(tab).to_have_css("border-bottom-width", "0px")
+        expect(tab).to_have_css("text-decoration-line", "none")
     live = workbench.locator("#campaigns-live")
     expect(live.locator("#campaigns-status")).to_have_text("Live", timeout=15000)
     assert "/campaigns/workbench/live/" in (live.get_attribute("data-snapshot") or "")
@@ -278,7 +289,10 @@ def verify_campaigns(page, base_url, filters=False):
         expect(page.locator(".campaign-trend-chart svg")).to_be_visible()
         expect(page.locator(".campaign-table tbody .campaign-empty")).to_be_visible()
 
-        open_page(page, base_url + "/campaigns/sent")
+        tabs.get_by_role("link", name="Sent").click()
+        expect(tabs.get_by_role("link", name="Sent")).to_have_attribute("aria-current", "page")
+        expect(page.locator("#campaign-search")).to_have_value(query)
+        page.locator("#campaign-search").fill("")
         expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "sent")
         expect(page.locator("#campaign-status-filter option[value='4']")).to_have_count(1)
         page.locator("#campaign-status-filter").select_option("4")

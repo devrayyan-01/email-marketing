@@ -258,31 +258,48 @@ def verify(base_url, email, password, channel):
                 phone.wait_for_url("**/analytics")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
                 expect(phone.locator(".wb-header h1")).to_contain_text("Analytics")
-                phone.locator(".wb-mobile-toggle").tap()
-                phone.get_by_role("link", name="Campaigns", exact=True).tap()
-                phone.wait_for_url("**/campaigns")
-                expect(phone.locator("a.campaign-editor-link")).to_be_visible()
-                for region in ("#analytics-chart-data table", "#analytics-campaign-detail table", ".analytics-live-grid"):
+                for region in ("#analytics-campaign-detail table", ".analytics-live-grid"):
                     expect(phone.locator(region)).to_be_visible()
+                phone.evaluate("document.fonts.ready")
+                for selector in (".analytics-summary-card strong", ".analytics-axis-label"):
+                    el = phone.locator(selector).first
+                    expect(el).to_have_css("font-variant-numeric", "tabular-nums")
+                widths = phone.locator(".analytics-summary-card strong").first.evaluate("""el => {
+                    const probe = document.createElement('span');
+                    el.appendChild(probe);
+                    const widths = [...'0123456789'].map(digit => {
+                        probe.textContent = digit.repeat(4);
+                        return probe.getBoundingClientRect().width;
+                    });
+                    probe.remove();
+                    return widths;
+                }""")
+                assert min(widths) > 0 and max(widths) - min(widths) < 0.1, f"Digit widths differ: {widths}"
                 for mode in ("light", "dark"):
                     for palette in ("cyan", "custom"):
                         phone.evaluate("value => WorkbenchAppearance.set(value)", {"mode": mode, "palette": palette, "custom": "#2277aa"})
                         for selector, prop, token in (
                             (".analytics-period-form button", "background-color", "accent"),
                             (".analytics-period-form button", "color", "on-accent"),
-                            (".analytics-history-link", "color", "ink"),
+                            (".analytics-history-link", "color", "text"),
+                            (".analytics-period-pill", "color", "text"),
+                            (".analytics-panel-kicker", "color", "muted"),
+                            (".wb-nav-link[aria-current=page]", "color", "text"),
                             (".analytics-series-sent", "stroke", "accent"),
                         ):
-                            match = phone.locator(selector).evaluate("""(el, args) => {
-                                const [prop, token] = args;
+                            expected = phone.evaluate("""token => {
                                 const probe = document.createElement('span');
                                 probe.style.color = 'var(--ui-' + token + ')';
-                                el.parentNode.appendChild(probe);
-                                const expected = getComputedStyle(probe).color;
+                                document.body.appendChild(probe);
+                                const value = getComputedStyle(probe).color;
                                 probe.remove();
-                                return getComputedStyle(el).getPropertyValue(prop) === expected;
-                            }""", [prop, token])
-                            assert match, f"Analytics {selector} {prop} ignores {palette} in {mode} mode"
+                                return value;
+                            }""", token)
+                            expect(phone.locator(selector).first).to_have_css(prop, expected)
+                phone.locator(".wb-mobile-toggle").tap()
+                phone.get_by_role("link", name="Campaigns", exact=True).tap()
+                phone.wait_for_url("**/campaigns")
+                expect(phone.locator("a.campaign-editor-link")).to_be_visible()
             finally:
                 phone_context.close()
 

@@ -1,7 +1,7 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Email Marketing Current State
@@ -31,3 +31,5 @@ The Replies tab lists individual signed inbound reply events for the current wor
 Dashboard now uses the Upmail layout with monthly performance, filtered recipient metrics and CSV export. Historical charts and fixed-height campaign and subscriber lists remain on /campaign-reports. Analytics includes 7/30/90-day event trends, sent-message cohort rates, form submission and confirmation data, per-campaign results and live workspace totals. The local stack passed dashboard filter/export checks, analytics cohort checks and private WebSocket reconnection checks. Geographic information is not collected.
 
 Dashboard, Analytics and Campaigns use labeled chart legends and expose exact values without visible duplicate chart tables or hover popups. Campaigns includes draft and sent views, filters, engagement outcomes, real campaign previews and an in-page Campaign editor. All dates includes older campaigns and keeps the chart at 90 days. Recovery tests verified preview isolation, push updates, reconnection and idle traffic. The campaign acceptance test verified old drafts and actual uploaded image rendering.
+
+The original page background is retained. The workbench uses frosted containers and forms, neutral text, themed rounded actions and a pill-shaped Dashboard header matching the Savtech website. Record panels follow the current inventory Desk with 12px row text, a 46px minimum row height, aligned figures and sticky headers. Draft and Sent use a neutral selected state and preserve the search and date range on tab changes. Verified desktop and mobile layouts, light and dark accents, equal rendered digit widths, internal table scrolling and the Dashboard, Analytics and Campaigns chart legends. Shared design preferences are in the Main Projects UI and UX handbook.

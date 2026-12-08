@@ -11,7 +11,7 @@
 .campaign-page-actions .campaign-new-link:hover {filter:brightness(.93)}
 .campaign-page-actions a:active {transform:scale(.97)}
 .campaign-toolbar {display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
-.campaign-toolbar .nav {margin:0!important;gap:.3rem}
+.campaign-toolbar .nav {margin:0!important;gap:.2rem;padding:.2rem;border:1px solid var(--ui-line);border-radius:.85rem;background:var(--wb-glass)}
 .campaign-toolbar .nav-link {border-radius:.5rem!important;font-size:.72rem;font-weight:650}
 #campaigns-status {color:var(--camp-muted);font-size:.68rem}
 .campaign-filters {display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;margin:0 0 1rem;padding:.8rem;border:1px solid var(--camp-line);border-radius:.7rem;background:var(--camp-surface)}
@@ -47,6 +47,10 @@
 .campaign-chart-legend .is-created::before {background:var(--camp-series-four)}
 .campaign-chart-scroll {overflow:auto;padding:0 1rem .25rem}
 .campaign-chart-scroll svg {display:block;width:100%;min-width:30rem;height:auto;max-height:20rem;color:var(--camp-accent)}
+@media(max-width:43rem) {
+    .campaign-chart-scroll svg {min-width:0}
+    .campaign-chart-scroll .campaign-axis-label {font-size:20px}
+}
 .campaign-axis-grid {stroke:var(--camp-line);stroke-width:1;stroke-dasharray:3 5}
 .campaign-axis-label {fill:var(--camp-muted);font:11px Inter,system-ui,sans-serif}
 .campaign-area {fill:url(#campaign-area-gradient)}

@@ -90,3 +90,7 @@
 .analytics-legend .analytics-legend-delivered::before {border-color:var(--an-accent-2);border-top-style:dashed}
 .analytics-legend .analytics-legend-opened::before {border-color:var(--an-opened);border-top-style:dashed}
 .analytics-legend .analytics-legend-clicked::before {border-color:var(--an-clicked);border-top-style:dotted}
+@media(max-width:43rem) {
+    .analytics-chart-scroll svg {min-width:0}
+    .analytics-axis-label {font-size:20px}
+}

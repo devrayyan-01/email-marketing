@@ -1,5 +1,6 @@
 @font-face {
     font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+    font-feature-settings: "tnum" 1;
     src: url("inter-variable.woff2") format("woff2");
 }
 :root {
@@ -11,6 +12,10 @@ body:has(.mail-workbench), body:has(.wb-login) {
     font-family: "Inter", system-ui, sans-serif;
 }
 .mail-workbench *, .wb-login * {box-sizing:border-box}
+:is(.mail-workbench,.wb-login,.wb-auth),
+:is(.mail-workbench,.wb-login,.wb-auth) :is(td,th,time,button,input,select,svg text) {
+    font-variant-numeric: tabular-nums;
+}
 .mail-workbench {min-height:100vh; color:var(--ui-text); font-size:.8125rem;line-height:1.5}
 .mail-workbench :focus-visible,.wb-login :focus-visible {outline:3px solid var(--ui-ink);outline-offset:3px}
 .wb-skip {position:fixed;left:1rem;top:-6rem;z-index:1100;padding:.6rem 1rem;background:var(--ui-surface);border-radius:.7rem}
@@ -22,7 +27,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
     box-shadow:0 8px 28px #00000012; padding:.875rem .625rem;
 }
 .wb-brand {display:flex;align-items:center;gap:.65rem;min-height:2.75rem;padding:0 .3125rem;font-size:.8125rem;font-weight:650;letter-spacing:-.015em;color:var(--ui-text)!important}
-.wb-brandmark,.wb-avatar {display:inline-grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.72rem;background:var(--ui-soft);color:var(--ui-ink)}
+.wb-brandmark,.wb-avatar {display:inline-grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.72rem;background:var(--ui-soft);color:var(--ui-text)}
 .wb-brandmark {background:var(--ui-accent);color:var(--ui-on-accent);font-size:1rem}
 .mail-sidebar-nav {display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 0 .375rem}
 .mail-sidebar .tooltip.show {opacity:1}
@@ -37,7 +42,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-nav-link {display:flex;align-items:center;gap:.625rem;min-height:2.625rem;padding:.5rem .625rem;border-radius:.75rem;color:var(--ui-muted)!important;font-size:.75rem;font-weight:500;line-height:1.4;transition:background 150ms,color 150ms}
 .wb-nav-icon {width:1.15rem;height:1.15rem;flex:none}
 .wb-nav-link:hover,.wb-nav-link:focus-visible {background:var(--ui-raised);color:var(--ui-text)!important;text-decoration:none}
-.wb-nav-link[aria-current=page] {background:var(--ui-soft);color:var(--ui-ink)!important;font-weight:700}
+.wb-nav-link[aria-current=page] {background:var(--ui-raised);color:var(--ui-text)!important;font-weight:700}
 .wb-menu {position:relative}
 .wb-menu summary {display:flex;align-items:center;gap:.6rem;list-style:none;cursor:pointer}
 .wb-menu summary::-webkit-details-marker {display:none}
@@ -54,7 +59,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-switcher .wb-popover {top:calc(100% + .35rem);right:0}
 .wb-popover a,.wb-popover button {display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;border:0;background:transparent;color:var(--ui-text);text-align:left;padding:.6rem .75rem;border-radius:.6rem}
 .wb-popover a:hover,.wb-popover button:hover {background:var(--ui-raised);text-decoration:none}
-.wb-popover a[aria-current] {color:var(--ui-ink)}
+.wb-popover a[aria-current] {color:var(--ui-text)}
 .wb-popover form {margin:0;border-top:1px solid var(--ui-line)}
 .wb-page {margin-left:calc(var(--wb-rail) + var(--wb-gap));min-width:0}
 .wb-header {display:flex;align-items:center;gap:.72rem;min-height:4rem;padding:.5rem 1rem;position:sticky;top:0;z-index:35;background:var(--ui-shell);border-bottom:1px solid var(--ui-line)}
@@ -83,16 +88,27 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .mail-workbench .form-control,.mail-workbench .custom-select,.wb-login .form-control {background-color:var(--ui-surface);border:1px solid color-mix(in srgb,var(--ui-muted) 46%,var(--ui-line));color:var(--ui-text);border-radius:.65rem}
 .mail-workbench .form-control::placeholder,.wb-login .form-control::placeholder {color:var(--ui-muted)}
 .mail-workbench .form-control:focus,.wb-login .form-control:focus {border-color:var(--ui-ink);box-shadow:0 0 0 .16rem var(--ui-soft)}
-.mail-workbench .main-content a:not(.btn):not(.badge):not(.nav-link):not(.dropdown-item):not(.overview-primary-link),.wb-login a {color:var(--ui-ink)}
+.mail-workbench .main-content a:not(.btn):not(.badge):not(.nav-link):not(.dropdown-item):not(.overview-primary-link),.wb-login a {color:var(--ui-text)}
 .mail-workbench .btn,.wb-login .btn {border-radius:.65rem}
 .mail-workbench .btn-primary,.wb-login .btn-primary {background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
 .mail-workbench .btn-primary:hover,.wb-login .btn-primary:hover {filter:brightness(.93)}
 .mail-workbench .btn-light,.mail-workbench .btn-secondary,.mail-workbench .input-group-text,.mail-workbench .page-link {background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-text)}
 .mail-workbench .dropdown-item {color:var(--ui-text)}
-.mail-workbench .dropdown-item:hover,.mail-workbench .btn-light:hover {background:var(--ui-soft);color:var(--ui-ink)}
-.mail-workbench .btn-outline-primary {color:var(--ui-ink);border-color:var(--ui-ink)}
+.mail-workbench .dropdown-item:hover,.mail-workbench .btn-light:hover {background:var(--ui-soft);color:var(--ui-text)}
+.mail-workbench .btn-outline-primary {color:var(--ui-text);border-color:var(--ui-ink)}
 .mail-workbench .btn-outline-primary:hover,.mail-workbench .nav-pills .nav-link.active,.mail-workbench .page-item.active .page-link {background:var(--ui-accent);color:var(--ui-on-accent)}
-.mail-workbench .nav-tabs .nav-link.active {background:var(--ui-surface);color:var(--ui-ink);border-color:var(--ui-line)}
+.mail-workbench .main-content :is(.nav-pills,.nav-tabs) .nav-link {
+    display:inline-flex;align-items:center;justify-content:center;
+    min-height:2.375rem;padding:.45rem .9rem;border:0!important;
+    border-radius:.65rem;background:transparent;color:var(--ui-text)!important;
+    text-decoration:none;box-shadow:none;
+}
+.mail-workbench .main-content :is(.nav-pills,.nav-tabs) .nav-link:is(:hover,.active,[aria-current=page]) {
+    background:var(--ui-raised);color:var(--ui-text)!important;
+}
+.mail-workbench .main-content :is(.nav-pills,.nav-tabs) .nav-link.active {font-weight:700}
+:is(.mail-workbench,.wb-auth) :is(a,button,summary,label) {-webkit-tap-highlight-color:transparent}
+:is(.mail-workbench,.wb-auth) :is(.btn,.nav-link,button):focus:not(:focus-visible) {outline:0;box-shadow:none}
 .mail-workbench .nav-tabs {border-color:var(--ui-line)}
 .mail-workbench .progress {background:var(--ui-raised)}
 .mail-workbench .badge-light {color:var(--ui-text);background:var(--ui-raised)}
