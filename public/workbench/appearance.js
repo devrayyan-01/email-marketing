@@ -49,7 +49,11 @@
         });
     }
     function read() {
-        try { return normalize(JSON.parse(localStorage.getItem(key))); }
+        try {
+            const saved = JSON.parse(localStorage.getItem(key));
+            root.toggleAttribute('data-saved-appearance', Boolean(saved?.palette));
+            return normalize(saved);
+        }
         catch (_) { return normalize(null); }
     }
     let current = read();
@@ -91,6 +95,7 @@
         getResolvedMode: resolvedMode,
         subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
         set(patch) {
+            root.toggleAttribute('data-saved-appearance', true);
             update(normalize({ ...current, ...patch }));
             try { localStorage.setItem(key, JSON.stringify(current)); return true; }
             catch (_) { return false; }

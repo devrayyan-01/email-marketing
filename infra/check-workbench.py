@@ -78,7 +78,8 @@ def verify(base_url, email, password, channel):
             page.locator('button[type="submit"]').click()
             page.goto(base_url + "/", wait_until="domcontentloaded")
             expect(page.locator("[data-workbench]")).to_be_visible(timeout=15000)
-            expect(page.locator(".workbench-overview")).to_be_visible()
+            expect(page.locator(".workbench-overview[data-dashboard]")).to_be_visible()
+            expect(page.locator('.dashboard-metric[data-metric]')).to_have_count(4)
             expect(page.get_by_role("navigation", name="Main navigation")).to_be_visible()
 
             # The compact rail is visible on click, persists, and stays compact on pointer hover.
@@ -151,8 +152,11 @@ def verify(base_url, email, password, channel):
             expect(page.locator("html")).to_have_attribute("data-palette", "cyan")
             assert_cyan_cta(page)
 
+            page.goto(base_url + "/campaign-reports", wait_until="domcontentloaded")
+            expect(page.locator(".workbench-overview:not([data-dashboard])")).to_be_visible()
             growth_before = verify_chart_panel(page, "growthChart", "Subscriber growth")
             reach_before = verify_chart_panel(page, "campaignComparisonChart", "Campaign reach")
+            trigger.hover()
             dock.get_by_role("button", name="Theme mode").click()
             dock.get_by_role("button", name="Light", exact=True).click()
             expect(page.locator("html")).to_have_attribute("data-theme", "light")
@@ -248,15 +252,15 @@ def verify(base_url, email, password, channel):
                 phone.locator(".wb-mobile-toggle").tap()
                 expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "open")
                 assert phone.locator(".mail-sidebar-nav").evaluate("el => getComputedStyle(el).scrollbarWidth === 'none'")
-                phone.get_by_role("link", name="Live activity").tap()
-                phone.wait_for_url("**/live-activity")
+                phone.get_by_role("navigation", name="Main navigation").get_by_role("link", name="Analytics", exact=True).tap()
+                phone.wait_for_url("**/analytics")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
-                expect(phone.locator(".wb-header h1")).to_contain_text("Live activity")
+                expect(phone.locator(".wb-header h1")).to_contain_text("Analytics")
             finally:
                 phone_context.close()
 
             assert not errors, f"Browser JavaScript errors: {errors}"
-            print("Workbench UI passed: sidebar widths, appearance and cyan CTA in all modes, custom color persistence, charts, scroll handle, mobile drawer and touch navigation.")
+            print("Workbench UI passed: dashboard metrics, sidebar widths, appearance and cyan CTA in all modes, report charts, scroll handle, mobile drawer and touch navigation.")
         finally:
             context.close()
             browser.close()

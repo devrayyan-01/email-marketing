@@ -53,19 +53,22 @@ def verify(project, port, cert):
     }).encode()
     with client.open(base + "/login", form, timeout=15) as result:
         body = result.read().decode()
-        if result.url != base + "/" or 'class="workbench-overview"' not in body:
-            raise RuntimeError("Login did not open the campaign overview dashboard")
+        if result.url != base + "/" or 'data-dashboard' not in body:
+            raise RuntimeError("Login did not open the dashboard")
     print("Verified HTTPS login and authenticated workspace", flush=True)
 
     for path, marker in [
-        ("/", 'class="workbench-overview"'), ("/live-activity", 'id="workspace-activity"'),
+        ("/", 'data-dashboard'), ("/analytics", 'id="workspace-activity"'),
         ("/campaign-reports", 'class="workbench-overview"'),
         ("/editor", "draft"), ("/outreach", "Follow-up sequences"), ("/audience", "segment"),
     ]:
         with client.open(base + path, timeout=15) as result:
             if marker.lower() not in result.read().decode().lower():
                 raise RuntimeError(f"Unexpected authenticated page at {path}")
-    print("Verified overview dashboard, Live Activity, campaign reports, editor, outreach and audience pages", flush=True)
+    with client.open(base + "/live-activity?days=90", timeout=15) as result:
+        if result.url != base + "/analytics?days=90":
+            raise RuntimeError(f"Legacy activity link did not preserve the period: {result.url}")
+    print("Verified dashboard, Analytics and its legacy redirect, historical campaign reports, editor, outreach and audience pages", flush=True)
 
     key = next(line.split("=", 1)[1] for line in Path(".env").read_text().splitlines()
                if line.startswith("REVERB_APP_KEY="))

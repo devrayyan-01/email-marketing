@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DispatchMessage::class, DispatchSubscribedMessage::class);
+        $this->app->bind(\Sendportal\Base\Http\Controllers\DashboardController::class, \App\Http\Controllers\PerformanceDashboardController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\MessagesController::class, \App\Http\Controllers\MessageHistoryController::class);
     }
 

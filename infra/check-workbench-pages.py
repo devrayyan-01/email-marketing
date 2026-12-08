@@ -10,6 +10,7 @@ switches workspaces, changes preferences, or creates records.
 """
 
 import argparse
+import csv
 import os
 from urllib.parse import urljoin
 
@@ -115,6 +116,52 @@ def verify_records(panel, label, expect_rows=False):
 
 def verify_dashboard(page, base_url):
     open_page(page, base_url + "/")
+    expect(page.locator(".workbench-overview[data-dashboard]")).to_be_visible()
+    for metric in ("sent", "delivered", "subscribed", "unsubscribed"):
+        card = page.locator(f'.dashboard-metric[data-metric="{metric}"]')
+        expect(card).to_be_visible()
+        assert card.inner_text().strip(), f"{metric} metric is empty"
+    expect(page.locator(".dashboard-chart")).to_be_visible()
+    expect(page.locator(".dashboard-performance-table")).to_be_visible()
+    expect(page.locator(".dashboard-geography")).to_be_visible()
+    expect(page.locator(".dashboard-search-form input[name=q]")).to_be_visible()
+    expect(page.locator(".dashboard-period-form select[name=period]")).to_be_visible()
+    expect(page.locator(".dashboard-export-link")).to_be_visible()
+
+
+def verify_dashboard_actions(page, base_url):
+    """Use read-only filters and download; no application records are changed."""
+    query = "no-such-recipient-for-dashboard-check@example.test"
+    search = page.locator(".dashboard-search-form input[name=q]")
+    search.fill(query)
+    search.press("Enter")
+    page.wait_for_function("q => new URL(location.href).searchParams.get('q') === q", arg=query)
+    expect(page.locator(".dashboard-search-form input[name=q]")).to_have_value(query)
+    expect(page.locator(".dashboard-performance-table tbody tr")).to_have_count(1)
+    expect(page.locator(".dashboard-table-empty")).to_have_text("No email records match your search.")
+
+    period = page.locator(".dashboard-period-form select[name=period]")
+    period.select_option("3")
+    page.wait_for_function("new URL(location.href).searchParams.get('period') === '3'")
+    assert page.evaluate("new URL(location.href).searchParams.get('q')") == query
+    expect(page.locator(".dashboard-period-form select[name=period]")).to_have_value("3")
+    export = page.locator(".dashboard-export-link")
+    href = export.get_attribute("href")
+    assert href and "/dashboard/export" in href
+    assert "q=" in href and "period=3" in href, f"Export omitted active filters: {href}"
+    with page.expect_download() as downloaded:
+        export.click()
+    assert downloaded.value.suggested_filename.lower().endswith(".csv")
+    with open(downloaded.value.path(), newline="", encoding="utf-8-sig") as stream:
+        rows = list(csv.reader(stream))
+    assert rows == [["Date", "Email", "Sent", "Delivered", "Opened", "Clicked", "Unsubscribed", "Complaints"]], \
+        f"Filtered CSV should contain only its header: {rows[:2]}"
+    verify_dashboard(page, base_url)
+
+
+def verify_reports(page, base_url):
+    open_page(page, base_url + "/campaign-reports")
+    expect(page.locator(".workbench-overview:not([data-dashboard])")).to_be_visible()
     expect(page.locator(".overview-kpis .overview-kpi")).to_have_count(4)
     for title, canvas_id in (("Subscriber growth", "growthChart"), ("Campaign reach", "campaignComparisonChart")):
         panel = page.get_by_role("region", name=title)
@@ -134,6 +181,33 @@ def verify_dashboard(page, base_url):
         expect(panel).to_be_visible()
         expect(panel.get_by_role("heading", name=label)).to_be_visible()
         verify_records(panel, label)
+
+
+def verify_analytics(page, base_url, filters=False):
+    open_page(page, base_url + "/analytics")
+    root = page.locator("#workspace-activity")
+    expect(root).to_be_visible()
+    expect(root.locator("#activity-status")).to_have_text("Live", timeout=15000)
+    assert "/analytics/content/" in (root.get_attribute("data-analytics-snapshot") or "")
+    content = page.locator("#analytics-content")
+    expect(content).to_be_visible()
+    assert content.get_attribute("data-workspace") == root.get_attribute("data-workspace")
+    for selector in (".analytics-trend-chart", ".analytics-delivery-card", ".analytics-engagement-card",
+                     ".analytics-forms-card", ".analytics-campaign-card"):
+        expect(content.locator(selector).first).to_be_visible()
+    expect(content.locator(".analytics-trend-chart svg polyline")).to_have_count(4)
+    expect(content.locator("#analytics-chart-data tbody tr")).to_have_count(30)
+    period = page.locator("form.analytics-period-form select[name=days]")
+    expect(period).to_have_value("30")
+    if filters:
+        for days in ("7", "90", "30"):
+            period.select_option(days)
+            page.locator("form.analytics-period-form").get_by_role("button", name="Apply").click()
+            page.wait_for_function("days => new URL(location.href).searchParams.get('days') === days", arg=days)
+            period = page.locator("form.analytics-period-form select[name=days]")
+            expect(period).to_have_value(days)
+            expect(page.locator("#analytics-content .analytics-trend-chart")).to_be_visible()
+            expect(page.locator("#analytics-chart-data tbody tr")).to_have_count(int(days))
 
 
 def verify_native_tables(page, label):
@@ -251,10 +325,13 @@ def verify(base_url, email, password, channel):
             page.locator('[name="password"]').fill(password)
             page.locator('button[type="submit"]').click()
             verify_dashboard(page, base_url)
-            font = verify_font_and_header(page)
             assert_no_visible_overflow(page, "dashboard desktop")
+            verify_dashboard_actions(page, base_url)
+            verify_reports(page, base_url)
+            font = verify_font_and_header(page)
+            assert_no_visible_overflow(page, "campaign reports desktop")
             nav = {link.get_attribute("aria-label"): link.get_attribute("href") for link in page.locator(".mail-sidebar-nav .wb-nav-link").all()}
-            assert "Dashboard" in nav and "Live activity" in nav, f"Main navigation incomplete: {nav}"
+            assert "Dashboard" in nav and "Analytics" in nav, f"Main navigation incomplete: {nav}"
             menu_links = verify_menus(page)
             for label, href in {**nav, **menu_links}.items():
                 if label == "Dashboard":
@@ -262,6 +339,9 @@ def verify(base_url, email, password, channel):
                 open_page(page, urljoin(base_url, href))
                 verify_font_and_header(page, font)
                 assert_no_visible_overflow(page, f"{label} desktop")
+                if label == "Analytics":
+                    verify_analytics(page, base_url, filters=True)
+                    assert_no_visible_overflow(page, "Analytics desktop")
                 verify_native_tables(page, label)
             verify_forms(page, base_url, nav)
             page.set_viewport_size({"width": 390, "height": 844})
@@ -270,8 +350,14 @@ def verify(base_url, email, password, channel):
                 assert_no_visible_overflow(page, f"{label} at 390px")
                 if label == "Dashboard":
                     verify_dashboard(page, base_url)
+                    assert_no_visible_overflow(page, "dashboard at 390px")
+                elif label == "Analytics":
+                    verify_analytics(page, base_url)
+                    assert_no_visible_overflow(page, "Analytics at 390px")
                 else:
                     verify_native_tables(page, f"{label} at 390px")
+            verify_reports(page, base_url)
+            assert_no_visible_overflow(page, "campaign reports at 390px")
             verify_guest(browser, base_url)
             assert not errors, f"Browser JavaScript errors: {errors}"
             print("Read-only workbench page checks passed.")

@@ -12,7 +12,7 @@
     $isOwner = $workspace && $user->ownsWorkspace($workspace);
     $links = [
         ['Dashboard', 'sendportal.dashboard', 'sendportal.dashboard', 'th-large'],
-        ['Live activity', 'activity.show', 'activity.*', 'signal'],
+        ['Analytics', 'activity.show', 'activity.show', 'signal'],
         ['Campaigns', 'sendportal.campaigns.index', 'sendportal.campaigns.*', 'paper-plane'],
         ['Campaign editor', 'editor.index', 'editor.*', 'pen-nib'],
         ['Templates', 'sendportal.templates.index', 'sendportal.templates.*', 'clone'],
@@ -32,6 +32,7 @@
         $settings[] = ['Manage users', 'users.index', 'users.*', 'user-cog'];
     }
     $title = $workspace?->name ?? __('Workspace');
+    $isDashboard = request()->routeIs('sendportal.dashboard');
 @endphp
 <div class="mail-workbench" data-workbench>
     <a class="wb-skip" href="#workspace-main">Skip to content</a>
@@ -80,12 +81,22 @@
         @endif
     </aside>
     <div class="wb-page">
-        <header class="wb-header">
+        <header class="wb-header" @if($isDashboard) data-dashboard-header @endif>
             <button type="button" class="wb-mobile-toggle" aria-controls="workspace-navigation" aria-expanded="false" aria-label="Open navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
-            <h1>@hasSection('heading')@yield('heading')@else{{ request()->routeIs('outreach.*') ? 'Outreach' : $title }}@endif</h1>
+            @if($isDashboard)
+                <div class="dashboard-heading"><h1>Dashboard</h1><p>Your campaigns at a glance</p></div>
+                <form action="{{ route('sendportal.dashboard') }}#dashboard-performance" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">
+                    <input type="hidden" name="period" value="{{ $period }}">
+                    <input name="q" type="search" value="{{ $search }}" maxlength="255" aria-label="Search email performance" placeholder="Search emails">
+                    <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
+                </form>
+                <a class="dashboard-header-activity" href="{{ route('activity.show') }}" aria-label="Open Analytics" title="Open Analytics"><i class="fas fa-chart-line" aria-hidden="true"></i></a>
+            @else
+                <h1>@hasSection('heading')@yield('heading')@else{{ request()->routeIs('outreach.*') ? 'Outreach' : $title }}@endif</h1>
+            @endif
             @if($workspace)
             <details class="wb-switcher wb-menu">
-                <summary title="Switch workspace" aria-label="Switch workspace"><i class="fas fa-layer-group" aria-hidden="true"></i><span>{{ $workspace->name }}</span><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                <summary title="Switch workspace" aria-label="Switch workspace">@if($isDashboard)<span class="dashboard-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>@else<i class="fas fa-layer-group" aria-hidden="true"></i><span>{{ $workspace->name }}</span>@endif<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                 <div class="wb-popover">@foreach($user->workspaces as $option)
                     <a href="{{ route('workspaces.switch', $option->id) }}" @if($option->is($workspace)) aria-current="true" @endif>{{ $option->name }} @if($option->is($workspace))<i class="fas fa-check" aria-hidden="true"></i>@endif</a>
                 @endforeach<a href="{{ route('workspaces.index') }}">Manage workspaces</a></div>

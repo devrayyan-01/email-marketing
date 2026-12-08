@@ -15,11 +15,14 @@ Route::get('/local-preview-access', function (Request $request) {
 });
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function () {
+    Route::get('/dashboard/export', [\App\Http\Controllers\PerformanceDashboardController::class, 'export'])->name('dashboard.export');
     Route::get('/replies', [ReplyController::class, 'index'])->name('replies.index');
     Route::get('/replies/snapshot/{workspace}', [ReplyController::class, 'snapshot'])->whereNumber('workspace')->name('replies.snapshot');
     Route::get('/replies/{id}', [ReplyController::class, 'show'])->whereNumber('id')->name('replies.show');
     Route::get('/dashboard/overview/{workspace}', [WorkspaceActivityController::class, 'overview'])->whereNumber('workspace')->name('activity.overview');
     Route::get('/campaign-reports', [\Sendportal\Base\Http\Controllers\DashboardController::class, 'index'])->name('activity.reports');
-    Route::get('/live-activity', [WorkspaceActivityController::class, 'show'])->name('activity.show');
+    Route::get('/analytics', [WorkspaceActivityController::class, 'show'])->name('activity.show');
+    Route::get('/analytics/content/{workspace}', [WorkspaceActivityController::class, 'analyticsContent'])->whereNumber('workspace')->name('activity.analytics-content');
+    Route::get('/live-activity', fn (Request $request) => redirect()->route('activity.show', $request->only('days')));
     Route::get('/live-activity/{workspace}', [WorkspaceActivityController::class, 'snapshot'])->whereNumber('workspace')->name('activity.snapshot');
 });

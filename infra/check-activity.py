@@ -4,6 +4,7 @@ import json
 import secrets
 import subprocess
 import time
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -16,7 +17,7 @@ def verify_overview(page, workspace, subscribers, own_email=None, other_email=No
     assert live.get_attribute("data-snapshot").endswith(f"/dashboard/overview/{workspace}")
     assert live.get_attribute("data-channel") and live.get_attribute("data-key") and live.get_attribute("data-token")
     expect(live.locator("#overview-status")).to_have_text("Live")
-    expect(overview.locator(".overview-kpi").first.locator("strong")).to_have_text(str(subscribers))
+    expect(overview.locator(".overview-kpi").first.locator("strong")).to_have_text(str(subscribers), timeout=15000)
     table = overview.locator('section[aria-labelledby="subscribers-title"] tbody')
     if own_email:
         expect(table).to_contain_text(own_email)
@@ -31,6 +32,42 @@ def verify_overview(page, workspace, subscribers, own_email=None, other_email=No
             return values.length && Number(values[values.length - 1]) === expected;
         }""", arg=subscribers)
         expect(overview.locator('section[aria-labelledby="growth-title"] tbody tr').last).to_contain_text(str(subscribers))
+
+
+def verify_dashboard(page, workspace, subscribers):
+    dashboard = page.locator(".workbench-overview[data-dashboard]")
+    live = dashboard.locator("#overview-live")
+    expect(dashboard).to_have_attribute("data-workspace", str(workspace))
+    expect(live).to_have_attribute("data-workspace", str(workspace))
+    snapshot = urlparse(live.get_attribute("data-snapshot"))
+    assert snapshot.path.endswith(f"/dashboard/overview/{workspace}")
+    assert parse_qs(snapshot.query).get("dashboard") == ["1"]
+    expect(live.locator("#overview-status")).to_have_text("Live", timeout=15000)
+    for metric in ("sent", "delivered", "subscribed", "unsubscribed"):
+        expect(dashboard.locator(f'.dashboard-metric[data-metric="{metric}"]')).to_be_visible()
+    expect(dashboard.locator('.dashboard-metric[data-metric="subscribed"] strong')).to_have_text(str(subscribers), timeout=15000)
+
+
+def verify_analytics(page, workspace):
+    root = page.locator("#workspace-activity")
+    content = page.locator("#analytics-content")
+    expect(root).to_have_attribute("data-workspace", str(workspace))
+    expect(root.locator("#activity-status")).to_have_text("Live", timeout=15000)
+    assert urlparse(root.get_attribute("data-snapshot")).path.endswith(f"/live-activity/{workspace}")
+    assert urlparse(root.get_attribute("data-analytics-snapshot")).path.endswith(f"/analytics/content/{workspace}")
+    expect(content).to_have_attribute("data-workspace", str(workspace))
+    for selector in (".analytics-trend-chart", ".analytics-delivery-card", ".analytics-engagement-card",
+                     ".analytics-forms-card", ".analytics-campaign-card"):
+        expect(content.locator(selector).first).to_be_visible()
+    expect(content.locator(".analytics-trend-chart svg polyline")).to_have_count(4)
+    expect(content.locator("#analytics-chart-data tbody tr")).to_have_count(30)
+
+
+def wait_analytics_revision(page, previous):
+    page.wait_for_function(
+        "previous => Number(document.querySelector('#analytics-content')?.dataset.revision) > previous",
+        arg=previous, timeout=15000,
+    )
 
 
 def verify_replies(left, right, fixture, base, accounts):
@@ -83,6 +120,7 @@ def verify(project, port, replies_only=False):
         accounts = []
         pages = []
         overviews = []
+        dashboards = []
         for side in ["left", "right"]:
             account = fixture(side, "user")
             accounts.append(account)
@@ -95,15 +133,22 @@ def verify(project, port, replies_only=False):
             if replies_only:
                 pages.append(page)
                 continue
-            page.goto(base + "/live-activity", wait_until="domcontentloaded")
-            expect(page.locator("#activity-status")).to_have_text("Live", timeout=15000)
+            with page.expect_response(lambda response: "/analytics/content/" in response.url) as fragment:
+                page.goto(base + "/analytics", wait_until="domcontentloaded")
+            assert fragment.value.ok and 'id="analytics-content"' in fragment.value.text()
+            verify_analytics(page, account["workspace"])
             pages.append(page)
             overview = context.new_page()
-            overview.goto(base + "/", wait_until="domcontentloaded")
+            overview.goto(base + "/campaign-reports", wait_until="domcontentloaded")
             expect(overview.locator("#overview-status")).to_have_text("Live", timeout=15000)
             verify_overview(overview, account["workspace"], 0)
             overview.evaluate("window.__overviewTestMarker = true")
             overviews.append(overview)
+            dashboard = context.new_page()
+            dashboard.goto(base + "/", wait_until="domcontentloaded")
+            verify_dashboard(dashboard, account["workspace"], 0)
+            dashboard.evaluate("window.__dashboardTestMarker = true")
+            dashboards.append(dashboard)
 
         left, right = pages
         if replies_only:
@@ -112,12 +157,16 @@ def verify(project, port, replies_only=False):
             browser.close()
             return
         left_overview, right_overview = overviews
+        left_dashboard, right_dashboard = dashboards
         contacts = '[data-count=contacts]'
         mirror = left.context.new_page()
-        mirror.goto(base + "/live-activity", wait_until="domcontentloaded")
-        expect(mirror.locator("#activity-status")).to_have_text("Live")
+        with mirror.expect_response(lambda response: "/analytics/content/" in response.url) as fragment:
+            mirror.goto(base + "/analytics", wait_until="domcontentloaded")
+        assert fragment.value.ok and 'id="analytics-content"' in fragment.value.text()
+        verify_analytics(mirror, accounts[0]["workspace"])
         other = accounts[1]["workspace"]
         assert left.request.get(f"{base}/live-activity/{other}").status == 403
+        assert left.request.get(f"{base}/analytics/content/{other}").status == 403
         assert left.request.get(f"{base}/dashboard/overview/{other}").status == 403
         csrf = left.locator("#workspace-activity").get_attribute("data-token")
         forbidden = left.request.post(base + "/broadcasting/auth", form={
@@ -126,40 +175,66 @@ def verify(project, port, replies_only=False):
         })
         assert forbidden.status == 403
         assert left.request.get(base + "/preview-inbox/").status == 403
-        print("Verified workspace membership on activity and overview snapshots, private subscriptions and the global preview inbox.", flush=True)
+        print("Verified workspace membership on analytics, activity and overview snapshots, private subscriptions and the global preview inbox.", flush=True)
 
         requests = []
         left.on("request", lambda req: requests.append(req.url) if "/live-activity/" in req.url else None)
+        analytics_requests = [[], []]
+        for index, page in enumerate(pages):
+            page.on("request", lambda req, index=index: analytics_requests[index].append(req.url)
+                    if "/analytics/content/" in req.url else None)
         overview_requests = [[], []]
         for index, overview in enumerate(overviews):
             overview.on("request", lambda req, index=index: overview_requests[index].append(req.url)
                         if "/dashboard/overview/" in req.url else None)
+        dashboard_requests = [[], []]
+        for index, dashboard in enumerate(dashboards):
+            dashboard.on("request", lambda req, index=index: dashboard_requests[index].append(req.url)
+                         if "/dashboard/overview/" in req.url else None)
         left.wait_for_timeout(5500)
-        assert not requests and not any(overview_requests), "Idle page made a periodic snapshot request"
+        assert not requests and not any(overview_requests) and not any(dashboard_requests) and not any(analytics_requests), "Idle page made a periodic snapshot request"
+        analytics_revisions = [int(page.locator("#analytics-content").get_attribute("data-revision")) for page in pages]
         left_overview.bring_to_front()
         start = time.monotonic()
         left_contact = fixture("left", "contact")["email"]
         expect(left.locator(contacts)).to_have_text("1", timeout=5000)
         expect(mirror.locator(contacts)).to_have_text("1", timeout=5000)
+        wait_analytics_revision(left, analytics_revisions[0])
+        verify_analytics(left, accounts[0]["workspace"])
         verify_overview(left_overview, accounts[0]["workspace"], 1, left_contact)
+        verify_dashboard(left_dashboard, accounts[0]["workspace"], 1)
+        assert left_dashboard.evaluate("window.__dashboardTestMarker"), "Dashboard page reloaded after push"
         assert left_overview.evaluate("window.__overviewTestMarker"), "Overview page reloaded after push"
         elapsed = time.monotonic() - start
         expect(right.locator(contacts)).to_have_text("0")
         verify_overview(right_overview, other, 0, other_email=left_contact)
+        verify_dashboard(right_dashboard, other, 0)
         assert len(overview_requests[0]) == 1, "Expected one overview fetch after push"
         assert not overview_requests[1], "Other workspace fetched an overview after left push"
+        assert len(dashboard_requests[0]) == 1 and not dashboard_requests[1], "Dashboard workspace isolation failed after left push"
+        assert len(analytics_requests[0]) == 1 and not analytics_requests[1], "Analytics workspace isolation failed after left push"
+        assert int(right.locator("#analytics-content").get_attribute("data-revision")) == analytics_revisions[1]
         left.wait_for_timeout(5500)
         assert not requests, "Live update made a snapshot request"
         assert len(overview_requests[0]) == 1 and not overview_requests[1], "Overview polled while idle"
+        assert len(dashboard_requests[0]) == 1 and not dashboard_requests[1], "Dashboard polled while idle"
+        assert len(analytics_requests[0]) == 1 and not analytics_requests[1], "Analytics polled while idle"
         print(f"Committed contact update appeared in {elapsed:.2f}s via WebSocket; overview metric, list and chart refreshed without navigation.", flush=True)
 
         right_overview.bring_to_front()
         right_contact = fixture("right", "contact")["email"]
         expect(right.locator(contacts)).to_have_text("1", timeout=5000)
+        wait_analytics_revision(right, analytics_revisions[1])
+        verify_analytics(right, other)
         verify_overview(right_overview, other, 1, right_contact, left_contact)
+        verify_dashboard(right_dashboard, other, 1)
+        assert right_dashboard.evaluate("window.__dashboardTestMarker"), "Other dashboard page reloaded after push"
         assert right_overview.evaluate("window.__overviewTestMarker"), "Other overview page reloaded after push"
         verify_overview(left_overview, accounts[0]["workspace"], 1, left_contact, right_contact)
+        verify_dashboard(left_dashboard, accounts[0]["workspace"], 1)
         assert len(overview_requests[1]) == 1 and len(overview_requests[0]) == 1, "Workspace overview isolation failed"
+        assert len(dashboard_requests[1]) == 1 and len(dashboard_requests[0]) == 1, "Workspace dashboard isolation failed"
+        assert len(analytics_requests[1]) == 1 and len(analytics_requests[0]) == 1, "Workspace analytics isolation failed"
         print("Verified both workspaces keep their own recent subscriber rows and overview snapshots.", flush=True)
 
         # Stop only the disposable stack's socket server. HTTP and PostgreSQL stay available.
@@ -173,12 +248,17 @@ def verify(project, port, replies_only=False):
         expect(left.locator("#activity-status")).to_have_text("Live", timeout=30000)
         expect(left.locator(contacts)).to_have_text("2")
         expect(mirror.locator(contacts)).to_have_text("2")
+        verify_analytics(left, accounts[0]["workspace"])
         verify_overview(left_overview, accounts[0]["workspace"], 2, missed_contact, right_contact)
+        verify_dashboard(left_dashboard, accounts[0]["workspace"], 2)
         assert left_overview.evaluate("window.__overviewTestMarker"), "Overview page reloaded on reconnect"
         verify_overview(right_overview, other, 1, right_contact, missed_contact)
+        verify_dashboard(right_dashboard, other, 1)
         assert len(requests) == 1, "Expected exactly one catch-up snapshot"
         assert len(overview_requests[0]) == 2, "Expected exactly one overview catch-up fetch"
         assert len(overview_requests[1]) == 2, "Other workspace should refresh once on reconnect"
+        assert len(dashboard_requests[0]) == 2 and len(dashboard_requests[1]) == 2, "Dashboards should refresh once on reconnect"
+        assert len(analytics_requests[0]) == 2 and len(analytics_requests[1]) == 2, "Analytics should refresh once on reconnect"
         print("Verified reconnect catches up the missed change with one snapshot.", flush=True)
 
         browser.close()
