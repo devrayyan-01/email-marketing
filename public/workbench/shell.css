@@ -212,7 +212,9 @@ body:has(.mail-workbench), body:has(.wb-login) {
     border-radius:1.35rem;box-shadow:0 8px 28px #00000012;color:var(--ui-text);
 }
 html[data-secondary=closed] .mail-secondary {display:none}
-.wb-secondary-toggle {margin-top:.25rem}
+.wb-header-back {flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid var(--ui-line);border-radius:50%;background:var(--wb-glass-input);color:var(--ui-text)}
+.wb-header-back:hover:enabled {background:var(--ui-raised)}
+.wb-header-back:disabled {opacity:.45}
 .wb-secondary-header {display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;padding:.3rem .4rem .8rem;border-bottom:1px solid var(--ui-line)}
 .wb-secondary-header h2 {margin:.15rem 0 0;color:var(--ui-text);font-size:1rem;font-weight:650;line-height:1.2}
 .wb-secondary-eyebrow {color:var(--ui-muted);font-size:.6875rem}
@@ -233,13 +235,10 @@ html[data-secondary=closed] .mail-secondary {display:none}
 .wb-secondary-link[aria-current=location] {background:var(--ui-raised);color:var(--ui-text)!important;font-weight:700}
 .main-content [id]:target {scroll-margin-block-start:5rem}
 @media (max-width:52rem) {
-    .wb-rail-tools {display:block;margin:.25rem 0 .5rem;padding-bottom:.5rem}
-    #wb-nav-toggle {display:none}
     .mail-workbench[data-drawer=open] .mail-sidebar {overflow-y:auto;overscroll-behavior:contain}
     .mail-workbench[data-drawer=open] .mail-sidebar-nav {flex:none;min-height:auto;overflow:visible}
     .mail-secondary {position:static;inset:auto;width:100%;min-height:auto;margin-top:1rem;padding:.7rem 0 0;border:0;border-top:1px solid var(--ui-line);border-radius:0;box-shadow:none;background:transparent}
     .wb-secondary-close {display:none}
-    .wb-secondary-toggle {display:flex;margin:.25rem 0 0}
 }
 @supports (backdrop-filter:blur(1px)) {
     @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {

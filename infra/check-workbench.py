@@ -11,6 +11,7 @@ browser context; it does not create, edit, or send application data.
 
 import argparse
 import os
+import re
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -49,9 +50,8 @@ def assert_rail_width(sidebar, expected):
 def verify_secondary_rail(page, sidebar):
     root = page.locator("html")
     rail = sidebar.locator("#workspace-secondary-navigation")
-    control = sidebar.locator("#wb-secondary-toggle")
+    expect(sidebar.locator("#wb-secondary-toggle")).to_have_count(0)
     expect(root).to_have_attribute("data-secondary", "open")
-    expect(control).to_have_attribute("aria-expanded", "true")
     expect(rail).to_be_visible()
     expect(rail.locator(".wb-secondary-header h2")).not_to_be_empty()
     expect(rail.locator(".wb-secondary-group").first).to_have_attribute("open", "")
@@ -67,17 +67,28 @@ def verify_secondary_rail(page, sidebar):
     assert boxes["secondary"]["left"] >= boxes["primary"]["right"] - 1, f"Rails overlap: {boxes}"
     assert boxes["header"]["left"] >= boxes["secondary"]["right"] - 1, f"Section navigation overlaps header: {boxes}"
 
-    control.click()
+    rail.locator(".wb-secondary-close").click()
     expect(root).to_have_attribute("data-secondary", "closed")
-    expect(control).to_have_attribute("aria-expanded", "false")
     expect(rail).to_be_hidden()
     assert_rail_width(sidebar, 164)
     page.reload(wait_until="domcontentloaded")
     expect(root).to_have_attribute("data-secondary", "closed")
-    control = page.locator("#wb-secondary-toggle")
-    control.click()
+    current = sidebar.locator(".wb-nav-link[aria-current=page]")
+    current.focus()
+    page.keyboard.press("Enter")
     expect(root).to_have_attribute("data-secondary", "open")
     expect(page.locator("#workspace-secondary-navigation")).to_be_visible()
+    rail.locator(".wb-secondary-close").click()
+    sidebar.locator(".wb-nav-link").get_by_text("Analytics", exact=True).click()
+    expect(rail.locator("h2")).to_have_text("Analytics")
+    expect(rail).to_be_visible()
+    page.get_by_role("button", name="Go back", exact=True).click()
+    expect(page.locator(".wb-header h1")).to_have_text("Dashboard")
+    direct = page.context.new_page()
+    direct.goto(page.url.split("?")[0].rstrip("/") + "/campaigns/create")
+    direct.get_by_role("button", name="Go back", exact=True).click()
+    expect(direct).to_have_url(re.compile(r"/campaigns$"))
+    direct.close()
 
 
 def assert_cyan_cta(page):
@@ -164,8 +175,6 @@ def verify(base_url, email, password, channel):
             page.set_viewport_size({"width": 1440, "height": 900})
             page.mouse.move(1100, 300)
             toggle.focus()
-            page.keyboard.press("Tab")
-            expect(sidebar.locator("#wb-secondary-toggle")).to_be_focused()
             page.keyboard.press("Tab")
             expect(link).to_be_focused()
             expect(tip).to_have_text(link.get_attribute("aria-label"))
@@ -272,11 +281,6 @@ def verify(base_url, email, password, channel):
             expect(page.locator(".wb-backdrop")).to_be_visible()
             expect(page.locator(".mail-sidebar")).to_be_visible()
             expect(page.locator("#workspace-secondary-navigation")).to_be_visible()
-            expect(page.locator("#wb-secondary-toggle")).to_have_attribute("aria-expanded", "true")
-            page.locator("#wb-secondary-toggle").click()
-            expect(page.locator("#workspace-secondary-navigation")).to_be_hidden()
-            page.locator("#wb-secondary-toggle").click()
-            expect(page.locator("#workspace-secondary-navigation")).to_be_visible()
             page.keyboard.press("Escape")
             expect(shell).to_have_attribute("data-drawer", "closed")
             expect(toggle).to_be_focused()
@@ -301,6 +305,10 @@ def verify(base_url, email, password, channel):
                 assert phone.locator(".mail-sidebar-nav").evaluate("el => getComputedStyle(el).scrollbarWidth === 'none'")
                 phone.get_by_role("navigation", name="Main navigation").get_by_role("link", name="Analytics", exact=True).tap()
                 phone.wait_for_url("**/analytics")
+                expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "open")
+                expect(phone.locator(".wb-secondary-header h2")).to_be_in_viewport()
+                phone.get_by_role("link", name="Last 7 days", exact=True).tap()
+                expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "closed")
                 expect(phone.locator("[data-workbench]")).to_be_visible()
                 expect(phone.locator(".wb-header h1")).to_contain_text("Analytics")
                 for region in (".analytics-campaign-card", ".analytics-signal-groups"):
@@ -326,7 +334,7 @@ def verify(base_url, email, password, channel):
                         for selector, prop, token in (
                             (".analytics-period-form button", "background-color", "accent"),
                             (".analytics-period-form button", "color", "on-accent"),
-                            (".analytics-history-link", "color", "text"),
+                            (".analytics-comparison-target", "color", "text"),
                             (".analytics-period-pill", "color", "text"),
                             (".analytics-panel-heading p", "color", "muted"),
                             (".wb-nav-link[aria-current=page]", "color", "text"),
@@ -344,6 +352,8 @@ def verify(base_url, email, password, channel):
                 phone.locator(".wb-mobile-toggle").tap()
                 phone.get_by_role("link", name="Campaigns", exact=True).tap()
                 phone.wait_for_url("**/campaigns")
+                phone.get_by_role("navigation", name="Campaigns destinations").get_by_role("link", name="Draft campaigns").tap()
+                expect(phone.locator("[data-workbench]")).to_have_attribute("data-drawer", "closed")
                 expect(phone.locator("a.campaign-editor-link")).to_be_visible()
                 search = phone.locator("#campaign-search")
                 border = search.evaluate("el => getComputedStyle(el).borderTopColor")

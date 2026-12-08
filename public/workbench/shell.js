@@ -6,7 +6,8 @@
     const root = document.documentElement;
     const nav = shell.querySelector('.mail-sidebar');
     const secondary = shell.querySelector('#workspace-secondary-navigation');
-    const secondaryToggle = shell.querySelector('#wb-secondary-toggle');
+    const mainNav = shell.querySelector('.mail-sidebar-nav');
+    const headerBack = shell.querySelector('.wb-header-back');
     const secondaryClose = shell.querySelector('.wb-secondary-close');
     const page = shell.querySelector('.wb-page');
     const toggle = shell.querySelector('#wb-nav-toggle');
@@ -32,9 +33,6 @@
         const label = compact ? 'Expand sidebar' : 'Collapse sidebar';
         toggle.setAttribute('aria-label', label);
         toggle.querySelector('[data-toggle-label]').textContent = label;
-        secondaryToggle.setAttribute('aria-expanded', String(secondaryOpen));
-        secondaryToggle.setAttribute('aria-label', secondaryOpen ? 'Hide section navigation' : 'Show section navigation');
-        secondaryToggle.querySelector('[data-secondary-toggle-label]').textContent = secondaryOpen ? 'Hide sections' : 'Show sections';
         secondary.inert = !secondaryOpen || (mobile.matches && !open);
         if (compact && !mobile.matches) {
             icons.tooltip({
@@ -66,8 +64,28 @@
         try { localStorage.setItem(secondaryKey, value ? 'open' : 'closed'); } catch {}
         render(shell.dataset.drawer === 'open');
     }
-    secondaryToggle.addEventListener('click', () => setSecondary(!secondaryOpen));
-    secondaryClose.addEventListener('click', () => { setSecondary(false); secondaryToggle.focus(); });
+    secondaryClose.addEventListener('click', () => {
+        setSecondary(false);
+        (mainNav.querySelector('[aria-current=page]') || mainNav.querySelector('a')).focus();
+    });
+    function showMobileSection() {
+        render(true);
+        const heading = secondary.querySelector('h2');
+        heading.tabIndex = -1;
+        heading.focus();
+        heading.scrollIntoView({block:'nearest'});
+    }
+    mainNav.addEventListener('click', event => {
+        const link = event.target.closest('a.wb-nav-link');
+        if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        setSecondary(true);
+        if (link.href === location.href) {
+            event.preventDefault();
+            if (mobile.matches) showMobileSection();
+        } else if (mobile.matches) {
+            try { sessionStorage.setItem('sendportal:open-section', link.href); } catch {}
+        }
+    });
     secondary.addEventListener('click', event => {
         const link = event.target.closest('.wb-secondary-link[data-secondary-link]');
         if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
@@ -129,4 +147,30 @@
         if (!e.shiftKey && document.activeElement === items.at(-1)) { e.preventDefault(); items[0]?.focus(); }
     });
     render();
+    try {
+        const destination = sessionStorage.getItem('sendportal:open-section');
+        sessionStorage.removeItem('sendportal:open-section');
+        if (mobile.matches && destination === location.href) showMobileSection();
+    } catch {}
+
+    // Only traverse entries that were rendered by the signed-in workspace.
+    const navigation = window.navigation;
+    function previousWorkspaceEntry() {
+        if (!navigation?.currentEntry) return false;
+        const previous = navigation.entries()[navigation.currentEntry.index - 1];
+        return !!previous && (previous.sameDocument || previous.getState()?.workbench === true);
+    }
+    function updateBack() {
+        if (navigation?.currentEntry && !navigation.currentEntry.getState()?.workbench) {
+            navigation.updateCurrentEntry({state:{...navigation.currentEntry.getState(), workbench:true}});
+        }
+        headerBack.disabled = !previousWorkspaceEntry() && headerBack.dataset.parentUrl === location.href;
+    }
+    headerBack.addEventListener('click', () => {
+        if (previousWorkspaceEntry()) history.back();
+        else location.assign(headerBack.dataset.parentUrl);
+    });
+    navigation?.addEventListener('currententrychange', updateBack);
+    window.addEventListener('pageshow', updateBack);
+    updateBack();
 })();

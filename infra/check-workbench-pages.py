@@ -160,7 +160,8 @@ def verify_records(panel, label, expect_rows=False):
 
 def verify_dashboard(page, base_url):
     open_page(page, base_url + "/")
-    for label in ("Overview", "Analytics", "Campaign history"):
+    expect(page.locator("#workspace-secondary-navigation").get_by_role("link", name="Analytics", exact=True)).to_have_count(0)
+    for label in ("Overview", "Campaign history"):
         expect(page.locator("#workspace-secondary-navigation").get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     expect(page.locator(".workbench-overview[data-dashboard]")).to_be_visible()
     for metric in ("sent", "delivered", "subscribed", "unsubscribed"):
@@ -255,27 +256,26 @@ def verify_analytics(page, base_url, filters=False):
     for selector in (".analytics-trend-chart", ".analytics-delivery-card", ".analytics-engagement-card",
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
-    expect(content.locator(".analytics-funnel .analytics-funnel-stage")).to_have_count(2)
-    expect(content.locator(".analytics-form-bars")).to_be_visible()
-    expect(content.locator(".analytics-campaign-bars")).to_be_visible()
-    summary_links = content.locator(".analytics-summary-grid a.analytics-summary-card[href]")
-    expect(summary_links).to_have_count(4)
-    for link in summary_links.all():
-        assert urlparse(link.get_attribute("href")).path == "/messages"
-    for selector in ("a.analytics-funnel", "a.analytics-confirmation-ring"):
-        link = content.locator(selector)
-        expect(link).to_be_visible()
-        assert urlparse(link.get_attribute("href")).path in ("/audience", "/subscribers")
-    assert content.locator(".analytics-ring-mark strong").text_content().strip()
-    for link in content.locator(".analytics-form-bar-list a.analytics-form-bar-row").all():
-        assert link.get_attribute("aria-label")
-        assert urlparse(link.get_attribute("href")).path in ("/audience", "/subscribers")
-    for link in content.locator(".analytics-campaign-bars a.analytics-campaign-bar-row").all():
-        assert link.get_attribute("aria-label")
-        assert urlparse(link.get_attribute("href")).path.startswith("/campaigns/")
-    expect(content.locator(".analytics-forms-card table:visible, .analytics-campaign-card table:visible")).to_have_count(0)
-    assert urlparse(content.locator(".analytics-forms-card .analytics-source-link").get_attribute("href")).path in ("/audience", "/subscribers")
-    assert urlparse(content.locator(".analytics-campaign-card .analytics-source-link").get_attribute("href")).path == "/campaigns"
+    expect(content.locator(".analytics-conversion-counts strong")).to_have_count(2)
+    expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
+    form_link = content.locator(".analytics-conversion-summary")
+    expect(form_link).to_be_visible()
+    assert urlparse(form_link.get_attribute("href")).path == "/analytics/forms"
+    rows = content.locator(".analytics-campaign-bar-row")
+    counts = [int(value.split()[0].replace(",", "")) for value in rows.locator("strong").all_text_contents()]
+    assert len(counts) <= 3 and counts == sorted(counts, reverse=True) and all(counts)
+    for link in rows.all():
+        assert urlparse(link.get_attribute("href")).path.endswith("/report")
+    expect(content.locator(".analytics-insight-grid table")).to_have_count(0)
+    for selector, title in [(".analytics-conversion-summary", "Form conversion"), (".analytics-comparison-target", "Campaign comparison")]:
+        detail = page.context.new_page()
+        try:
+            detail.goto(content.locator(selector).get_attribute("href"))
+            expect(detail.locator(".wb-header h1")).to_have_text(title)
+            expect(detail.locator("main table")).to_be_visible()
+            assert "days=" in detail.url
+        finally:
+            detail.close()
     totals = page.locator(".analytics-live-totals")
     expect(totals.locator(".analytics-signal-group")).to_have_count(3)
     expect(totals.locator(".analytics-signal-row")).to_have_count(10)

@@ -248,11 +248,17 @@ body:has(.wb-auth),.mail-workbench,.wb-auth,.workbench-appearance {font-family:v
 .wb-nav-link,.wb-rail-toggle {font-size:var(--wb-label)}
 .mail-workbench .main-content :is(.btn,.form-control,.custom-select,.dashboard-search-form input,.campaign-filters input,.campaign-filters select,.campaign-page-actions a,.campaign-toolbar .nav-link,.analytics-period-form select,.analytics-period-form button,.dashboard-period-form select,.dashboard-period-form button,.dashboard-export-link,.overview-primary-link) {font-size:var(--wb-control)}
 .mail-workbench .main-content :is(.dashboard-panel-heading h3,.campaign-panel-heading h3,.analytics-panel-heading h3,.analytics-live-heading h3,.overview-panel h3) {font-size:clamp(1.125rem,1rem + .35vw,1.35rem)}
-.mail-workbench .main-content :is(.dashboard-metric-label,.analytics-card-label,.campaign-health-card>span,.analytics-signal-label,.analytics-funnel-stage>span:first-child,.analytics-source-link,.dashboard-performance-table,.wb-records>table) {font-size:var(--wb-label)}
+.mail-workbench .main-content :is(.dashboard-metric-label,.analytics-card-label,.campaign-health-card>span,.analytics-signal-label,.dashboard-performance-table,.wb-records>table) {font-size:var(--wb-label)}
 .mail-workbench .main-content :is(.analytics-card-icon + div small,.dashboard-chart-legend,.analytics-legend,.campaign-chart-legend,.campaign-filters label,.analytics-period-form label,.analytics-live-badge,.analytics-period-pill,.campaign-date-pill,.campaign-health-card small,.dashboard-eyebrow,.analytics-eyebrow,.campaign-eyebrow,.analytics-panel-heading p,.campaign-panel-heading p,.campaign-kicker) {font-size:var(--wb-caption)}
 .mail-workbench .main-content :is(.analytics-summary-card strong,.campaign-health-card strong,.dashboard-metric strong) {font-size:clamp(1.5rem,1.25rem + .9vw,2.1rem);overflow-wrap:anywhere}
 .mail-workbench .main-content :is(.analytics-heading h2,.campaign-page-top h2,.dashboard-welcome h2) {font-size:clamp(1.55rem,1.25rem + 1vw,2.15rem)}
 .mail-workbench :is(input,textarea)::placeholder {font-style:normal}
+.wb-editor-actions {gap:.5rem}
+/* Record names and chart labels act as navigation without inline link styling. */
+:is(.mail-workbench main.main-content,.wb-auth) a[href],
+:is(.mail-workbench main.main-content,.wb-auth) a[href]:is(:hover,:focus-visible),
+.mail-workbench main.main-content a[href]:is(:hover,:focus-visible) :is(.analytics-campaign-bar-heading,.analytics-signal-label)>span {text-decoration:none}
+.mail-workbench main.main-content :is(td,th) a[href]:not(.btn,.badge,.dropdown-item):hover {background-color:var(--ui-raised);border-radius:.35rem}
 /* Bootstrap alert rows are direct children of the shell on the native pages. */
 .mail-workbench .main-content > .row {margin-inline:0}
 .mail-workbench main.main-content {container:workspace-content / inline-size}

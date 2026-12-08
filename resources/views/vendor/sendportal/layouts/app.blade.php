@@ -12,7 +12,7 @@
     $isOwner = $workspace && $user->ownsWorkspace($workspace);
     $links = [
         ['Dashboard', 'sendportal.dashboard', 'sendportal.dashboard', 'th-large'],
-        ['Analytics', 'activity.show', 'activity.show', 'signal'],
+        ['Analytics', 'activity.show', 'activity.*', 'signal'],
         ['Campaigns', 'sendportal.campaigns.index', 'sendportal.campaigns.*', 'paper-plane'],
         ['Templates', 'sendportal.templates.index', 'sendportal.templates.*', 'clone'],
         ['Subscribers', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
@@ -32,6 +32,15 @@
     }
     $title = $workspace?->name ?? __('Workspace');
     $isDashboard = request()->routeIs('sendportal.dashboard');
+    $parentRoute = 'sendportal.dashboard';
+    foreach (array_merge($links, $settings) as [, $index, $pattern]) {
+        if (!request()->routeIs($index) && request()->routeIs($pattern)) $parentRoute = $index;
+    }
+    if (request()->routeIs('editor.*')) $parentRoute = 'sendportal.campaigns.index';
+    if (request()->routeIs('sendportal.tags.*')) $parentRoute = 'sendportal.subscribers.index';
+    if (request()->routeIs('profile.edit', 'profile.password.*')) $parentRoute = 'profile.show';
+    if (request()->routeIs('workspaces.edit')) $parentRoute = 'workspaces.index';
+    if (request()->routeIs('activity.reports')) $parentRoute = 'sendportal.dashboard';
 @endphp
 <div class="mail-workbench" data-workbench data-workspace-directory="{{ route('workspaces.index') }}">
     <a class="wb-skip" href="#workspace-main">Skip to content</a>
@@ -47,7 +56,6 @@
                 <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="3"/><path d="M7.5 3v14"/></svg>
                 <span class="wb-nav-label" data-toggle-label>Collapse sidebar</span>
             </button>
-            <button type="button" class="wb-rail-toggle wb-secondary-toggle" id="wb-secondary-toggle" aria-controls="workspace-secondary-navigation" aria-expanded="true" aria-label="Hide section navigation"><i class="fas fa-columns wb-nav-icon" aria-hidden="true"></i><span class="wb-nav-label" data-secondary-toggle-label>Hide sections</span></button>
         </div>
         <nav class="mail-sidebar-nav" aria-label="Main navigation">
             @foreach ([$links, $settings] as $group)
@@ -86,6 +94,7 @@
     <div class="wb-page">
         <header class="wb-header" @if($isDashboard) data-dashboard-header @endif>
             <button type="button" class="wb-mobile-toggle" aria-controls="workspace-navigation" aria-expanded="false" aria-label="Open navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
+            <button type="button" class="wb-header-back" aria-label="Go back" title="Go back" data-parent-url="{{ route($parentRoute) }}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
             @if($isDashboard)
                 <div class="dashboard-heading"><h1>Dashboard</h1></div>
                 <form action="{{ route('sendportal.dashboard') }}#dashboard-performance" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">

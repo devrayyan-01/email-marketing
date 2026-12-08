@@ -45,7 +45,7 @@
                                     {{ __('Send Password Reset Link') }}
                                 </button>
 
-                                <a class="btn btn-link" href="{{ route('login') }}">
+                                <a class="btn btn-light" href="{{ route('login') }}">
                                     {{ __('Login') }}
                                 </a>
                             </div>

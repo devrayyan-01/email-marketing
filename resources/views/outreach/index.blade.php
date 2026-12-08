@@ -73,7 +73,7 @@
                         </nav>
                     @endif
                     @if($status !== 'all')
-                        <a class="d-inline-block mb-2" href="{{ route('outreach.index') }}">Show all sequences</a>
+                        <a class="btn btn-light btn-sm mb-2" href="{{ route('outreach.index') }}">Show all sequences</a>
                     @endif
                     <div class="wb-records" tabindex="0" aria-label="Follow-up sequences">
                     @forelse ($visibleSequences as $sequence)

@@ -90,7 +90,7 @@
                 </div>
 
                 <hr>
-                <p class="text-center">{{ __('Already got an account?') }} <a href="{{ route('login') }}">{{ __('Login') }}</a></p>
+                <p class="text-center">{{ __('Already got an account?') }} <a class="btn btn-light" href="{{ route('login') }}">{{ __('Login') }}</a></p>
             </div>
         </div>
     </div>

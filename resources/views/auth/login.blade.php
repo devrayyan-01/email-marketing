@@ -30,10 +30,10 @@
         </form>
         <div class="wb-auth__links">
             @if(config('sendportal-host.auth.password_reset'))
-                <a href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
+                <a class="btn btn-light" href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
             @endif
             @if(config('sendportal-host.auth.register'))
-                <a href="{{ route('register') }}">{{ __('Create an account') }}</a>
+                <a class="btn btn-light" href="{{ route('register') }}">{{ __('Create an account') }}</a>
             @endif
         </div>
     </section>

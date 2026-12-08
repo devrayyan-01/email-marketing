@@ -51,7 +51,6 @@
             </section>
         </div>
     </section>
-    <a class="analytics-history-link" href="{{ route('activity.reports') }}">Campaign history and subscriber growth <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
 </div>
 @endsection
 

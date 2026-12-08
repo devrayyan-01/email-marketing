@@ -59,11 +59,10 @@ def verify_analytics(page, workspace):
     for selector in (".analytics-trend-chart", ".analytics-delivery-card", ".analytics-engagement-card",
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
-    expect(content.locator(".analytics-funnel .analytics-funnel-stage")).to_have_count(2)
-    expect(content.locator(".analytics-form-bars")).to_be_visible()
+    expect(content.locator(".analytics-conversion-counts strong")).to_have_count(2)
     expect(content.locator(".analytics-campaign-bars")).to_be_visible()
     expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
-    expect(content.locator("a.analytics-confirmation-ring")).to_be_visible()
+    expect(content.locator("a.analytics-conversion-summary")).to_be_visible()
     assert content.locator(".analytics-ring-mark strong").text_content().strip()
     for link in content.locator(".analytics-campaign-bars a.analytics-campaign-bar-row").all():
         assert urlparse(link.get_attribute("href")).path.startswith("/campaigns/")

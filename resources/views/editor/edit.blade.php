@@ -22,7 +22,7 @@
 @endpush
 
 @section('content')
-    <div class="mb-3"><a href="{{ route('editor.index') }}">← All draft designs</a> · <a href="{{ route('sendportal.campaigns.preview', $campaign->id) }}">Campaign preview and sending</a></div>
+    <div class="mb-3 d-flex flex-wrap wb-editor-actions"><a class="btn btn-light" href="{{ route('editor.index') }}">← All draft designs</a> <a class="btn btn-light" href="{{ route('sendportal.campaigns.preview', $campaign->id) }}">Campaign preview and sending</a></div>
     <h3>{{ $campaign->name }}</h3>
     <p class="editor-help text-muted">Drag sections and edit text in the canvas. Images are stored for this workspace. The unsubscribe footer is added when you save and cannot be removed in the editor.</p>
     @if ($campaign->draft && $role !== 'reviewer')

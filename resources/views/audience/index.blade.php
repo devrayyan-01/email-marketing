@@ -29,10 +29,10 @@
     @forelse($forms as $form)
         <div class="card mb-4" id="audience-form-{{ $form->id }}"><div class="card-body">
             <h4>{{ $form->name }}</h4>
-            <p>Public link: <a href="{{ route('audience.public.show', $form->public_id) }}" target="_blank" rel="noopener">{{ route('audience.public.show', $form->public_id) }}</a></p>
+            <p><a class="btn btn-light btn-sm" href="{{ route('audience.public.show', $form->public_id) }}" target="_blank" rel="noopener">Open signup form</a></p>
             <h5>Welcome sequence</h5>
             @forelse($steps->get($form->id, collect()) as $step)
-                <p>Step {{ $step->step_number }} · {{ $step->subject }} · {{ $step->delay_minutes }} minutes after confirmation · <a href="{{ route('editor.campaigns.edit', $step->campaign_id) }}">Edit and review</a></p>
+                <p>Step {{ $step->step_number }} · {{ $step->subject }} · {{ $step->delay_minutes }} minutes after confirmation · <a class="btn btn-light btn-sm" href="{{ route('editor.campaigns.edit', $step->campaign_id) }}">Edit and review</a></p>
             @empty <p>@include('workbench.empty', ['message' => 'No welcome steps yet.'])</p> @endforelse
             <details class="wb-disclosure" @if($errors->any()) open @endif>
                 <summary>Add welcome step</summary>

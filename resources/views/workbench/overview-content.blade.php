@@ -117,7 +117,7 @@
                 <h3 id="campaigns-title">Completed campaigns</h3>
                 <p>Delivery and engagement for completed sends · {{ number_format($campaignCount) }} records</p>
             </div>
-            <a href="{{ route('sendportal.campaigns.index') }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn btn-sm btn-light" aria-label="All campaigns" href="{{ route('sendportal.campaigns.index') }}"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
         <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Completed campaigns, scroll for more rows">
             <table class="overview-table">
@@ -179,7 +179,7 @@
                 <h3 id="subscribers-title">Recent subscribers</h3>
                 <p>Latest contacts in this workspace · {{ number_format($recentSubscribers->count()) }} contacts</p>
             </div>
-            <a href="{{ route('sendportal.subscribers.index') }}">View all <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn btn-sm btn-light" aria-label="All subscribers" href="{{ route('sendportal.subscribers.index') }}"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
         <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Recent subscribers, scroll for more rows">
             <table class="overview-table">

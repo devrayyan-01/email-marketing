@@ -23,7 +23,7 @@
                     <tr>
                         <td>{{ $campaign->name }}</td>
                         <td>{{ $review ? ($currentReview ? ucfirst($review->status) : 'Outdated review') : 'Not requested' }}</td>
-                        <td><a href="{{ route('editor.campaigns.edit', $campaign->id) }}">Open editor</a></td>
+                        <td><a class="btn btn-light btn-sm" href="{{ route('editor.campaigns.edit', $campaign->id) }}">Open editor</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="3">@include('workbench.empty', ['message' => 'No draft campaigns yet.'])</td></tr>

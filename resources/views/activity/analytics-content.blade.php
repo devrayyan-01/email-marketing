@@ -1,7 +1,6 @@
 @php
     $dailyRows = collect($daily ?? []);
-    $formRows = collect($forms ?? []);
-    $campaignRows = collect($campaigns ?? []);
+    $topCampaigns = collect($campaigns ?? [])->where('sent', '>', 0)->take(3);
     $kpi = $kpis ?? [];
     $conversion = $conversions ?? [];
     $series = ['sent' => 'Sent', 'delivered' => 'Delivered', 'opened' => 'Opened', 'clicked' => 'Clicked'];
@@ -11,8 +10,8 @@
     $labelStep = max(1, (int) ceil(max(1, $pointCount - 1) / 6));
     $axisPoints = collect($series)->mapWithKeys(fn ($label, $key) => [$key => $dailyRows->map(fn ($row, $index) => round(48 + ($pointCount <= 1 ? 0 : $index * 712 / ($pointCount - 1)), 1).','.round(220 - ((int) ($row[$key] ?? 0) * 184 / $axisTop), 1))->implode(' ')]);
     $confirmationRate = $conversion['confirmation_rate'] ?? null;
-    $campaignMax = max(1, (int) $campaignRows->max('sent'));
-    $formDestination = auth()->user()->ownsCurrentWorkspace() ? route('audience.index') : route('sendportal.subscribers.index');
+    $campaignMax = max(1, (int) $topCampaigns->max('sent'));
+    $formDestination = route('activity.forms', ['days' => $days]);
 @endphp
 
 <div id="analytics-content" data-workspace="{{ $workspace->id }}" data-revision="{{ $revision ?? $counts['revision'] ?? 0 }}" data-days="{{ $days }}">
@@ -45,34 +44,32 @@
 
     <div class="analytics-insight-grid">
         <section class="analytics-panel analytics-forms-card" aria-labelledby="analytics-forms-title">
-            <div class="analytics-panel-heading"><div><h3 id="analytics-forms-title">Form conversion</h3><p>Submissions received in the selected period</p></div>@if(auth()->user()->ownsCurrentWorkspace())<a class="analytics-source-link" href="{{ route('audience.index') }}">Manage forms <i class="fas fa-arrow-right" aria-hidden="true"></i></a>@else<a class="analytics-source-link" href="{{ route('sendportal.subscribers.index') }}">View subscribers <i class="fas fa-arrow-right" aria-hidden="true"></i></a>@endif</div>
-            <div class="analytics-conversion-visual">
-                <a class="analytics-funnel" href="{{ $formDestination }}" aria-label="Open {{ auth()->user()->ownsCurrentWorkspace() ? 'form management' : 'subscribers' }}. {{ number_format((int) ($conversion['submitted'] ?? 0)) }} submissions requested; {{ number_format((int) ($conversion['cohort_confirmed'] ?? 0)) }} of those confirmed; confirmation rate {{ $confirmationRate === null ? 'unavailable' : number_format($confirmationRate, 1).' percent' }}.">
-                    <span class="analytics-funnel-stage"><span><span>Submitted</span><strong>{{ number_format((int) ($conversion['submitted'] ?? 0)) }}</strong></span><span class="analytics-funnel-track"><span style="width:{{ (int) ($conversion['submitted'] ?? 0) > 0 ? 100 : 0 }}%"></span></span></span>
-                    <span class="analytics-funnel-stage is-confirmed"><span><span>Confirmed</span><strong>{{ number_format((int) ($conversion['cohort_confirmed'] ?? 0)) }}</strong></span><span class="analytics-funnel-track"><span style="width:{{ max(0,min(100,(float) ($confirmationRate ?? 0))) }}%"></span></span></span>
-                </a>
-                <a class="analytics-confirmation-ring{{ $confirmationRate === null ? ' is-unavailable' : '' }}" href="{{ $formDestination }}" aria-label="Confirmation rate {{ $confirmationRate === null ? 'unavailable' : number_format($confirmationRate, 1).' percent' }}. Open {{ auth()->user()->ownsCurrentWorkspace() ? 'form management' : 'subscribers' }}."><span class="analytics-ring-mark" style="--ring-rate:{{ max(0,min(100,(float) ($confirmationRate ?? 0))) }}%"><span><strong>{{ $confirmationRate === null ? 'Unavailable' : number_format($confirmationRate, 1).'%' }}</strong><small>confirmed</small></span></span></a>
+            <div class="analytics-panel-heading">
+                <h3 id="analytics-forms-title">Form conversion</h3>
             </div>
-            <p class="analytics-method-note">{{ $confirmationRate === null ? '' : 'Includes confirmations after the period.' }} {{ number_format((int) ($conversion['confirmed'] ?? 0)) }} confirmations occurred during these {{ $days }} days.</p>
-            <div class="analytics-form-bars" aria-label="Confirmation rate by form"><h4>By form</h4>
-                <div class="analytics-form-bar-list wb-records" tabindex="0" aria-label="Form conversion chart, scroll for more forms">
-                    @forelse($formRows as $form)
-                        <a class="analytics-form-bar-row" href="{{ auth()->user()->ownsCurrentWorkspace() ? route('audience.index').'#audience-form-'.$form['id'] : route('sendportal.subscribers.index') }}" aria-label="{{ $form['name'] }}: {{ number_format((int) $form['submitted']) }} submitted, {{ number_format((int) $form['confirmed']) }} confirmed, rate {{ $form['confirmation_rate'] === null ? 'unavailable' : number_format($form['confirmation_rate'], 1).' percent' }}. Open {{ auth()->user()->ownsCurrentWorkspace() ? 'this form in management' : 'subscribers' }}."><span class="analytics-form-bar-heading"><span>{{ $form['name'] }}</span><strong>{{ $form['confirmation_rate'] === null ? 'Unavailable' : number_format($form['confirmation_rate'], 1).'%' }}</strong></span><span class="analytics-form-bar-track" aria-hidden="true"><span style="width:{{ max(0,min(100,(float) ($form['confirmation_rate'] ?? 0))) }}%"></span></span><small>{{ number_format((int) $form['submitted']) }} submitted · {{ number_format((int) $form['confirmed']) }} confirmed</small></a>
-                    @empty
-                        <p class="analytics-empty">No signup forms in this workspace.</p>
-                    @endforelse
-                </div>
-            </div>
+            <a class="analytics-conversion-summary" href="{{ $formDestination }}">
+                <span class="analytics-ring-mark" style="--ring-rate:{{ max(0, min(100, (float) $confirmationRate)) }}%">
+                    <span><strong>{{ $confirmationRate === null ? '—' : number_format($confirmationRate, 1).'%' }}</strong><small>confirmed</small></span>
+                </span>
+                <span class="analytics-conversion-counts">
+                    <span>Submissions <strong>{{ number_format($conversion['submitted']) }}</strong></span>
+                    <span>Confirmations <strong>{{ number_format($conversion['cohort_confirmed']) }}</strong></span>
+                </span>
+            </a>
         </section>
 
         <section class="analytics-panel analytics-campaign-card" aria-labelledby="analytics-campaign-title">
-            <div class="analytics-panel-heading"><div><h3 id="analytics-campaign-title">Campaign comparison</h3><p>Engagement with emails sent in this period</p></div><a class="analytics-source-link" href="{{ route('sendportal.campaigns.index') }}">All campaigns <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
-            <div class="analytics-campaign-legend" aria-hidden="true"><span class="is-sent">Sent</span><span class="is-opened">Opened</span><span class="is-clicked">Clicked</span></div>
-            <div class="analytics-campaign-bars wb-records" tabindex="0" aria-label="Campaign comparison chart, scroll for more campaigns">
-                @forelse($campaignRows as $campaign)
-                    <a class="analytics-campaign-bar-row" href="{{ route('sendportal.campaigns.status', $campaign['id']) }}" aria-label="Open {{ $campaign['name'] }}: {{ number_format((int) $campaign['sent']) }} sent, {{ number_format((int) $campaign['opened']) }} opened, {{ number_format((int) $campaign['clicked']) }} clicked; open rate {{ $campaign['open_rate'] === null ? 'unavailable' : number_format($campaign['open_rate'], 1).' percent' }}, click rate {{ $campaign['click_rate'] === null ? 'unavailable' : number_format($campaign['click_rate'], 1).' percent' }}, {{ number_format((int) $campaign['bounced']) }} bounced, {{ number_format((int) $campaign['complained']) }} complained"><span class="analytics-campaign-bar-heading"><span>{{ $campaign['name'] }}</span><strong>{{ number_format((int) $campaign['sent']) }} sent</strong></span><span class="analytics-campaign-bar-series" aria-hidden="true"><span class="is-sent" style="width:{{ (int) $campaign['sent'] / $campaignMax * 100 }}%"></span><span class="is-opened" style="width:{{ (int) $campaign['opened'] / $campaignMax * 100 }}%"></span><span class="is-clicked" style="width:{{ (int) $campaign['clicked'] / $campaignMax * 100 }}%"></span></span><span class="analytics-campaign-bar-caption"><span>Open {{ $campaign['open_rate'] === null ? 'unavailable' : number_format($campaign['open_rate'], 1).'%' }}</span><span>Click {{ $campaign['click_rate'] === null ? 'unavailable' : number_format($campaign['click_rate'], 1).'%' }}</span><span>{{ number_format((int) $campaign['bounced']) }} bounced · {{ number_format((int) $campaign['complained']) }} complained</span></span></a>
+            <div class="analytics-panel-heading">
+                <div><h3 id="analytics-campaign-title"><a class="analytics-comparison-target" href="{{ route('activity.campaigns', ['days' => $days]) }}">Campaign comparison</a></h3><p>Top campaigns by emails sent</p></div>
+            </div>
+            <div class="analytics-campaign-bars">
+                @forelse($topCampaigns as $campaign)
+                    <a class="analytics-campaign-bar-row" href="{{ route('sendportal.campaigns.reports.index', $campaign['id']) }}">
+                        <span class="analytics-campaign-bar-heading"><span>{{ $campaign['name'] }}</span><strong>{{ number_format($campaign['sent']) }} sent</strong></span>
+                        <span class="analytics-signal-track" aria-hidden="true"><span style="width:{{ $campaign['sent'] / $campaignMax * 100 }}%"></span></span>
+                    </a>
                 @empty
-                    <p class="analytics-empty">No campaigns in this workspace.</p>
+                    <p class="analytics-empty">No campaign emails sent in this period.</p>
                 @endforelse
             </div>
         </section>

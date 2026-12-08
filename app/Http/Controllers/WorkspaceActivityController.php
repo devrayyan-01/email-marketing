@@ -36,8 +36,12 @@ class WorkspaceActivityController extends Controller
         $workspace = $request->user()->currentWorkspace();
         abort_unless($workspace && $request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
+        $days = $request->integer('days', 30);
+        if ($request->routeIs('activity.forms', 'activity.campaigns')) {
+            return view('activity.detail', $analytics->data($workspace->id, $days) + ['isForms' => $request->routeIs('activity.forms')]);
+        }
         $counts = $activity->snapshot($workspace->id);
-        return view('activity.show', $analytics->data($workspace->id, $request->integer('days', 30)) + [
+        return view('activity.show', $analytics->data($workspace->id, $days) + [
             'workspace' => $workspace, 'counts' => $counts, 'revision' => $counts['revision'],
             'labels' => WorkspaceActivity::LABELS,
         ]);

@@ -20,12 +20,9 @@
                     @endif
 
                     {{ __('Before proceeding, please check your email for a verification link.') }}
-                    {{ __('If you did not receive the email') }},
-                        <a href="{{ route('verification.resend') }}"
-                           onclick="event.preventDefault(); document.getElementById('verification-resend-form').submit();"
-                        >{{ __('click here to request another') }}</a>.
-                    <form id="verification-resend-form" action="{{ route('verification.resend') }}" method="POST" style="display: none;">
-                        {{ csrf_field() }}
+                    <form action="{{ route('verification.resend') }}" method="POST">
+                        @csrf
+                        <button class="btn btn-light" type="submit">{{ __('Resend verification email') }}</button>
                     </form>
                 </div>
             </div>
