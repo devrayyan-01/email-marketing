@@ -9,6 +9,7 @@ use App\Services\CampaignWorkbench;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Sendportal\Base\Facades\Sendportal;
 use Sendportal\Base\Http\Controllers\Campaigns\CampaignsController;
 
 final class CampaignWorkbenchController extends CampaignsController
@@ -21,6 +22,20 @@ final class CampaignWorkbenchController extends CampaignsController
     public function sent(): View
     {
         return view('sendportal::campaigns.index', $this->viewData(request(), 'sent'));
+    }
+
+    public function status(int $id): View
+    {
+        $workspaceId = Sendportal::currentWorkspaceId();
+        $campaign = $this->campaigns->find($workspaceId, $id, ['status']);
+        $progress = DB::table('sendportal_messages')
+            ->where('workspace_id', $workspaceId)
+            ->where('source_type', $campaign->getMorphClass())
+            ->where('source_id', $campaign->id)
+            ->selectRaw('count(*) as total, count(sent_at) as submitted')
+            ->first();
+
+        return view('workbench.campaign-status', compact('campaign', 'progress'));
     }
 
     public function live(Request $request, Workspace $workspace): View

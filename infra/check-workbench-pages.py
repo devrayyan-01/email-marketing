@@ -480,7 +480,37 @@ def verify_analytics(page, base_url, filters=False):
             expect(page.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(int(days))
 
 
+def verify_campaign_status(page, base_url):
+    open_page(page, base_url + "/campaigns/sent?days=all&status=4")
+    row = page.locator(".campaign-table tr[data-campaign-id]").first
+    if not row.count():
+        return
+    name = row.locator(".campaign-name-link").inner_text()
+    report_url = row.locator(".campaign-name-link").get_attribute("href")
+    row.locator(".campaign-name-link").click()
+    expect(page).to_have_url(report_url)
+    sidebar = page.locator("#workspace-secondary-navigation")
+    status = sidebar.get_by_role("link", name="Campaign status", exact=True)
+    status_url = status.get_attribute("href")
+    response = page.request.get(status_url, max_redirects=0)
+    assert response.status == 200, f"Campaign status returned HTTP {response.status}"
+    status.click()
+    expect(page).to_have_url(status_url)
+    expect(page.locator(".wb-header h1")).to_have_text("Campaign status")
+    expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+    expect(status).to_have_attribute("aria-current", "page")
+    report = sidebar.get_by_role("link", name="Campaign report", exact=True)
+    report.click()
+    expect(page).to_have_url(report_url)
+    expect(report).to_have_attribute("aria-current", "page")
+    page.go_back()
+    expect(page).to_have_url(status_url)
+    expect(status).to_have_attribute("aria-current", "page")
+
+
 def verify_campaigns(page, base_url, filters=False):
+    if filters:
+        verify_campaign_status(page, base_url)
     open_page(page, base_url + "/campaigns")
     secondary = page.locator("#workspace-secondary-navigation")
     for report in ("Campaign report", "Recipients", "Opens", "Clicks", "Bounces", "Unsubscribes"):
