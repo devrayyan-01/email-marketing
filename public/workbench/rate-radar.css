@@ -7,7 +7,7 @@
 .rate-spoke {stroke-dasharray:2 3}
 .rate-shape {stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .rate-shape.is-current {stroke:var(--ui-accent);fill:color-mix(in srgb,var(--ui-accent) 24%,transparent)}
-.rate-shape.is-previous {stroke:var(--ui-muted);stroke-dasharray:4 3;fill:color-mix(in srgb,var(--ui-muted) 9%,transparent)}
+.rate-shape.is-previous {stroke:var(--ui-muted);fill:color-mix(in srgb,var(--ui-muted) 9%,transparent)}
 .rate-origin.is-current {fill:var(--ui-accent)}
 .rate-origin.is-previous {fill:none;stroke:var(--ui-muted)}
 .rate-axis {position:absolute;display:grid;align-content:center;justify-items:center;width:max-content;max-width:31%;min-height:2.75rem;text-align:center;line-height:1.2;transform:translate(-50%,-50%);border-radius:.5rem}
@@ -23,7 +23,7 @@
 .rate-legend {display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem 1rem;margin-top:.7rem;font-size:.74rem;color:var(--ui-muted);font-variant-numeric:tabular-nums}
 .rate-legend span {display:inline-flex;align-items:center;gap:.4rem}
 .rate-legend i {width:1.15rem;border-top:3px solid var(--ui-accent)}
-.rate-legend .is-previous i {border-color:var(--ui-muted);border-top-style:dashed}
+.rate-legend .is-previous i {border-color:var(--ui-muted)}
 .rate-header,.rate-tools {display:flex;align-items:center;gap:.45rem}
 .rate-header {justify-content:space-between;flex-wrap:wrap;row-gap:.65rem}
 .rate-tools {max-width:100%;min-width:0}

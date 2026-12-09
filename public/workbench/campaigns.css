@@ -59,7 +59,7 @@
 .campaign-trend-line.is-sent {stroke:var(--camp-accent)}
 .campaign-trend-line.is-opened {stroke:var(--camp-series-two)}
 .campaign-trend-line.is-clicked {stroke:var(--camp-series-three)}
-.campaign-trend-line.is-created {stroke:var(--camp-series-four);stroke-dasharray:4 4}
+.campaign-trend-line.is-created {stroke:var(--camp-series-four)}
 .campaign-chart-values {position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .campaign-bubbles {display:flex;justify-content:center;align-items:center;gap:.15rem;min-height:10.3rem;padding:.6rem .5rem}
 .campaign-bubble {display:grid;place-items:center;flex:none;width:var(--bubble-size);height:var(--bubble-size);border-radius:100%;background:var(--camp-accent);color:var(--ui-on-accent);font-size:.7rem;font-variant-numeric:tabular-nums}

@@ -57,9 +57,9 @@
 .analytics-axis-label {fill:var(--an-muted);font:11px var(--wb-font)}
 .analytics-series {fill:none;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .analytics-series-sent {stroke:var(--an-accent)}
-.analytics-series-delivered {stroke:var(--an-accent-2);stroke-dasharray:10 3}
-.analytics-series-opened {stroke:var(--an-opened);stroke-dasharray:4 4}
-.analytics-series-clicked {stroke:var(--an-clicked);stroke-dasharray:1 5}
+.analytics-series-delivered {stroke:var(--an-accent-2)}
+.analytics-series-opened {stroke:var(--an-opened)}
+.analytics-series-clicked {stroke:var(--an-clicked)}
 .analytics-insight-grid {display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:1rem;align-items:start}
 
 
@@ -115,9 +115,9 @@
 @media(max-width:70rem){.analytics-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-insight-grid {grid-template-columns:1fr}.analytics-signal-groups {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:43rem){.analytics-heading {align-items:start;flex-direction:column}.analytics-heading-controls {width:100%;justify-content:space-between;flex-wrap:wrap}.analytics-summary-grid {gap:.6rem}.analytics-summary-card {min-height:7rem;padding:.8rem;gap:.6rem}.analytics-summary-card strong {font-size:1.4rem}.analytics-card-icon {width:1.8rem;height:1.8rem}.analytics-panel-heading {padding:1rem;flex-wrap:wrap}.analytics-legend {justify-content:start;padding:.25rem 1rem 1rem;gap:.7rem}.analytics-chart-scroll {padding-inline:.25rem}.analytics-conversion-gauge {flex-basis:8rem}.analytics-campaign-bars {padding-inline:1rem}.analytics-signal-groups {grid-template-columns:1fr;padding-inline:1rem}}
 @media(prefers-reduced-motion:reduce){.analytics-workspace * {scroll-behavior:auto!important;transition:none!important}}
-.analytics-legend .analytics-legend-delivered::before {border-color:var(--an-accent-2);border-top-style:dashed}
-.analytics-legend .analytics-legend-opened::before {border-color:var(--an-opened);border-top-style:dashed}
-.analytics-legend .analytics-legend-clicked::before {border-color:var(--an-clicked);border-top-style:dotted}
+.analytics-legend .analytics-legend-delivered::before {border-color:var(--an-accent-2)}
+.analytics-legend .analytics-legend-opened::before {border-color:var(--an-opened)}
+.analytics-legend .analytics-legend-clicked::before {border-color:var(--an-clicked)}
 @media(max-width:43rem) {
     .analytics-chart-scroll svg {min-width:0}
     .analytics-axis-label {font-size:20px}
