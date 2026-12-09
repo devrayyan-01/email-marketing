@@ -186,6 +186,14 @@ try {
     $signals = app(App\Services\WorkspaceActivity::class)->snapshot($other);
     $assert($signals['messages'] === 7 && $signals['submitted'] === 3, 'signal marks must use the full workspace message population');
 
+    $geo = App\Services\LeadGeography::class;
+    $assert($geo::summary($workspace)['unknown'] === 1, 'unknown lead location was inferred');
+    $geo::storeCountry($workspace, "analytics-{$workspace}@example.invalid", $geo::validateCountry('uk'));
+    $geo::storeCountry($other, "analytics-{$other}@example.invalid", $geo::validateCountry('United States'));
+    $mapped = $geo::summary($workspace);
+    $assert(array_keys($mapped['countries']) === ['GB'] && $mapped['unknown'] === 0, 'geography exposed another workspace or omitted the UK');
+    $assert($mapped['countries']['GB']['leads'] === 1 && $mapped['countries']['GB']['sent'] === 5, 'geography counted messages as leads');
+
 } catch (Throwable $e) {
     $failure = $e;
 } finally {

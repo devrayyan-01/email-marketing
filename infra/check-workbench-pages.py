@@ -175,6 +175,9 @@ def assert_unboxed(element):
 def verify_radar(page, report_path, period):
     diagram = page.locator(".rate-radar")
     expect(diagram.get_by_role("heading", name="Performance overview")).to_be_visible()
+    for shape in diagram.locator(".rate-shape").all():
+        expect(shape).to_have_css("stroke-dasharray", "none")
+    expect(diagram.locator(".rate-legend .is-previous i")).to_have_css("border-top-style", "solid")
     expect(diagram.locator(".rate-grid")).to_have_count(4)
     expect(diagram.locator(".rate-legend span")).to_have_count(2)
     axes = diagram.locator("[data-rate]")
@@ -203,10 +206,14 @@ def verify_dashboard(page, base_url):
     expect(page.locator(".dashboard-geography")).to_be_visible()
     month = parse_qs(urlparse(page.locator('.dashboard-metric[data-metric="sent"]').get_attribute("href")).query)["month"]
     verify_radar(page, "/dashboard/records", {"month":month})
-    land = page.locator(".dashboard-coastlines")
-    expect(land).to_have_css("mask-image", re.compile("world-land.svg"))
-    accent = page.locator(".overview-primary-link").first.evaluate("el => getComputedStyle(el).backgroundColor")
-    expect(land).to_have_css("background-color", accent)
+    geo = page.locator(".dashboard-geography")
+    expect(geo.locator("[data-geo-country]")).to_be_visible()
+    expect(geo.locator("[data-geo-map] rect")).to_have_attribute("fill", "url(#geo-dots)")
+    expect(geo.locator("mask image")).to_have_attribute("href", re.compile("world-land.svg"))
+    geo.get_by_role("button", name="Zoom in").click()
+    expect(geo.locator("[data-geo-map]")).not_to_have_attribute("viewBox", "0 0 360 180")
+    geo.get_by_role("button", name="Zoom out").click()
+    expect(geo.locator("[data-geo-map]")).to_have_attribute("viewBox", "0 0 360 180")
     expect(page.locator(".rate-picker summary")).to_be_visible()
     expect(page.locator(".dashboard-period-form select[name=period]")).to_be_visible()
     expect(page.locator(".dashboard-export-link")).to_be_visible()
@@ -362,6 +369,8 @@ def verify_analytics(page, base_url, filters=False):
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
     expect(content.locator(".analytics-conversion-counts strong")).to_have_count(2)
+    for line in content.locator(".analytics-trend-chart polyline").all():
+        expect(line).to_have_css("stroke-dasharray", "none")
     verify_radar(page, "/analytics/records", {"days":["30"]})
     expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
     form_link = content.locator(".analytics-conversion-summary")
@@ -474,6 +483,13 @@ def verify_analytics(page, base_url, filters=False):
 def verify_campaigns(page, base_url, filters=False):
     open_page(page, base_url + "/campaigns")
     secondary = page.locator("#workspace-secondary-navigation")
+    for report in ("Campaign report", "Recipients", "Opens", "Clicks", "Bounces", "Unsubscribes"):
+        dest = secondary.get_by_role("link", name=report, exact=True, include_hidden=True)
+        expect(dest).to_have_count(1)
+        if filters:
+            assert page.request.get(dest.get_attribute("href")).ok
+    for line in page.locator(".campaign-trend-line").all():
+        expect(line).to_have_css("stroke-dasharray", "none")
     for label in ("Draft campaigns", "Sent campaigns"):
         expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     expect(secondary.get_by_role("link", name="Campaign editor", include_hidden=True)).to_have_count(0)

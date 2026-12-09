@@ -1,3 +1,4 @@
+import {displayGeography} from './geography';
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import {liveWorkspacePage} from './workspace-page';
@@ -79,6 +80,11 @@ function updateDashboard(fragment) {
             if (forms[index]) form.replaceWith(forms[index]);
         });
         preservePicker(section, next);
+        if (key === 'geography') {
+            const code = section.querySelector('[data-geo-country]').value;
+            const stillPresent = [...next.querySelector('select').options].some(option => option.value === code);
+            displayGeography(next, stillPresent ? code : '', stillPresent ? Number(section.dataset.geoZoom || 1) : 1);
+        }
         section.replaceWith(next);
         updated = true;
     }

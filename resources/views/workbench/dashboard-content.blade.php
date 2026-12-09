@@ -6,7 +6,6 @@
     $metricLabels = ['sent' => 'Sent', 'delivered' => 'Delivered', 'subscribed' => 'Subscribed', 'unsubscribed' => 'Unsubscribed'];
     $metricIcons = ['sent' => 'fa-paper-plane', 'delivered' => 'fa-check-circle', 'subscribed' => 'fa-user-plus', 'unsubscribed' => 'fa-user-minus'];
     $metricItems = $metrics ?? [];
-    $geographyItems = collect($geography ?? []);
 @endphp
 
 <div class="workbench-overview dashboard-overview" data-dashboard data-workspace="{{ $workspaceId }}" @isset($revision) data-revision="{{ $revision }}" @endisset>
@@ -106,20 +105,6 @@
     <div class="dashboard-detail-grid">
         @include('workbench.rate-radar', ['panelClass' => 'dashboard-panel', 'currentLabel' => 'Month to date',
             'previousLabel' => 'Last month', 'reportRoute' => 'dashboard.records', 'periodFilter' => ['month' => $current_month]])
-        <section class="dashboard-panel dashboard-geography" data-dashboard-region="geography" aria-labelledby="dashboard-geography-title">
-            <div class="dashboard-panel-header"><div><h3 id="dashboard-geography-title">Geography</h3><p>Audience by country</p></div></div>
-            <div class="dashboard-map" role="img" aria-label="Stylized world map; {{ $geographyItems->isEmpty() ? 'country locations unavailable' : 'country counts listed below' }}">
-                <span class="dashboard-coastlines" aria-hidden="true"></span>
-            </div>
-            @if ($geographyItems->isNotEmpty())
-                <div class="dashboard-country-list">
-                    @foreach ($geographyItems->take(4) as $place)
-                        <div><span>{{ $place['country'] ?? $place['name'] ?? 'Unknown' }}</span><strong>{{ number_format((int) ($place['count'] ?? 0)) }}</strong></div>
-                    @endforeach
-                </div>
-            @else
-                <p class="dashboard-geography-empty">Location data will appear when available.</p>
-            @endif
-        </section>
+        @include('workbench.geography')
     </div>
 </div>

@@ -64,7 +64,7 @@ final class DashboardPerformance
             'metrics' => $metrics,
             'months' => $months,
             'recipient' => $recipient,
-            'geography' => [],
+            'geography' => LeadGeography::summary($workspace),
             'rate_comparison' => $comparison,
             'delivery_rate' => $comparison['current']['rates']['delivered'],
             'open_rate' => $comparison['current']['rates']['opened'],
