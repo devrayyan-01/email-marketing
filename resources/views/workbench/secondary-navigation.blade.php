@@ -20,7 +20,21 @@
     }
     $section ??= 'account';
     [$secondaryTitle, , $browseLinks] = $sections[$section];
-    if (request()->routeIs('activity.records', 'dashboard.records')) {
+    $metricLinks = [];
+    $activeMetric = null;
+    if ($section === 'analytics') {
+        $reports = ['sent' => 'Emails sent', 'delivered' => 'Delivery rate', 'opened' => 'Open rate', 'clicked' => 'Click rate'];
+        if (request()->routeIs('activity.records') && ($filters['basis'] ?? null) === 'sent'
+            && !array_diff_key($filters, array_flip(['days', 'basis'])) && isset($reports[request()->route('metric')])) {
+            $activeMetric = request()->route('metric');
+        }
+        foreach ($reports as $metric => $label) {
+            $params = ['metric' => $metric, 'days' => $reportDays, 'basis' => 'sent'];
+            if ($metric === $activeMetric) $params += request()->only('page');
+            $metricLinks[] = [$label, 'activity.records', $params];
+        }
+    }
+    if (!$activeMetric && request()->routeIs('activity.records', 'dashboard.records')) {
         $browseLinks[] = [
             $__env->yieldContent('heading'), request()->route()->getName(),
             ['metric' => request()->route('metric')] + $filters + request()->only('page'),
@@ -80,7 +94,7 @@
         <button type="button" class="wb-secondary-close" aria-label="Hide section navigation" title="Hide section navigation"><i class="fas fa-angle-double-left" aria-hidden="true"></i></button>
     </div>
     <nav class="wb-secondary-nav" aria-label="{{ $secondaryTitle }} destinations">
-        @foreach (['Browse' => $browseLinks, 'Current record' => $contextLinks] as $groupTitle => $items)
+        @foreach (['Browse' => $browseLinks, 'Email performance' => $metricLinks, 'Current record' => $contextLinks] as $groupTitle => $items)
             @if(count($items))
                 <details class="wb-secondary-group" open>
                     <summary>{{ $groupTitle }}</summary>
@@ -92,7 +106,9 @@
                                     $parameters = $item[2] ?? [];
                                     $fragment = $item[3] ?? null;
                                     $href = route($name, $parameters).($fragment ? '#'.$fragment : '');
-                                    $current = request()->routeIs($name) && !$fragment;
+                                    $current = $groupTitle === 'Email performance'
+                                        ? $parameters['metric'] === $activeMetric
+                                        : request()->routeIs($name) && !$fragment;
                                 @endphp
                                 <a class="wb-secondary-link" data-secondary-link="{{ $name }}" href="{{ $href }}" @if($current) aria-current="page" @endif>{{ $label }}</a>
                             @endif

@@ -292,6 +292,23 @@ def verify_reports(page, base_url):
         verify_records(panel, label)
 
 
+def verify_record_row_colors(page):
+    row = page.locator("main .table tbody tr:has(th)").first
+    heading, value = row.locator("th"), row.locator("td").first
+    root = page.locator("html")
+    previous = root.get_attribute("data-theme")
+    try:
+        for theme in ("dark", "light"):
+            root.evaluate("(el, mode) => el.dataset.theme = mode", theme)
+            for hover in (False, True):
+                (value if hover else page.locator(".wb-header h1")).hover()
+                for prop in ("background-color", "color"):
+                    expected = value.evaluate("(el, prop) => getComputedStyle(el).getPropertyValue(prop)", prop)
+                    expect(heading, f"{theme} row heading, hover={hover}").to_have_css(prop, expected)
+    finally:
+        root.evaluate("(el, mode) => mode === null ? delete el.dataset.theme : el.dataset.theme = mode", previous)
+
+
 def verify_analytics(page, base_url, filters=False):
     open_page(page, base_url + "/analytics")
     secondary = page.locator("#workspace-secondary-navigation")
@@ -359,15 +376,22 @@ def verify_analytics(page, base_url, filters=False):
             assert_report_navigation(page, "Analytics", "Overview")
         for index, metric in enumerate(("sent", "delivered", "opened", "clicked")):
             card = content.locator(".analytics-summary-card").nth(index)
-            card.click()
+            label = card.locator(".analytics-card-label").inner_text()
+            destination = secondary.get_by_role("link", name=label, exact=True)
+            expect(destination).to_have_attribute("href", card.get_attribute("href"))
+            (card if index % 2 == 0 else destination).click()
             assert urlparse(page.url).path.endswith("/records/" + metric)
             assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "basis": ["sent"]}
             expect(page.locator("main table")).to_be_visible()
-            assert_report_navigation(page, "Analytics")
+            assert_report_navigation(page, "Analytics", label)
+            if metric == "sent" and page.locator("main tbody th").count():
+                verify_record_row_colors(page)
             page.go_back()
+            expect(destination).to_be_visible()
         content.locator(".analytics-chart-scroll").click()
         assert_report_navigation(page, "Analytics")
         expect(page.locator("main tbody tr")).to_have_count(30)
+        verify_record_row_colors(page)
         first_row = page.locator("main tbody tr").first
         day = first_row.locator("th").inner_text()
         sent = first_row.locator("td").first
@@ -383,6 +407,9 @@ def verify_analytics(page, base_url, filters=False):
             page.get_by_role("button", name=f"Last {days} days", exact=True).click()
             page.wait_for_function("days => new URL(location.href).searchParams.get('days') === days", arg=days)
             expect(range_button).to_have_accessible_name(f"Filter date range, last {days} days")
+            for card in content.locator(".analytics-summary-card").all():
+                label = card.locator(".analytics-card-label").inner_text()
+                expect(secondary.get_by_role("link", name=label, exact=True)).to_have_attribute("href", card.get_attribute("href"))
             expect(page.locator("#analytics-content .analytics-trend-chart")).to_be_visible()
             expect(page.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(int(days))
 

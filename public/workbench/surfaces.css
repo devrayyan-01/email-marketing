@@ -110,6 +110,7 @@
 
 .mail-workbench .table-responsive { border-radius: .9rem; }
 .mail-workbench .table { background: transparent; color: var(--ui-text); }
+.mail-workbench .table th { background-color: transparent; color: inherit; }
 .mail-workbench .table thead th {
     border-bottom: 1px solid var(--ui-line);
     color: var(--ui-muted) !important;
