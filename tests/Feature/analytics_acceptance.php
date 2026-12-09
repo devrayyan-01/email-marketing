@@ -143,6 +143,10 @@ try {
     $assert($report('opened', ['days' => 7, 'basis' => 'sent'])->total() === 1, 'open rate report used the event date instead of the send date');
     $assert($report('sent', ['months' => 6, 'recipient' => "analytics-{$other}@example.invalid"])->total() === 0, 'recipient report crossed workspace boundaries');
     $assert($report('sent', ['all' => 1])->total() === 5, 'all-time record count was limited by date or included foreign messages');
+    $day = ['day' => $today->toDateString(), 'days' => 7];
+    $assert($report('sent', $day)->total() === 1, 'daily sends included another date or workspace');
+    $assert($report('opened', $day)->total() === 2, 'daily opens must use the open date');
+    $assert($report('opened', ['day' => $today->subDay()->toDateString()])->total() === 0, 'empty day included opens from another date');
 } catch (Throwable $e) {
     $failure = $e;
 } finally {

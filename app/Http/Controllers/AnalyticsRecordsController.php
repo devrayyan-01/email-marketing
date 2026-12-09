@@ -22,6 +22,7 @@ final class AnalyticsRecordsController extends Controller
         abort_unless($workspace && $request->user()->workspaces()->whereKey($workspace)->exists(), 403);
         $filters = $request->validate([
             'days' => 'sometimes|in:7,30,90', 'month' => 'sometimes|date_format:Y-m',
+            'day' => 'sometimes|date_format:Y-m-d|before_or_equal:today',
             'months' => 'sometimes|in:3,6,12', 'all' => 'sometimes|in:1',
             'basis' => 'sometimes|in:sent', 'recipient' => 'sometimes|string|max:255',
             'q' => 'nullable|string|max:255', 'performance' => 'sometimes|in:1',
@@ -29,7 +30,10 @@ final class AnalyticsRecordsController extends Controller
         $now = CarbonImmutable::now();
         $end = $now;
         $start = null;
-        if (isset($filters['month'])) {
+        if (isset($filters['day'])) {
+            $start = CarbonImmutable::createFromFormat('!Y-m-d', $filters['day']);
+            $end = $start->endOfDay()->min($now);
+        } elseif (isset($filters['month'])) {
             $start = CarbonImmutable::createFromFormat('!Y-m', $filters['month']);
             $end = $start->endOfMonth()->min($now);
         } elseif (isset($filters['months'])) {
@@ -61,7 +65,7 @@ final class AnalyticsRecordsController extends Controller
         }
         $dateField = $messages && isset($filters['basis']) ? 'sent_at' : $event;
         $query->where('workspace_id', $workspace)->whereNotNull($event);
-        if ($start) $query->whereBetween($dateField, [$start, $end]);
+        if ($start) $query->whereBetween($dateField, [$start, $end->format('Y-m-d H:i:s.u')]);
         $records = $query->addSelect($event.' as occurred_at')->orderByDesc($event)->orderByDesc('id')
             ->paginate(25)->withQueryString();
 

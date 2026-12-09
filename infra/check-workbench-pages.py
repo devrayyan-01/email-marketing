@@ -326,6 +326,13 @@ def verify_analytics(page, base_url, filters=False):
             assert_report_navigation(detail, "Analytics")
             expect(detail.locator("main table")).to_be_visible()
             assert "days=" in detail.url
+            form = detail.locator('main a[href*="#audience-form-"]').first
+            if title == "Form conversion" and form.count():
+                form.click()
+                expect(detail.locator('.mail-sidebar-nav [aria-current="page"]')).to_have_attribute("aria-label", "Audience tools")
+                expect(detail.locator('.wb-secondary-nav [aria-current]')).to_have_text("Signup forms")
+                detail.reload()
+                expect(detail.locator('.wb-secondary-nav [aria-current]')).to_have_text("Signup forms")
         finally:
             detail.close()
     totals = page.locator(".analytics-live-totals")
@@ -361,6 +368,15 @@ def verify_analytics(page, base_url, filters=False):
         content.locator(".analytics-chart-scroll").click()
         assert_report_navigation(page, "Analytics")
         expect(page.locator("main tbody tr")).to_have_count(30)
+        first_row = page.locator("main tbody tr").first
+        day = first_row.locator("th").inner_text()
+        sent = first_row.locator("td").first
+        count = sent.inner_text()
+        sent.get_by_role("link").click()
+        assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "day": [day]}
+        expect(page.locator("main h2")).to_have_text(count + (" message" if count == "1" else " messages"))
+        assert_report_navigation(page, "Analytics", "Sent emails")
+        page.go_back()
         page.go_back()
         for days in ("7", "90", "30"):
             range_button.click()

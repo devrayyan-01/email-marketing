@@ -108,9 +108,10 @@
     function syncFragmentLink() {
         const target = document.getElementById(location.hash.slice(1));
         if (target instanceof HTMLDetailsElement) target.open = true;
+        const sectionHash = target?.dataset.sidebarSection ? '#' + target.dataset.sidebarSection : location.hash;
         for (const link of secondary.querySelectorAll('.wb-secondary-link[href*="#"]')) {
             const url = new URL(link.href);
-            const active = url.pathname === location.pathname && url.hash && url.hash === location.hash;
+            const active = url.pathname === location.pathname && url.hash && url.hash === sectionHash;
             if (active) link.setAttribute('aria-current', 'location');
             else link.removeAttribute('aria-current');
         }
@@ -133,8 +134,8 @@
     mobileToggle.addEventListener('click', () => {
         render(true);
         const section = mainNav.querySelector('a[aria-current="page"]');
-        if (secondaryOpen && section && section.pathname !== location.pathname) {
-            secondary.querySelector('a[aria-current="page"]')?.focus();
+        if (secondaryOpen && section && (section.pathname !== location.pathname || location.hash)) {
+            secondary.querySelector('a[aria-current="location"], a[aria-current="page"]')?.focus();
         }
     });
     close.addEventListener('click', dismiss);

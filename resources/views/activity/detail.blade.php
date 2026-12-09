@@ -24,9 +24,9 @@
                             <tr>
                                 <th scope="row">
                                     @if($isForms && auth()->user()->ownsCurrentWorkspace())
-                                        <a href="{{ route('audience.index') }}#audience-form-{{ $row['id'] }}">{{ $row['name'] }}</a>
+                                        <a data-chart-destination href="{{ route('audience.index') }}#audience-form-{{ $row['id'] }}">{{ $row['name'] }}</a>
                                     @elseif(!$isForms)
-                                        <a href="{{ route('sendportal.campaigns.status', $row['id']) }}">{{ $row['name'] }}</a>
+                                        <a data-chart-destination href="{{ route('sendportal.campaigns.status', $row['id']) }}">{{ $row['name'] }}</a>
                                     @else
                                         {{ $row['name'] }}
                                     @endif

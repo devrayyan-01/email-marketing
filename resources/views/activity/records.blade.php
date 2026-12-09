@@ -4,7 +4,7 @@
 @section('content')
     <section class="card"><div class="card-body">
         <h2>{{ number_format($records->total()) }} {{ $messages ? Str::plural('message', $records->total()) : Str::plural('contact', $records->total()) }}</h2>
-        <p>{{ $start ? ($dateField === 'sent_at' ? 'Sent ' : '').$start->format('j M Y').' – '.$end->format('j M Y') : 'All time' }}@if(isset($filters['recipient'])) · {{ $filters['recipient'] }}@elseif(isset($filters['q']) && $filters['q'] !== '') · Search: {{ $filters['q'] }}@endif</p>
+        <p>{{ $start ? ($dateField === 'sent_at' ? 'Sent ' : '').$start->format('j M Y').(isset($filters['day']) ? '' : ' – '.$end->format('j M Y')) : 'All time' }}@if(isset($filters['recipient'])) · {{ $filters['recipient'] }}@elseif(isset($filters['q']) && $filters['q'] !== '') · Search: {{ $filters['q'] }}@endif</p>
         <div class="wb-records" tabindex="0" aria-label="{{ $title }}">
             <table class="table mb-0"><thead><tr><th>Recipient</th>@if($messages)<th>Subject</th>@endif<th>{{ $showPerformance ? 'Sent' : 'Event time' }}</th>
                 @if($showPerformance) @foreach(['Delivered','Opened','Clicked','Unsubscribed','Complained'] as $label)<th>{{ $label }}</th>@endforeach @endif
