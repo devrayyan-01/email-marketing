@@ -192,11 +192,14 @@
             dirty = false;
         });
         observer?.disconnect();
+        const header = heading.parentElement;
         const resize = () => {
+            doc.documentElement.style.setProperty('--form-gutter', getComputedStyle(header).paddingInlineStart);
             frame.style.height = dialog.dataset.size === 'canvas' ? '88dvh' : Math.ceil(main.getBoundingClientRect().height + 2) + 'px';
         };
         observer = new ResizeObserver(resize);
         observer.observe(main);
+        observer.observe(header);
         resize();
         body.setAttribute('aria-busy', 'false');
     }

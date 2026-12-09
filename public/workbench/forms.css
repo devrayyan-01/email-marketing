@@ -3,18 +3,18 @@ html[data-form-dialogs] .wb-form-launch {display:inline-flex!important;margin-bl
 html[data-form-dialogs] [data-form-section] {display:none!important}
 html:has(#wb-form-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
 #wb-form-dialog {
-    --form-width:36rem;
+    --form-width:32.5rem;--form-gutter:1.5rem;
     width:min(var(--form-width),calc(100% - 2rem));max-width:none;
     max-height:calc(100dvh - 2rem);margin:auto;padding:0;overflow:hidden;
     border:1px solid var(--wb-glass-border);border-radius:1.15rem;
     background:color-mix(in srgb,var(--ui-surface) 94%,transparent);color:var(--ui-text);
     backdrop-filter:blur(20px);box-shadow:0 1.5rem 5rem #0d0a182e;
 }
-#wb-form-dialog[data-size=wide] {--form-width:74rem}
-#wb-form-dialog[data-size=canvas] {--form-width:88rem}
+#wb-form-dialog[data-size=wide] {--form-width:67.5rem;--form-gutter:1.75rem}
+#wb-form-dialog[data-size=canvas] {--form-width:84rem;--form-gutter:1.75rem}
 #wb-form-dialog[open] {display:flex;flex-direction:column;animation:wb-form-enter 160ms ease-out}
 #wb-form-dialog::backdrop {background:rgb(17 13 27 / .46);backdrop-filter:blur(4px)}
-.wb-form-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem clamp(1.1rem,2.4vw,2rem);border-bottom:1px solid var(--ui-line)}
+.wb-form-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem var(--form-gutter);border-bottom:1px solid var(--ui-line)}
 .wb-form-heading h2 {margin:0;color:var(--ui-text);font:650 1.15rem/1.3 var(--wb-font,system-ui)}
 .wb-form-close {display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:.85rem;border:0;background:transparent;color:var(--ui-text)}
 .wb-form-close:hover {background:var(--ui-soft)}
@@ -25,14 +25,18 @@ html:has(#wb-form-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
 html[data-form-frame] :is(.mail-sidebar,.wb-header,.wb-skip,.workbench-appearance,.mail-scroll-handle) {display:none!important}
 html[data-form-frame] :is(body,.mail-workbench) {min-height:0!important;background:transparent!important}
 html[data-form-frame] .wb-page {margin:0!important;padding:0!important}
-html[data-form-frame] .main-content {width:100%;max-width:none;padding:clamp(1rem,2.4vw,2rem)!important}
+html[data-form-frame] {--form-gutter:1.5rem}
+html[data-form-layout=wide],html[data-form-layout=canvas] {--form-gutter:1.75rem}
+html[data-form-frame] .main-content {width:100%;max-width:none;padding:1.35rem var(--form-gutter)!important}
+html[data-form-frame] .main-content > .row:has(> div:only-child > .card:only-child) {margin-inline:0}
+html[data-form-frame] .main-content > .row > div:only-child:has(> .card:only-child) {padding-inline:0}
 html[data-form-frame] .main-content :is(.offset-lg-2,.offset-md-2) {margin-left:0;width:100%;max-width:100%;flex-basis:100%}
 html[data-form-frame] [data-form-section] {display:block!important}
 html[data-form-frame] [data-form-section] > :is(summary,.card-header) {display:none}
 html[data-form-frame] .main-content > [data-form-section] {border:0;background:transparent;box-shadow:none;padding:0;margin:0!important}
 html[data-form-frame] [data-form-section] > .card-body {padding:0}
 html[data-form-frame] .main-content > .row > div > .card:only-child:has(form) {border:0;box-shadow:none;background:transparent}
-html[data-form-frame] .main-content > .row > div > .card:only-child:has(form) > .card-body {padding:.1rem}
+html[data-form-frame] .main-content > .row > div > .card:only-child:has(form) > .card-body {padding:0}
 html[data-form-frame] .main-content > .row > div > .card:only-child:has(form) > .card-header {display:none}
 /* The same label grid serves the native SendPortal forms embedded in every popup. */
 html[data-form-frame] .form-horizontal > .form-group.row {display:block;margin:0 0 1.1rem}
@@ -65,7 +69,8 @@ html[data-form-frame] .wb-editor-actions {gap:.6rem}
 @keyframes wb-form-enter {from {opacity:0;transform:scale(.97)} to {opacity:1;transform:scale(1)}}
 @media (max-width:42rem) {
     #wb-form-dialog {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem)}
-    .wb-form-heading {padding:.6rem .85rem}
+    .wb-form-heading {padding:.6rem 1rem}
+    html[data-form-frame] .main-content {padding:1rem var(--form-gutter)!important}
     .wb-form-body iframe {max-height:calc(100dvh - 5.25rem)}
 }
 @media (prefers-reduced-motion:reduce) {#wb-form-dialog[open] {animation:none}}

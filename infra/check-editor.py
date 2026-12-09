@@ -48,6 +48,21 @@ def verify(project: str, port: int) -> None:
             expect(content.locator(".gjs-block").first).to_be_visible(timeout=15000)
             assert not failures, f"Editor JavaScript errors: {failures}"
 
+            for mode in ("light", "dark"):
+                page.evaluate("m => WorkbenchAppearance.set({mode:m})", mode)
+                for width in (1440,390):
+                    page.set_viewport_size({"width":width,"height":850})
+                    design = content.locator(".wb-editor-canvas").bounding_box()
+                    review = content.locator(".wb-editor-review").bounding_box()
+                    assert design and review
+                    if width == 1440:
+                        assert review["x"] >= design["x"] + design["width"] - 1
+                    else:
+                        assert review["y"] >= design["y"] + design["height"] - 1
+                    expect(page.get_by_role("button", name="Close form")).to_be_in_viewport()
+                    assert content.locator("html").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+            page.set_viewport_size({"width":1440,"height":850})
+
             for asset in ["grapes.min.js", "grapes.min.css", "newsletter.min.js"]:
                 response = context.request.get(f"{base}/vendor/email-editor/{asset}")
                 assert response.status == 200 and len(response.body()) > 1000, f"Local asset missing: {asset}"
