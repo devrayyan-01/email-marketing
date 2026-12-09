@@ -23,6 +23,8 @@
 
 @section('content')
     <div class="mb-3 d-flex flex-wrap wb-editor-actions"><a class="btn btn-light" href="{{ route('editor.index') }}">← All draft designs</a> <a class="btn btn-light" href="{{ route('sendportal.campaigns.preview', $campaign->id) }}">Campaign preview and sending</a></div>
+    <div class="wb-editor-layout">
+    <section class="wb-editor-canvas" aria-label="Campaign design">
     <h3>{{ $campaign->name }}</h3>
     <p class="editor-help text-muted">Drag sections and edit text in the canvas. Images are stored for this workspace. The unsubscribe footer is added when you save and cannot be removed in the editor.</p>
     @if ($campaign->draft && $role !== 'reviewer')
@@ -41,17 +43,19 @@
         </div></div>
     @endif
 
-    <div class="card mt-4 mb-4"><div class="card-header card-header-accent">Review</div><div class="card-body">
+    </section>
+    <aside class="wb-editor-review" aria-label="Campaign review"><h4>Review</h4>
         <p>Approval: <strong>{{ $review ? ($reviewCurrent ? ucfirst($review->status) : 'Outdated review') : 'Not requested' }}</strong>@if ($reviewRequired) · Required before sending @endif</p>
         @if ($review && $review->note) <p>Reviewer note: {{ $review->note }}</p> @endif
         @if ($campaign->draft && $version && $role !== 'reviewer')
             <form method="post" action="{{ route('editor.reviews.request', $campaign->id) }}" class="mb-3">@csrf <button class="btn btn-outline-primary" type="submit">Request review of saved version</button></form>
         @endif
         @if ($campaign->draft && $review && $review->status === 'requested' && in_array($role, ['owner', 'reviewer'], true) && (int) $review->requested_by !== (int) auth()->id())
-            <form method="post" action="{{ route('editor.reviews.approve', $campaign->id) }}" class="mb-2">@csrf <input class="form-control mb-2" name="note" maxlength="1000" placeholder="Optional review note"><button class="btn btn-success" type="submit">Approve current version</button></form>
-            <form method="post" action="{{ route('editor.reviews.reject', $campaign->id) }}">@csrf <input class="form-control mb-2" name="note" maxlength="1000" placeholder="Reason for changes"><button class="btn btn-outline-danger" type="submit">Request changes</button></form>
+            <form method="post" action="{{ route('editor.reviews.approve', $campaign->id) }}" class="mb-2">@csrf <label for="approve-note">Review note (optional)</label><input id="approve-note" class="form-control mb-2" name="note" maxlength="1000"><button class="btn btn-success" type="submit">Approve current version</button></form>
+            <form method="post" action="{{ route('editor.reviews.reject', $campaign->id) }}">@csrf <label for="change-note">Reason for changes</label><input id="change-note" class="form-control mb-2" name="note" maxlength="1000"><button class="btn btn-outline-danger" type="submit">Request changes</button></form>
         @endif
-    </div></div>
+    </aside>
+    </div>
 @endsection
 
 @if ($campaign->draft && $role !== 'reviewer')

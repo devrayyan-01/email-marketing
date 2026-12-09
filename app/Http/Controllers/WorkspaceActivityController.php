@@ -10,6 +10,24 @@ use Illuminate\Support\Facades\DB;
 
 class WorkspaceActivityController extends Controller
 {
+    public function recipients(Request $request, Workspace $workspace)
+    {
+        $user = $request->user();
+        abort_unless($user->currentWorkspaceId() === (int) $workspace->id && $user->workspaces()->whereKey($workspace->id)->exists(), 403);
+        $filters = $request->validate(['q' => 'nullable|string|max:255', 'after' => 'nullable|string|max:255']);
+        $query = DB::table('sendportal_messages')->where('workspace_id', $workspace->id)
+            ->whereNotNull('sent_at')->where('recipient_email', '<>', '')
+            ->selectRaw('lower(recipient_email) AS email')->distinct()->orderBy('email');
+        if (($filters['q'] ?? '') !== '') {
+            $query->where('recipient_email', 'ilike', '%'.addcslashes($filters['q'], '\\%_').'%');
+        }
+        if (isset($filters['after'])) $query->whereRaw('lower(recipient_email) > ?', [$filters['after']]);
+        $rows = $query->limit(26)->get()->pluck('email');
+        $addresses = $rows->take(25)->values();
+        return response()->json(['addresses' => $addresses, 'next' => $rows->count() > 25 ? $addresses->last() : null])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function overview(Request $request, Workspace $workspace, PerformanceDashboardController $dashboard)
     {
         $user = $request->user();
@@ -44,7 +62,7 @@ class WorkspaceActivityController extends Controller
             return view('activity.detail', $analytics->data($workspace->id, $days) + ['isForms' => $request->routeIs('activity.forms')]);
         }
         $counts = $activity->snapshot($workspace->id);
-        return view('activity.show', $analytics->data($workspace->id, $days) + [
+        return view('activity.show', $analytics->data($workspace->id, $days, $request->validate(['recipient' => 'nullable|string|max:255'])['recipient'] ?? '') + [
             'workspace' => $workspace, 'counts' => $counts, 'revision' => $counts['revision'],
             'labels' => WorkspaceActivity::LABELS,
         ]);
@@ -56,7 +74,7 @@ class WorkspaceActivityController extends Controller
         return DB::transaction(function () use ($request, $workspace, $analytics) {
             DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
             $revision = DB::table('workspace_activity')->where('workspace_id', $workspace->id)->value('revision') ?? 0;
-            $data = $analytics->data($workspace->id, $request->integer('days', 30));
+            $data = $analytics->data($workspace->id, $request->integer('days', 30), $request->validate(['recipient' => 'nullable|string|max:255'])['recipient'] ?? '');
             return response()->view('activity.analytics-content', $data + compact('workspace', 'revision'))
                 ->header('Cache-Control', 'private, no-store');
         });

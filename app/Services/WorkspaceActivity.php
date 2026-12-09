@@ -22,7 +22,7 @@ class WorkspaceActivity
             SELECT coalesce((SELECT revision FROM workspace_activity WHERE workspace_id = w.id), 0) AS revision,
                 c.campaigns, c.queued, c.sending,
                 (SELECT count(*) FROM outreach_events WHERE workspace_id = w.id AND event_type = 'reply') AS replies,
-                s.contacts, s.optouts, m.submitted, m.delivered, m.bounces, m.complaints
+                s.contacts, s.optouts, m.messages, m.submitted, m.delivered, m.bounces, m.complaints
             FROM workspace w CROSS JOIN LATERAL (
                 SELECT count(*) AS campaigns, count(*) FILTER (WHERE status_id = 2) AS queued,
                     count(*) FILTER (WHERE status_id = 3) AS sending
@@ -31,7 +31,7 @@ class WorkspaceActivity
                 SELECT count(*) AS contacts, count(unsubscribed_at) AS optouts
                 FROM sendportal_subscribers WHERE workspace_id = w.id
             ) s CROSS JOIN LATERAL (
-                SELECT count(sent_at) AS submitted, count(delivered_at) AS delivered,
+                SELECT count(*) AS messages, count(sent_at) AS submitted, count(delivered_at) AS delivered,
                     count(bounced_at) AS bounces, count(complained_at) AS complaints
                 FROM sendportal_messages WHERE workspace_id = w.id
             ) m

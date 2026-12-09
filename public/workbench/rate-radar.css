@@ -24,6 +24,23 @@
 .rate-legend span {display:inline-flex;align-items:center;gap:.4rem}
 .rate-legend i {width:1.15rem;border-top:3px solid var(--ui-accent)}
 .rate-legend .is-previous i {border-color:var(--ui-muted);border-top-style:dashed}
-.dashboard-side-reports {display:grid;align-content:start;gap:1rem;min-width:0}
+.rate-header,.rate-tools {display:flex;align-items:center;gap:.45rem}
+.rate-header {justify-content:space-between;flex-wrap:wrap;row-gap:.65rem}
+.rate-tools {max-width:100%;min-width:0}
+.rate-picker {position:relative;min-width:0}
+.rate-picker summary,.rate-menu {border:1px solid var(--ui-line);border-radius:.85rem;background:var(--ui-surface);color:var(--ui-text)}
+.rate-picker summary {list-style:none;display:flex;align-items:center;gap:.6rem;padding:.45rem .7rem;max-width:min(13rem,48vw);cursor:pointer;font-size:.81rem;font-weight:600}
+.rate-picker summary::-webkit-details-marker {display:none}
+.rate-picker summary span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rate-picker summary i {font-size:.64rem;color:var(--ui-muted)}
+.rate-picker[open] summary i {transform:rotate(180deg)}
+.rate-menu {position:absolute;z-index:8;inset:auto 0 auto auto;width:min(17rem,72vw);margin-top:.35rem;padding:.45rem;box-shadow:var(--wb-glass-shadow)}
+.rate-menu input {width:100%;border:1px solid var(--ui-line);border-radius:.6rem;background:var(--ui-raised);color:var(--ui-text);padding:.45rem .6rem;font-size:.85rem}
+.rate-menu button {display:block;width:100%;text-align:left;background:transparent;color:var(--ui-text);border:0;border-radius:.5rem;padding:.45rem .6rem;font-size:.83rem;overflow-wrap:anywhere}
+.rate-menu button:hover,.rate-menu button:focus-visible,.rate-menu button[aria-pressed=true] {background:var(--ui-soft)}
+.rate-results {max-height:13rem;overflow:auto;overscroll-behavior:contain}
+.rate-menu small:not(:empty) {display:block;padding:.4rem .6rem;color:var(--ui-muted)}
+.rate-radar:has(.rate-picker[open]) {position:relative;z-index:3;overflow:visible}
+@media(max-width:40rem){.rate-header {position:relative}.rate-picker {position:static}.rate-menu {left:0;right:auto;max-width:100%}}
 .analytics-chart-pair {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem;align-items:stretch}
 @media(max-width:70rem){.analytics-chart-pair {grid-template-columns:minmax(0,1fr)}}

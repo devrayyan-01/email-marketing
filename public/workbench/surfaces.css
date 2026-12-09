@@ -22,7 +22,7 @@
 .mail-workbench .main-content :is(.form-control,.dashboard-search-form input,.campaign-filters input)::placeholder,.wb-auth .form-control::placeholder {color:var(--ui-muted);opacity:1}
 .mail-workbench .main-content :is(.wb-records,.card-table) table thead th {background:var(--wb-glass)!important;color:var(--ui-muted)!important}
 
-.mail-workbench .main-content .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]),
+.mail-workbench .main-content .btn:not(.note-btn):not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]),
 .mail-workbench .main-content :is(.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button),
 .wb-auth .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-link),.wb-public button:not(.btn-danger) {
     min-height:2.35rem;
@@ -35,10 +35,10 @@
     text-decoration:none;
     transition:filter 160ms ease-out,transform 160ms ease-out,box-shadow 160ms ease-out;
 }
-.mail-workbench .main-content .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]):hover,
+.mail-workbench .main-content .btn:not(.note-btn):not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]):hover,
 .mail-workbench .main-content :is(.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button):hover,
 .wb-auth .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-link):hover,.wb-public button:not(.btn-danger):hover {filter:brightness(.93)}
-.mail-workbench .main-content .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]):active,
+.mail-workbench .main-content .btn:not(.note-btn):not(.btn-danger):not(.btn-outline-danger):not(.btn-warning):not(.btn-link):not(.close):not([data-dismiss="modal"]):active,
 .mail-workbench .main-content :is(.overview-primary-link,.dashboard-export-link,.campaign-editor-link,.campaign-new-link,.dashboard-period-form button,.dashboard-search-form button,.analytics-period-form button,.campaign-filters button):active,
 .wb-auth .btn:not(.btn-danger):not(.btn-outline-danger):not(.btn-link):active,.wb-public button:not(.btn-danger):active {transform:scale(.97)}
 
@@ -66,6 +66,9 @@
 .mail-workbench .card > summary.card-header {
     padding:.875rem 1.125rem;
     font:600 .875rem/1.45 var(--wb-font);
+}
+.mail-workbench .card > .card-header:not(summary) {
+    border-bottom:0;
 }
 .mail-workbench .card-body :is(h2,h3,h4,h5) {
     font:600 1rem/1.35 var(--wb-font);

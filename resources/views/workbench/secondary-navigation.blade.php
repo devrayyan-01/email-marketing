@@ -3,16 +3,16 @@
     $sections = [
         'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports', 'dashboard.records'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports']]],
         'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend','activity.records'], [['Overview', 'activity.show'], ['Delivery and engagement trend', 'activity.trend', ['days' => $reportDays]], ['Form conversion', 'activity.forms', ['days' => $reportDays]], ['Campaign comparison', 'activity.campaigns', ['days' => $reportDays]]]],
-        'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent'], ['Campaign editor', 'editor.index']]],
+        'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
         'subscribers' => ['Subscribers', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All subscribers', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
         'messages' => ['Messages', ['sendportal.messages.*'], [['All messages', 'sendportal.messages.index'], ['Draft messages', 'sendportal.messages.draft']]],
         'replies' => ['Replies', ['replies.*'], [['All replies', 'replies.index']]],
-        'outreach' => ['Outreach', ['outreach.*'], [['Sender connections', 'outreach.index', [], 'outreach-senders'], ['Campaign senders', 'outreach.index', [], 'outreach-campaign-senders'], ['Follow-up sequences', 'outreach.index', [], 'outreach-sequences'], ['Delivery feedback', 'outreach.index', [], 'outreach-feedback']]],
-        'audience' => ['Audience tools', ['audience.*'], [['Signup forms', 'audience.index', [], 'audience-forms'], ['Welcome campaigns', 'audience.index', [], 'audience-welcome'], ['Saved segments', 'audience.index', [], 'audience-segments']]],
+        'outreach' => ['Outreach', ['outreach.*'], [['Outreach', 'outreach.index']]],
+        'audience' => ['Audience tools', ['audience.*'], [['Audience tools', 'audience.index']]],
         'services' => ['Email services', ['sendportal.email_services.*'], [['All services', 'sendportal.email_services.index']]],
-        'users' => ['Manage users', ['users.*'], [['Members', 'users.index', [], 'workspace-members'], ['Invitations', 'users.index', [], 'workspace-invitations'], ['Invite member', 'users.index', [], 'workspace-invite']]],
-        'account' => ['Account and workspaces', ['profile.*', 'workspaces.*', 'api-tokens.*'], [['Profile', 'profile.show'], ['Edit profile', 'profile.edit'], ['Change password', 'profile.password.edit'], ['Workspaces', 'workspaces.index', [], 'workspace-list'], ['Workspace invitations', 'workspaces.index', [], 'workspace-invitations'], ['Add workspace', 'workspaces.index', [], 'workspace-create']]],
+        'users' => ['Manage users', ['users.*'], [['Manage users', 'users.index']]],
+        'account' => ['Account and workspaces', ['profile.*', 'workspaces.*', 'api-tokens.*'], [['Profile', 'profile.show'], ['Workspaces', 'workspaces.index']]],
     ];
     $section = null;
     foreach ($sections as $sectionKey => $definition) {
@@ -50,23 +50,11 @@
         }
         return null;
     };
-    if ($role !== 'reviewer') {
-        $extra = [
-            'campaigns' => [['New campaign', 'sendportal.campaigns.create']],
-            'templates' => [['New template', 'sendportal.templates.create']],
-            'subscribers' => [['Add subscriber', 'sendportal.subscribers.create'], ['Import subscribers', 'sendportal.subscribers.import'], ['New list or tag', 'sendportal.tags.create']],
-            'services' => [['Add email service', 'sendportal.email_services.create']],
-            'account' => [['API tokens', 'api-tokens.index']],
-        ];
-        foreach ($extra[$section] ?? [] as $link) $browseLinks[] = $link;
-    }
+    if ($section === 'account' && $role !== 'reviewer') $browseLinks[] = ['API tokens', 'api-tokens.index'];
     if ($section === 'campaigns' && ($id = $routeId('id', 'campaign'))) {
         $contextLinks[] = ['Current campaign', 'sendportal.campaigns.status', [$id]];
         $record = isset($campaign) && (int) $campaign->id === $id ? $campaign : null;
-        $draft = $record && (bool) ($record->draft ?? false);
         $sent = $record && (bool) ($record->sent ?? false);
-        if ($draft && $role !== 'reviewer') $contextLinks[] = ['Edit campaign', 'sendportal.campaigns.edit', [$id]];
-        if ($draft || request()->routeIs('editor.campaigns.edit')) $contextLinks[] = ['Current design', 'editor.campaigns.edit', [$id]];
         if ($sent || request()->routeIs('sendportal.campaigns.reports.*')) {
             foreach (['index' => 'Campaign report', 'recipients' => 'Recipients', 'opens' => 'Opens', 'clicks' => 'Clicks', 'bounces' => 'Bounces'] as $report => $label) {
                 $contextLinks[] = [$label, 'sendportal.campaigns.reports.'.$report, [$id]];
@@ -75,19 +63,12 @@
     }
     if ($section === 'templates' && ($id = $routeId('template'))) {
         $contextLinks[] = ['Current template', 'sendportal.templates.show', [$id]];
-        if ($role !== 'reviewer') $contextLinks[] = ['Edit template', 'sendportal.templates.edit', [$id]];
     }
-    if ($section === 'subscribers') {
-        if ($id = $routeId('subscriber')) {
-            $contextLinks[] = ['Current subscriber', 'sendportal.subscribers.show', [$id]];
-            if ($role !== 'reviewer') $contextLinks[] = ['Edit subscriber', 'sendportal.subscribers.edit', [$id]];
-        }
-        if (($id = $routeId('tag')) && $role !== 'reviewer') $contextLinks[] = ['Current list or tag', 'sendportal.tags.edit', [$id]];
+    if ($section === 'subscribers' && ($id = $routeId('subscriber'))) {
+        $contextLinks[] = ['Current subscriber', 'sendportal.subscribers.show', [$id]];
     }
     if ($section === 'messages' && ($id = $routeId('id'))) $contextLinks[] = ['Current message', 'sendportal.messages.show', [$id]];
     if ($section === 'replies' && ($id = $routeId('id'))) $contextLinks[] = ['Current reply', 'replies.show', [$id]];
-    if ($section === 'services' && ($id = $routeId('id'))) $contextLinks[] = ['Current service', 'sendportal.email_services.edit', [$id]];
-    if ($section === 'account' && ($id = $routeId('workspace')) && $isOwner) $contextLinks[] = ['Edit workspace', 'workspaces.edit', [$id]];
 @endphp
 <aside id="workspace-secondary-navigation" class="mail-secondary" aria-label="{{ $secondaryTitle }} navigation" data-secondary-section="{{ $section }}">
     <div class="wb-secondary-header">

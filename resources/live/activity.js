@@ -1,8 +1,36 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import {liveWorkspacePage} from './workspace-page';
+import {installRatePicker, preservePicker} from './rate-picker';
 
 const root = document.getElementById('workspace-activity');
+function renderSignal(row, start, filled, total) {
+    const size = Number(row.dataset.pageSize);
+    const lastPage = Math.max(0, Math.ceil(total / size) - 1) * size;
+    start = Math.min(lastPage, Math.max(0, start));
+    const end = Math.min(total, start + size);
+    const units = document.createDocumentFragment();
+    for (let i = start; i < end; i++) {
+        const dash = document.createElement('i');
+        dash.classList.toggle('filled', i < filled);
+        units.append(dash);
+    }
+    row.querySelector('[data-meter]').replaceChildren(units);
+    const totalLabel = row.querySelector('[data-signal-total]');
+    if (totalLabel) totalLabel.textContent = total.toLocaleString();
+    row.querySelector('.analytics-unit-pages').hidden = total <= size;
+    row.querySelector('[data-unit-range]').textContent = (start + 1).toLocaleString() + '\u2013' + end.toLocaleString();
+    row.querySelector('[data-step="-1"]').disabled = start === 0;
+    row.querySelector('[data-step="1"]').disabled = end === total;
+    Object.assign(row.dataset, {start, filled, total});
+}
+root?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-step]');
+    const row = button?.closest('[data-signal]');
+    if (!row) return;
+    const start = Number(row.dataset.start || 0) + Number(button.dataset.step) * Number(row.dataset.pageSize);
+    renderSignal(row, start, Number(row.dataset.filled), Number(row.dataset.total));
+});
 const status = document.getElementById('activity-status');
 const overview = document.getElementById('overview-live');
 const replies = document.getElementById('replies-live');
@@ -26,6 +54,7 @@ function updateReport(updated) {
         const filter = updated.querySelector('.analytics-range');
         if (filter) filter.open = true;
     }
+    preservePicker(current, updated);
     current.replaceWith(updated);
     document.dispatchEvent(new Event('workspace:records-updated'));
     updated.querySelectorAll('.wb-records').forEach((el, i) => {
@@ -76,6 +105,7 @@ function updateDashboard(fragment) {
         next.querySelectorAll('form').forEach((form, index) => {
             if (forms[index]) form.replaceWith(forms[index]);
         });
+        preservePicker(section, next);
         section.replaceWith(next);
         updated = true;
     }
@@ -113,6 +143,16 @@ if (context) {
     let campaignDisplayedUrl = location.href;
     const campaignCache = new Map();
     const campaignRoot = campaigns?.closest('[data-campaigns]');
+    if (analytics || dashboard) {
+        installRatePicker(panel, analytics ? 'analyticsSnapshot' : 'snapshot', receivedRevision => {
+            if (panelRequest || receivedRevision < Math.max(panelRevision, requestedPanelRevision)) {
+                panelGeneration++;
+                panelRequest?.abort();
+                panelRequest = null;
+                refreshPanel(true);
+            }
+        });
+    }
 
     function campaignTab(url) {
         if (!campaignRoot) return null;
@@ -288,12 +328,11 @@ if (context) {
         for (const element of root.querySelectorAll('[data-count]')) {
             element.textContent = Number(snapshot[element.dataset.count]).toLocaleString();
         }
-        for (const group of root.querySelectorAll('.analytics-signal-group')) {
-            const meters = [...group.querySelectorAll('[data-meter]')];
-            const maximum = Math.max(1, ...meters.map(meter => Number(snapshot[meter.dataset.meter]) || 0));
-            for (const meter of meters) {
-                const count = Number(snapshot[meter.dataset.meter]) || 0;
-                meter.style.width = Math.max(0, Math.min(100, count / maximum * 100)) + '%';
+        for (const row of root.querySelectorAll('[data-signal]')) {
+            const count = snapshot[row.dataset.signal];
+            const total = snapshot[row.dataset.base];
+            if (count !== Number(row.dataset.filled) || total !== Number(row.dataset.total)) {
+                renderSignal(row, Number(row.dataset.start || 0), count, total);
             }
         }
     }

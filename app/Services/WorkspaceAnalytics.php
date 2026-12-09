@@ -10,7 +10,7 @@ use Sendportal\Base\Models\Campaign;
 
 final class WorkspaceAnalytics
 {
-    public function data(int $workspace, int $days): array
+    public function data(int $workspace, int $days, string $recipient = ''): array
     {
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
         $now = CarbonImmutable::now();
@@ -121,7 +121,9 @@ final class WorkspaceAnalytics
         return [
             'days' => $days,
             'daily' => $daily,
-            'rate_comparison' => $comparison,
+            'recipient' => $recipient,
+            'rate_comparison' => $recipient === '' ? $comparison
+                : MessageRateComparison::forWorkspace($workspace, $start->subDays($days), $start, $now, $recipient),
             'kpis' => [
                 'sent' => $totals['sent'],
                 'delivered' => $totals['delivered'],

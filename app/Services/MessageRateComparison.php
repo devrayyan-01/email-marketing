@@ -10,11 +10,12 @@ use Illuminate\Support\Facades\DB;
 final class MessageRateComparison
 {
     /** Measure both periods by send date so each outcome belongs to its original denominator. */
-    public static function forWorkspace(int $workspace, CarbonImmutable $previousStart, CarbonImmutable $start, CarbonImmutable $end): array
+    public static function forWorkspace(int $workspace, CarbonImmutable $previousStart, CarbonImmutable $start, CarbonImmutable $end, string $recipient = ''): array
     {
         $rows = DB::table('sendportal_messages')
             ->where('workspace_id', $workspace)
             ->whereBetween('sent_at', [$previousStart, $end])
+            ->when($recipient !== '', fn ($query) => $query->whereRaw('lower(recipient_email) = lower(?)', [$recipient]))
             ->selectRaw('CASE WHEN sent_at >= ? THEN 1 ELSE 0 END AS period', [$start])
             ->selectRaw('count(*) AS sent, count(delivered_at) AS delivered, count(opened_at) AS opened,
                 count(clicked_at) AS clicked, count(unsubscribed_at) AS optouts,

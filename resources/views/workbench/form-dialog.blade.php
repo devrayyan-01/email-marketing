@@ -1,5 +1,5 @@
 @php
-    // Both toolbar and sidebar links use the same named Laravel routes.
+    // Popup buttons use the same named Laravel routes.
     $actions = [
         'sendportal.campaigns.create' => ['New campaign', 'wide'],
         'sendportal.campaigns.edit' => ['Edit campaign', 'wide'],

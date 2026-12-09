@@ -6,16 +6,15 @@ namespace App\Services;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 final class DashboardPerformance
 {
     /**
-     * The chart counts events in their calendar month. The recipient table instead
+     * The trend counts events in their calendar month. The CSV export instead
      * groups messages sent during the selected period, including later outcomes.
      */
-    public function data(int $workspace, string $search = '', int $period = 6): array
+    public function data(int $workspace, string $recipient = '', int $period = 6): array
     {
         $period = $this->period($period);
         $now = CarbonImmutable::now();
@@ -58,16 +57,13 @@ final class DashboardPerformance
             unset($metric);
         }
 
-        $comparison = MessageRateComparison::forWorkspace($workspace, $priorMonth, $now->startOfMonth(), $now);
+        $comparison = MessageRateComparison::forWorkspace($workspace, $priorMonth, $now->startOfMonth(), $now, $recipient);
 
         return [
             'current_month' => $now->format('Y-m'),
             'metrics' => $metrics,
             'months' => $months,
-            'performance' => $this->performanceRows($workspace, $search, $period)
-                ->paginate(25)
-                ->withPath(route('sendportal.dashboard'))
-                ->appends(['q' => $search, 'period' => $period]),
+            'recipient' => $recipient,
             'geography' => [],
             'rate_comparison' => $comparison,
             'delivery_rate' => $comparison['current']['rates']['delivered'],
@@ -76,7 +72,7 @@ final class DashboardPerformance
     }
 
     /**
-     * The same ordered, workspace-scoped result is used by pagination and CSV export.
+     * Export per-recipient counts for the selected dashboard period.
      */
     public function performanceRows(int $workspace, string $search = '', int $period = 6): Builder
     {

@@ -7,9 +7,6 @@
     $metricIcons = ['sent' => 'fa-paper-plane', 'delivered' => 'fa-check-circle', 'subscribed' => 'fa-user-plus', 'unsubscribed' => 'fa-user-minus'];
     $metricItems = $metrics ?? [];
     $geographyItems = collect($geography ?? []);
-    $performanceItems = $performance ?? collect();
-    $performanceCount = method_exists($performanceItems, 'total') ? $performanceItems->total() : $performanceItems->count();
-    $currentPage = method_exists($performanceItems, 'currentPage') ? $performanceItems->currentPage() : 1;
 @endphp
 
 <div class="workbench-overview dashboard-overview" data-dashboard data-workspace="{{ $workspaceId }}" @isset($revision) data-revision="{{ $revision }}" @endisset>
@@ -21,7 +18,7 @@
                         data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
                         data-key="{{ config('broadcasting.connections.reverb.key') }}"
                         data-token="{{ csrf_token() }}"
-                        data-snapshot="{{ route('activity.overview', ['workspace' => $workspaceId, 'dashboard' => 1, 'q' => $search, 'period' => $period, 'page' => $currentPage]) }}">
+                        data-snapshot="{{ route('activity.overview', ['workspace' => $workspaceId, 'dashboard' => 1, 'q' => $search, 'period' => $period, 'recipient' => $recipient]) }}">
                         <small id="overview-status" role="status">Connecting&hellip;</small>
                     </span>
                 @endunless
@@ -73,6 +70,7 @@
             <div class="dashboard-panel-header dashboard-chart-header">
                 <div><h3 id="dashboard-chart-title">Monthly performance</h3><p>Share of monthly events</p></div>
                 <form class="dashboard-period-form" action="{{ route('sendportal.dashboard') }}" method="get">
+                    @if ($recipient !== '')<input type="hidden" name="recipient" value="{{ $recipient }}">@endif
                     @if ($search !== '')<input type="hidden" name="q" value="{{ $search }}">@endif
                     <label class="sr-only" for="dashboard-period">Time period</label>
                     <select id="dashboard-period" name="period" aria-label="Time period">
@@ -106,57 +104,22 @@
     </div>
 
     <div class="dashboard-detail-grid">
-        <section id="dashboard-performance" class="dashboard-panel dashboard-performance" data-dashboard-region="performance" aria-labelledby="dashboard-performance-title">
-            <div class="dashboard-panel-header dashboard-performance-header">
-                <div><h3 id="dashboard-performance-title"><a data-chart-destination href="{{ route('dashboard.records', ['metric' => 'sent', 'months' => $period, 'q' => $search, 'performance' => 1]) }}">Email performance</a></h3><p>{{ number_format($performanceCount) }} records</p></div>
-            <form class="dashboard-search-form" method="get" action="{{ route('sendportal.dashboard') }}" role="search">
-                <input type="hidden" name="period" value="{{ $period }}">
-                <label class="sr-only" for="dashboard-search">Search recipient email</label>
-                <input class="form-control" id="dashboard-search" type="search" name="q" value="{{ $search }}" placeholder="Search email address" autocomplete="off">
-                <button type="submit" aria-label="Search recipients"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-            </form>
-                <a title="Export underlying message counts as CSV" class="dashboard-export-link" href="{{ route('dashboard.export', ['q' => $search, 'period' => $period]) }}"><i class="fas fa-download" aria-hidden="true"></i> Export</a>
+        @include('workbench.rate-radar', ['panelClass' => 'dashboard-panel', 'currentLabel' => 'Month to date',
+            'previousLabel' => 'Last month', 'reportRoute' => 'dashboard.records', 'periodFilter' => ['month' => $current_month]])
+        <section class="dashboard-panel dashboard-geography" data-dashboard-region="geography" aria-labelledby="dashboard-geography-title">
+            <div class="dashboard-panel-header"><div><h3 id="dashboard-geography-title">Geography</h3><p>Audience by country</p></div></div>
+            <div class="dashboard-map" role="img" aria-label="Stylized world map; {{ $geographyItems->isEmpty() ? 'country locations unavailable' : 'country counts listed below' }}">
+                <span class="dashboard-coastlines" aria-hidden="true"></span>
             </div>
-            <div class="dashboard-table-scroll wb-records" tabindex="0" aria-label="Email performance records, scroll for more rows">
-                <table class="dashboard-performance-table">
-                    <thead><tr><th scope="col">Date</th><th scope="col">Email</th><th scope="col">Sent</th><th scope="col">Click rate</th><th scope="col">Delivery rate</th><th scope="col">Opt-out rate</th><th scope="col">Complaint rate</th></tr></thead>
-                    <tbody>
-                        @forelse ($performanceItems as $item)
-                            <tr>
-                                <td><time datetime="{{ $item->date }}">{{ substr($item->date, 0, 10) }}</time></td>
-                                <th scope="row" title="{{ $item->email }}"><a class="dashboard-recipient-link" data-chart-destination href="{{ route('dashboard.records', ['metric' => 'sent', 'months' => $period, 'recipient' => $item->email]) }}"><span class="dashboard-contact-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($item->email, 0, 1)) }}</span>{{ $item->email }}</a></th>
-                                <td>{{ number_format($item->sent) }}</td>
-                                @foreach (['clicked', 'delivered', 'unsubscribed', 'complained'] as $field)
-                                    <td title="{{ number_format($item->{$field}) }} of {{ number_format($item->sent) }} sent">{{ number_format(100 * $item->{$field} / $item->sent, 1) }}%</td>
-                                @endforeach
-                            </tr>
-                        @empty
-                            <tr><td class="dashboard-table-empty" colspan="7">{{ $search !== '' ? 'No email records match your search.' : 'No email performance yet.' }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            @if (method_exists($performanceItems, 'links'))<div class="dashboard-pagination">{{ $performanceItems->appends(['q' => $search, 'period' => $period])->links() }}</div>@endif
-        </section>
-
-        <div class="dashboard-side-reports">
-            @include('workbench.rate-radar', ['panelClass' => 'dashboard-panel', 'currentLabel' => 'Month to date',
-                'previousLabel' => 'Last month', 'reportRoute' => 'dashboard.records', 'periodFilter' => ['month' => $current_month]])
-            <section class="dashboard-panel dashboard-geography" data-dashboard-region="geography" aria-labelledby="dashboard-geography-title">
-                <div class="dashboard-panel-header"><div><h3 id="dashboard-geography-title">Geography</h3><p>Audience by country</p></div></div>
-                <div class="dashboard-map" role="img" aria-label="Stylized world map; {{ $geographyItems->isEmpty() ? 'country locations unavailable' : 'country counts listed below' }}">
-                    <span class="dashboard-coastlines" aria-hidden="true"></span>
+            @if ($geographyItems->isNotEmpty())
+                <div class="dashboard-country-list">
+                    @foreach ($geographyItems->take(4) as $place)
+                        <div><span>{{ $place['country'] ?? $place['name'] ?? 'Unknown' }}</span><strong>{{ number_format((int) ($place['count'] ?? 0)) }}</strong></div>
+                    @endforeach
                 </div>
-                @if ($geographyItems->isNotEmpty())
-                    <div class="dashboard-country-list">
-                        @foreach ($geographyItems->take(4) as $place)
-                            <div><span>{{ $place['country'] ?? $place['name'] ?? 'Unknown' }}</span><strong>{{ number_format((int) ($place['count'] ?? 0)) }}</strong></div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="dashboard-geography-empty">Location data will appear when available.</p>
-                @endif
-            </section>
-        </div>
+            @else
+                <p class="dashboard-geography-empty">Location data will appear when available.</p>
+            @endif
+        </section>
     </div>
 </div>

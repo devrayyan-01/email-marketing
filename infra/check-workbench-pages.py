@@ -11,6 +11,7 @@ switches workspaces, changes preferences, or creates records.
 
 import argparse
 import csv
+import json
 import os
 import re
 import time
@@ -28,6 +29,11 @@ def open_page(page, url, shell=True):
         secondary = page.locator(".mail-sidebar #workspace-secondary-navigation")
         expect(secondary).to_have_count(1)
         expect(secondary.locator(".wb-secondary-header h2")).not_to_be_empty()
+        form_routes = json.loads(page.locator("#wb-form-routes").text_content())
+        form_paths = [re.escape(path).replace("__record__", r"\d+") for path, _, _ in form_routes]
+        for href in secondary.locator("a[href]").evaluate_all("(links) => links.map(link => link.href)"):
+            target = urlparse(href)
+            assert not target.fragment and not any(re.fullmatch(pattern, target.path) for pattern in form_paths), href
         assert secondary.locator(".wb-secondary-group .wb-secondary-link[data-secondary-link][href]").count(), \
             f"{url}: section navigation has no destinations"
         assert_header_geometry(page, url)
@@ -193,7 +199,7 @@ def verify_dashboard(page, base_url):
         expect(card.locator("strong")).to_have_css("font-family", re.compile("Space Grotesk", re.I))
         assert card.inner_text().strip(), f"{metric} metric is empty"
     expect(page.locator(".dashboard-chart")).to_be_visible()
-    expect(page.locator(".dashboard-performance-table")).to_be_visible()
+    expect(page.locator(".dashboard-performance-table")).to_have_count(0)
     expect(page.locator(".dashboard-geography")).to_be_visible()
     month = parse_qs(urlparse(page.locator('.dashboard-metric[data-metric="sent"]').get_attribute("href")).query)["month"]
     verify_radar(page, "/dashboard/records", {"month":month})
@@ -201,8 +207,7 @@ def verify_dashboard(page, base_url):
     expect(land).to_have_css("mask-image", re.compile("world-land.svg"))
     accent = page.locator(".overview-primary-link").first.evaluate("el => getComputedStyle(el).backgroundColor")
     expect(land).to_have_css("background-color", accent)
-    expect(page.locator(".dashboard-search-form input[name=q]")).to_be_visible()
-    assert_unboxed(page.locator(".dashboard-search-form"))
+    expect(page.locator(".rate-picker summary")).to_be_visible()
     expect(page.locator(".dashboard-period-form select[name=period]")).to_be_visible()
     expect(page.locator(".dashboard-export-link")).to_be_visible()
 
@@ -218,6 +223,34 @@ def assert_report_navigation(page, section, label=None):
     target = urlparse(secondary.get_attribute("href"))
     assert target.path.rstrip("/") == current.path.rstrip("/"), (target.path, current.path)
     assert parse_qs(target.query) == parse_qs(current.query), (target.query, current.query)
+
+
+def verify_recipient_picker(page):
+    radar = page.locator(".rate-radar")
+    picker = radar.locator(".rate-picker")
+    picker.locator("summary").click()
+    results = picker.locator(".rate-results button[data-email]")
+    if not results.count():
+        page.wait_for_function("""() => document.querySelector('.rate-results button[data-email]') ||
+            document.querySelector('.rate-menu small')?.textContent === 'No matching recipients'""")
+    if not results.count():
+        picker.locator("summary").click()
+        return None
+    address = results.first.get_attribute("data-email")
+    picker.locator("input").fill("no-such-recipient@example.invalid")
+    expect(picker.locator("small")).to_have_text("No matching recipients")
+    picker.locator("input").fill(address)
+    results.first.click()
+    expect(radar).to_have_attribute("data-recipient", address)
+    assert parse_qs(urlparse(page.url).query)["recipient"] == [address]
+    for axis in radar.locator("[data-rate]").all():
+        assert parse_qs(urlparse(axis.get_attribute("href")).query)["recipient"] == [address]
+    radar.locator('[data-rate="opened"]').click()
+    page.wait_for_url("**/records/opened?**")
+    assert parse_qs(urlparse(page.url).query)["recipient"] == [address]
+    page.go_back()
+    expect(radar).to_have_attribute("data-recipient", address)
+    return address
 
 
 def verify_dashboard_actions(page, base_url):
@@ -242,48 +275,23 @@ def verify_dashboard_actions(page, base_url):
         segment.click()
         expect(page).to_have_url(expected)
         page.go_back()
-    row = page.locator("tr:has(.dashboard-recipient-link)").first
-    if row.count():
-        recipient = row.locator("th").get_attribute("title")
-        cell = row.locator("td").last
-        cell.scroll_into_view_if_needed()
-        box = cell.bounding_box()
-        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        page.wait_for_url("**/dashboard/records/sent?**")
-        page.reload()
-        assert_report_navigation(page, "Dashboard", "Email performance")
-        assert parse_qs(urlparse(page.url).query)["recipient"] == [recipient]
-        emails = page.locator("tbody th").all_text_contents()
-        assert emails and all(email.strip().lower() == recipient.lower() for email in emails)
-        page.go_back()
-    page.locator('.rate-radar [data-rate="opened"]').click()
-    assert urlparse(page.url).path.endswith("/records/opened") and "basis=sent" in page.url
-    page.go_back()
-    query = "no-such-recipient-for-dashboard-check@example.test"
-    search = page.locator(".dashboard-search-form input[name=q]")
-    search.fill(query)
+    recipient = verify_recipient_picker(page)
+    if recipient:
+        period = page.locator(".dashboard-period-form select[name=period]")
+        period.select_option("3")
+        page.wait_for_function("new URL(location.href).searchParams.get('period') === '3'")
+        expect(page.locator(".rate-radar")).to_have_attribute("data-recipient", recipient)
+        export = page.locator(".dashboard-export-link")
+        assert parse_qs(urlparse(export.get_attribute("href")).query)["recipient"] == [recipient]
+        with page.expect_download() as downloaded:
+            export.click()
+        with open(downloaded.value.path(), newline="", encoding="utf-8-sig") as stream:
+            assert all(row["Email"].lower() == recipient for row in csv.DictReader(stream))
+    search = page.locator(".dashboard-header-search input[name=q]")
+    search.fill("no-such-recipient@example.invalid")
     search.press("Enter")
-    page.wait_for_function("q => new URL(location.href).searchParams.get('q') === q", arg=query)
-    expect(page.locator(".dashboard-search-form input[name=q]")).to_have_value(query)
-    expect(page.locator(".dashboard-performance-table tbody tr")).to_have_count(1)
-    expect(page.locator(".dashboard-table-empty")).to_have_text("No email records match your search.")
-
-    period = page.locator(".dashboard-period-form select[name=period]")
-    period.select_option("3")
-    page.wait_for_function("new URL(location.href).searchParams.get('period') === '3'")
-    assert page.evaluate("new URL(location.href).searchParams.get('q')") == query
-    expect(page.locator(".dashboard-period-form select[name=period]")).to_have_value("3")
-    export = page.locator(".dashboard-export-link")
-    href = export.get_attribute("href")
-    assert href and "/dashboard/export" in href
-    assert "q=" in href and "period=3" in href, f"Export omitted active filters: {href}"
-    with page.expect_download() as downloaded:
-        export.click()
-    assert downloaded.value.suggested_filename.lower().endswith(".csv")
-    with open(downloaded.value.path(), newline="", encoding="utf-8-sig") as stream:
-        rows = list(csv.reader(stream))
-    assert rows == [["Date", "Email", "Sent", "Delivered", "Opened", "Clicked", "Unsubscribed", "Complaints"]], \
-        f"Filtered CSV should contain only its header: {rows[:2]}"
+    page.wait_for_url("**/dashboard/records/sent?**")
+    expect(page.get_by_text("No matching records.")).to_be_visible()
     verify_dashboard(page, base_url)
 
 
@@ -400,6 +408,10 @@ def verify_analytics(page, base_url, filters=False):
     range_button = content.locator(".analytics-trend-chart #analytics-filter")
     expect(range_button).to_have_accessible_name("Filter date range, last 30 days")
     if filters:
+        if verify_recipient_picker(page):
+            page.locator(".rate-picker summary").click()
+            page.locator('.rate-picker [data-email=""]').click()
+            expect(page.locator(".rate-radar")).to_have_attribute("data-recipient", "")
         if rows.count():
             rows.first.click()
             assert_report_navigation(page, "Campaigns", "Campaign report")
@@ -449,8 +461,9 @@ def verify_analytics(page, base_url, filters=False):
 def verify_campaigns(page, base_url, filters=False):
     open_page(page, base_url + "/campaigns")
     secondary = page.locator("#workspace-secondary-navigation")
-    for label in ("Draft campaigns", "Sent campaigns", "Campaign editor"):
+    for label in ("Draft campaigns", "Sent campaigns"):
         expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
+    expect(secondary.get_by_role("link", name="Campaign editor", include_hidden=True)).to_have_count(0)
     workbench = page.locator(".campaign-workbench")
     assert_unboxed(workbench.locator(".campaign-filters"))
     assert_unboxed(workbench.locator(".campaign-list-scroll"))

@@ -98,8 +98,8 @@
             <button type="button" class="wb-header-back" aria-label="Go back" title="Go back" data-parent-url="{{ route($parentRoute) }}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
             @if($isDashboard)
                 <div class="dashboard-heading"><h1>Dashboard</h1></div>
-                <form action="{{ route('sendportal.dashboard') }}#dashboard-performance" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">
-                    <input type="hidden" name="period" value="{{ $period }}">
+                <form action="{{ route('dashboard.records', 'sent') }}" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">
+                    <input type="hidden" name="months" value="{{ $period }}"><input type="hidden" name="performance" value="1">
                     <input name="q" type="search" value="{{ $search }}" maxlength="255" aria-label="Search email performance" placeholder="Search emails">
                     <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
                 </form>

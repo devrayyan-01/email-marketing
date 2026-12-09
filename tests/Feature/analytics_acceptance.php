@@ -54,7 +54,7 @@ try {
 
     $left = $makeWorkspaceRecords($workspace);
     $right = $makeWorkspaceRecords($other);
-    $makeMessage = static function (int $id, array $records, CarbonImmutable $sent,
+    $makeMessage = static function (int $id, array $records, ?CarbonImmutable $sent,
         ?CarbonImmutable $delivered = null, ?CarbonImmutable $opened = null,
         ?CarbonImmutable $clicked = null, ?CarbonImmutable $bounced = null): void {
         $message = Message::create([
@@ -160,6 +160,32 @@ try {
     $assert($report('sent', $day)->total() === 1, 'daily sends included another date or workspace');
     $assert($report('opened', $day)->total() === 2, 'daily opens must use the open date');
     $assert($report('opened', ['day' => $today->subDay()->toDateString()])->total() === 0, 'empty day included opens from another date');
+
+    $address = 'Selected+chart@example.invalid';
+    DB::table('sendportal_messages')->where('workspace_id', $workspace)->whereNotNull('clicked_at')
+        ->update(['recipient_email' => $address]);
+    $selection = $analytics->data($workspace, 7, strtolower($address));
+    $assert($selection['kpis']['sent'] === 2, 'the picker filtered a workspace summary');
+    $assert($selection['rate_comparison']['current']['sent'] === 1
+        && $selection['rate_comparison']['current']['rates']['clicked'] === 100.0
+        && $selection['rate_comparison']['previous']['sent'] === 0, 'recipient cohorts used the wrong denominator');
+    foreach ($selection['rate_comparison']['current']['counts'] as $metric => $count) {
+        $assert($report($metric, ['days' => 7, 'basis' => 'sent', 'recipient' => strtolower($address)])->total() === $count,
+            'recipient drill-down mismatch: '.$metric);
+    }
+    $request = Illuminate\Http\Request::create('/performance/recipients/'.$workspace, 'GET', ['q' => 'selected+']);
+    $request->setUserResolver(static fn () => $user);
+    $matches = app(App\Http\Controllers\WorkspaceActivityController::class)
+        ->recipients($request, App\Models\Workspace::findOrFail($workspace))->getData(true);
+    $assert($matches === ['addresses' => [strtolower($address)], 'next' => null], 'recipient search returned the wrong workspace addresses');
+
+    // One existing submission plus two sent and four unsent messages in the other workspace.
+    foreach ([$today, $today, null, null, null, null] as $sentAt) {
+        $makeMessage($other, $right, $sentAt);
+    }
+    $signals = app(App\Services\WorkspaceActivity::class)->snapshot($other);
+    $assert($signals['messages'] === 7 && $signals['submitted'] === 3, 'signal marks must use the full workspace message population');
+
 } catch (Throwable $e) {
     $failure = $e;
 } finally {

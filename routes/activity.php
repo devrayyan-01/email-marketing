@@ -15,6 +15,7 @@ Route::get('/local-preview-access', function (Request $request) {
 });
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function () {
+    Route::get('/performance/recipients/{workspace}', [WorkspaceActivityController::class, 'recipients'])->whereNumber('workspace')->name('performance.recipients');
     Route::get('/dashboard/records/{metric}', \App\Http\Controllers\AnalyticsRecordsController::class)->name('dashboard.records');
     Route::get('/dashboard/export', [\App\Http\Controllers\PerformanceDashboardController::class, 'export'])->name('dashboard.export');
     Route::get('/campaigns/workbench/live/{workspace}', [\App\Http\Controllers\CampaignWorkbenchController::class, 'live'])->whereNumber('workspace')->name('campaigns.live');

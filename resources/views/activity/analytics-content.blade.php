@@ -27,6 +27,7 @@
             <div class="analytics-panel-heading"><div><h3 id="analytics-trend-title">Delivery and engagement trend</h3><p>Daily event counts from {{ $dailyRows->first()['label'] ?? 'the period start' }} to {{ $dailyRows->last()['label'] ?? 'today' }}</p></div><details class="analytics-range wb-menu">
                     <summary id="analytics-filter" class="btn btn-primary" aria-label="Filter date range, last {{ $days }} days"><i class="fas fa-filter" aria-hidden="true"></i> Filter &middot; {{ $days }} days</summary>
                     <form class="wb-popover" action="{{ route('activity.show') }}" method="get" aria-label="Date range">
+                        @if ($recipient !== '')<input type="hidden" name="recipient" value="{{ $recipient }}">@endif
                         @foreach ([7, 30, 90] as $choice)
                             <button id="analytics-filter-{{ $choice }}" type="submit" name="days" value="{{ $choice }}" @if($days === $choice) aria-current="true" @endif>Last {{ $choice }} days @if($days === $choice)<i class="fas fa-check" aria-hidden="true"></i>@endif</button>
                         @endforeach
@@ -60,12 +61,18 @@
                 <h3 id="analytics-forms-title">Form conversion</h3>
             </div>
             <a class="analytics-conversion-summary" href="{{ $formDestination }}">
-                <span class="analytics-ring-mark" style="--ring-rate:{{ max(0, min(100, (float) $confirmationRate)) }}%">
-                    <span><strong>{{ $confirmationRate === null ? '—' : number_format($confirmationRate, 1).'%' }}</strong><small>confirmed</small></span>
+                <span class="analytics-conversion-gauge">
+                    <svg viewBox="0 0 160 94" aria-hidden="true">
+                        <path class="analytics-dial-track" d="M12 80a68 68 0 0 1 136 0"/>
+                        @if ($confirmationRate > 0)
+                            <path class="analytics-dial-fill" d="M12 80a68 68 0 0 1 136 0" pathLength="100" stroke-dasharray="{{ min(100, $confirmationRate) }} 100"/>
+                        @endif
+                    </svg>
+                    <span class="analytics-dial-label"><strong>{{ $confirmationRate === null ? '—' : number_format($confirmationRate, 1).'%' }}</strong><small>confirmed</small></span>
                 </span>
                 <span class="analytics-conversion-counts">
-                    <span>Submissions <strong>{{ number_format($conversion['submitted']) }}</strong></span>
-                    <span>Confirmations <strong>{{ number_format($conversion['cohort_confirmed']) }}</strong></span>
+                    <span>Submissions <strong>{{ number_format($conversion['submitted']) }}</strong><i aria-hidden="true" style="--length:{{ $conversion['submitted'] ? 100 : 0 }}%"></i></span>
+                    <span>Confirmations <strong>{{ number_format($conversion['cohort_confirmed']) }}</strong><i aria-hidden="true" style="--length:{{ $confirmationRate ?? 0 }}%"></i></span>
                 </span>
             </a>
         </section>

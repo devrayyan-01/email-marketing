@@ -25,7 +25,7 @@ final class PerformanceDashboardController extends DashboardController
         [$search, $period] = $this->filters($request);
         $workspace = $request->user()->currentWorkspaceId();
 
-        return app(DashboardPerformance::class)->data($workspace, $search, $period)
+        return app(DashboardPerformance::class)->data($workspace, $request->validate(['recipient' => 'nullable|string|max:255'])['recipient'] ?? '', $period)
             + compact('search', 'period', 'workspace');
     }
 
@@ -33,6 +33,8 @@ final class PerformanceDashboardController extends DashboardController
     {
         [$search, $period] = $this->filters($request);
         $rows = $performance->performanceRows($request->user()->currentWorkspaceId(), $search, $period);
+        $recipient = $request->validate(['recipient' => 'nullable|string|max:255'])['recipient'] ?? '';
+        if ($recipient !== '') $rows->whereRaw('lower(performance.email) = lower(?)', [$recipient]);
 
         return response()->streamDownload(static function () use ($rows) {
             $out = fopen('php://output', 'w');

@@ -15,11 +15,6 @@
     const closeButton = dialog.querySelector('button');
     const status = document.querySelector('.wb-form-status');
     const routes = JSON.parse(document.getElementById('wb-form-routes').textContent);
-    const fragmentTitles = {
-        'workspace-invite': 'Invite member',
-        'workspace-create': 'Add workspace',
-        'outreach-campaign-senders': 'Assign a campaign sender',
-    };
     let task;
     let frame;
     let trigger;
@@ -42,7 +37,7 @@
     function actionFor(link, url) {
         if (url.origin !== location.origin) return null;
         const section = url.hash.slice(1);
-        const title = link.dataset.formTitle || (link.hasAttribute('data-secondary-link') && fragmentTitles[section]);
+        const title = link.dataset.formTitle;
         if (section && title) return {title, section, size:link.dataset.formSize || 'compact'};
         return routeFor(url);
     }
@@ -158,6 +153,7 @@
             location.assign(url.href);
             return;
         }
+        doc.documentElement.dataset.formLayout = dialog.dataset.size;
         dirty = !!invalid;
         submitted = false;
         const markDirty = event => {

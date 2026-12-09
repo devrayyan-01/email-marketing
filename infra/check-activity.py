@@ -63,7 +63,7 @@ def verify_analytics(page, workspace):
     expect(content.locator(".analytics-campaign-bars")).to_be_visible()
     expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
     expect(content.locator("a.analytics-conversion-summary")).to_be_visible()
-    assert content.locator(".analytics-ring-mark strong").text_content().strip()
+    assert content.locator(".analytics-dial-label strong").text_content().strip()
     for link in content.locator(".analytics-campaign-bars a.analytics-campaign-bar-row").all():
         assert urlparse(link.get_attribute("href")).path.startswith("/campaigns/")
     expect(content.locator(".analytics-forms-card table:visible, .analytics-campaign-card table:visible")).to_have_count(0)
@@ -226,9 +226,8 @@ def verify(project, port, replies_only=False):
                 outreach = context.new_page()
                 outreach.goto(base + "/outreach", wait_until="domcontentloaded")
                 verify_generic_page(outreach, account["workspace"], account["id"])
-                profile = outreach.locator("details.wb-disclosure").filter(has=outreach.locator("summary", has_text="Add sender profile"))
-                if profile.get_attribute("open") is None:
-                    profile.locator("summary").click()
+                outreach.get_by_role("link", name="Add sender profile", exact=True).click()
+                profile = outreach.frame_locator("iframe[data-workbench-form-frame]")
                 profile.get_by_label("From name").fill("Unsaved local sender")
                 profile.get_by_label("From name").focus()
                 outreach.evaluate("window.__genericDocument = document")
@@ -312,14 +311,14 @@ def verify(project, port, replies_only=False):
         campaign_revisions = [int(page.locator("#campaign-list-content").get_attribute("data-revision")) for page in campaigns]
         generic_revisions = {name: int(generic_page.locator("#workspace-main").get_attribute("data-live-revision"))
                              for name, generic_page in generic_pages.items()}
-        left_meter_before = left.locator('[data-meter="contacts"]').evaluate("el => el.style.width")
+        left_meter_before = left.locator('[data-meter="contacts"]').locator("i.filled").count()
         outreach.bring_to_front()
         profile.get_by_label("From name").focus()
         start = time.monotonic()
         left_contact = fixture("left", "contact")["email"]
         expect(left.locator(contacts)).to_have_text("1", timeout=5000)
         expect(mirror.locator(contacts)).to_have_text("1", timeout=5000)
-        assert left.locator('[data-meter="contacts"]').evaluate("el => el.style.width") != left_meter_before, \
+        assert left.locator('[data-meter="contacts"]').locator("i.filled").count() != left_meter_before, \
             "Analytics signal meter did not update with the live count"
         for name in ("left subscribers", "left outreach", "left editor"):
             wait_generic_revision(generic_pages[name], generic_revisions[name])
