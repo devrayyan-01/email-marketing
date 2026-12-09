@@ -51,18 +51,23 @@
                             $base = $key === 'replies' ? 'replies' : $population;
                             $total = $counts[$base];
                             $count = $counts[$key];
-                            $pageSize = 32;
+                            $share = $total ? $count / $total : 0;
                         @endphp
-                        <div class="analytics-signal-row" data-signal="{{ $key }}" data-base="{{ $base }}" data-total="{{ $total }}" data-filled="{{ $count }}" data-page-size="{{ $pageSize }}">
+                        <div class="analytics-signal-row" data-signal="{{ $key }}" data-base="{{ $base }}" data-total="{{ $total }}" data-filled="{{ $count }}">
                             <a class="analytics-signal-link" href="{{ $targets[$key] }}">
-                                <span class="analytics-signal-label"><span>{{ $labels[$key] }}</span><strong><span data-count="{{ $key }}">{{ number_format($count) }}</span>@if ($base !== $key)<small> / <span data-signal-total>{{ number_format($total) }}</span></small>@endif</strong></span>
-                                <span class="analytics-unit-track" data-meter="{{ $key }}" aria-hidden="true">@for ($i = 0; $i < min($pageSize, $total); $i++)<i @class(['filled' => $i < $count])></i>@endfor</span>
+                                <span class="analytics-signal-label">
+                                    <span>{{ $labels[$key] }}</span>
+                                    <strong data-count="{{ $key }}">{{ number_format($count) }}</strong>
+                                </span>
+                                @if ($base !== $key)
+                                    <span class="sr-only">out of <span data-signal-total>{{ number_format($total) }}</span> {{ $population }}</span>
+                                @endif
+                                <span class="analytics-unit-track" data-meter="{{ $key }}" style="--share:{{ $share }}" aria-hidden="true">
+                                    @for ($i = 0; $i < 10; $i++)
+                                        <i style="--index:{{ $i }}"></i>
+                                    @endfor
+                                </span>
                             </a>
-                            <div class="analytics-unit-pages" @if($total <= $pageSize) hidden @endif>
-                                <button type="button" data-step="-1" aria-label="Previous {{ $labels[$key] }} dashes" disabled>&lsaquo;</button>
-                                <span data-unit-range aria-live="polite">1&ndash;{{ min($pageSize, $total) }}</span>
-                                <button type="button" data-step="1" aria-label="Next {{ $labels[$key] }} dashes">&rsaquo;</button>
-                            </div>
                         </div>
                     @endforeach
                 </section>

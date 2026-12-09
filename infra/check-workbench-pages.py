@@ -395,6 +395,8 @@ def verify_analytics(page, base_url, filters=False):
     assert_unboxed(totals.locator(".analytics-signal-group").first)
     expect(totals.locator(".analytics-signal-row")).to_have_count(10)
     expect(totals.locator("[data-meter]")).to_have_count(10)
+    expect(totals.locator("[data-meter] i")).to_have_count(100)
+    expect(totals.locator("button")).to_have_count(0)
     for link in totals.locator("a:has([data-count])").all():
         assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/replies", *(f"/analytics/records/{metric}" for metric in ("unsubscribed", "sent", "delivered", "bounced", "complained")))
     for key, status in (("queued", "2"), ("sending", "3")):

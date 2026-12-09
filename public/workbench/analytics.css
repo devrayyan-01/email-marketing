@@ -157,17 +157,25 @@
     .analytics-signal-groups {gap:.75rem}
 }
 
-/* Each visible mark represents one record. Page large populations in groups of 32. */
+/* Ten fixed-size dashes share the same scale at every volume. */
 .analytics-signal-group h4 {display:flex;align-items:center;gap:.45rem;color:var(--ui-text)}
 .analytics-signal-group h4 i {font-size:.75rem;color:var(--ui-muted)}
 .analytics-live-totals .analytics-signal-row {border:0;padding:0}
 .analytics-signal-link {display:block;padding:.55rem .25rem;border-radius:.5rem;color:var(--ui-text)!important}
 .analytics-signal-link:is(:hover,:focus-visible) {background:var(--ui-raised);text-decoration:none}
 .analytics-signal-row .analytics-signal-link:hover .analytics-signal-label>span {text-decoration:none}
-.analytics-signal-label small {color:var(--ui-muted);font-size:.78rem}
-.analytics-unit-track {display:flex;flex-wrap:wrap;gap:3px;min-height:4px}
-.analytics-unit-track i {width:.6rem;height:4px;border-radius:4px;background:var(--ui-line)}
-.analytics-unit-track .filled {background:var(--ui-accent)}
-.analytics-unit-pages:not([hidden]) {display:flex;align-items:center;gap:.5rem;justify-content:flex-end;color:var(--ui-muted);font-size:.72rem;font-variant-numeric:tabular-nums}
-.analytics-unit-pages button {min-width:2rem;min-height:2rem;border:0;border-radius:50%;background:var(--ui-raised);color:var(--ui-text)}
-.analytics-unit-pages button:disabled {opacity:.45}
+.analytics-unit-track {display:flex;gap:3px}
+.analytics-unit-track i {
+    flex:0 0 .6rem;
+    height:4px;
+    border-radius:4px;
+    overflow:hidden;
+    background:var(--ui-line);
+}
+.analytics-unit-track i::before {
+    content:"";
+    display:block;
+    height:100%;
+    width:clamp(0%,calc((var(--share) * 10 - var(--index)) * 100%),100%);
+    background:var(--ui-accent);
+}
