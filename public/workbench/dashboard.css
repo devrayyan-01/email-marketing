@@ -113,7 +113,7 @@
 
 .dashboard-chart-area {padding-left:2.85rem}
 .dashboard-chart-gridlines {left:2.85rem}
-.dashboard-coastlines {display:block;width:100%;aspect-ratio:360/142;background:color-mix(in srgb,var(--dashboard-muted) 24%,var(--dashboard-surface));mask:url(world-land.svg) center/contain no-repeat}
+.dashboard-coastlines {display:block;width:100%;aspect-ratio:360/142;background-color:var(--dashboard-accent);mask:url(world-land.svg) center/contain no-repeat}
 .dashboard-map {background-image:none}
 .dashboard-contact-mark {display:inline-grid;place-items:center;vertical-align:middle;margin-right:.45rem;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--dashboard-soft);color:var(--dashboard-ink);font-weight:600}
 .dashboard-performance-table tr>:nth-child(n+3){text-align:right}

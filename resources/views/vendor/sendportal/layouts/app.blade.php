@@ -117,6 +117,7 @@
             @endif
         </header>
         <main class="main-content" id="workspace-main" tabindex="-1"
+            @if($errors->any()) data-form-errors @endif
             @if($workspace)
                 data-live-workspace="{{ $workspace->id }}" data-live-user="{{ $user->id }}"
                 data-live-revision="{{ request()->attributes->get('workspace_live_revision', -1) }}"
@@ -132,6 +133,8 @@
     </div>
     @include('workbench.appearance')
 </div>
+@include('workbench.form-dialog')
+<script defer src="{{ asset('workbench/forms.js') }}"></script>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
 <script defer src="{{ asset('workbench/scroll.js') }}"></script>

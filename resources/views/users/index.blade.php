@@ -100,7 +100,8 @@
             @endif
 
             @if ( auth()->user()->ownsCurrentWorkspace())
-                <div class="card mt-3" id="workspace-invite">
+                <a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog">Invite member</a>
+                <div data-form-section class="card mt-3" id="workspace-invite">
                     <div class="card-header">
                         {{ __('Invite User') }}
                     </div>

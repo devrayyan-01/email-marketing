@@ -19,7 +19,8 @@
             <div class="card mb-4" id="outreach-senders">
                 <div class="card-header">Sender identity</div>
                 <div class="card-body">
-                    <details class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
+                    <a class="btn btn-primary wb-form-launch" href="#sender-create" data-form-title="Add sender profile" aria-haspopup="dialog">Add sender profile</a>
+                    <details id="sender-create" data-form-section class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
                     <summary>Add sender profile</summary>
                     <p class="text-muted">Record the name, address, and monitored reply mailbox you intend to use. Enter the DKIM selector shown by your mailbox provider. DNS checks show whether matching TXT records are visible; they cannot prove correct alignment, mailbox ownership, or inbox placement.</p>
                     <form method="post" action="{{ route('outreach.senders.store') }}">@csrf
@@ -48,7 +49,8 @@
             <div class="card mb-4" id="outreach-sequences">
                 <div class="card-header">Follow-up sequences</div>
                 <div class="card-body">
-                    <details class="wb-disclosure" id="outreach-campaign-senders" @if($errors->has('sender_id')) open @endif>
+                    <a class="btn btn-primary wb-form-launch" href="#outreach-campaign-senders" data-form-title="Assign a campaign sender" aria-haspopup="dialog">Assign a campaign sender</a>
+                    <details data-form-section class="wb-disclosure" id="outreach-campaign-senders" @if($errors->has('sender_id')) open @endif>
                     <summary>Assign a campaign sender</summary>
                     <p class="text-muted">For SMTP campaigns, bind a saved sender profile. The campaign From name and address are applied at dispatch, and its monitored mailbox is set as Reply-To. Campaigns without a binding use their native From address as the reply destination.</p>
                     <form class="form-inline mb-3" method="post" action="{{ route('outreach.campaign-senders.store') }}">@csrf
@@ -57,7 +59,8 @@
                         <button class="btn btn-outline-primary" type="submit">Bind sender</button>
                     </form>
                     </details>
-                    <details class="wb-disclosure" @if($sequences->isEmpty() || $errors->has('name')) open @endif>
+                    <a class="btn btn-primary wb-form-launch" href="#sequence-create" data-form-title="Create sequence" aria-haspopup="dialog">Create sequence</a>
+                    <details id="sequence-create" data-form-section class="wb-disclosure" @if($sequences->isEmpty() || $errors->has('name')) open @endif>
                     <summary>Create sequence</summary>
                     <p class="text-muted">Create normal campaigns with an email service first. Each step uses its campaign's subject, content, and sender. The next step waits until the previous message is sent. Replies and mailbox failures stop the sequence.</p>
                     <form class="form-inline mb-3" method="post" action="{{ route('outreach.sequences.store') }}">@csrf
@@ -83,7 +86,8 @@
                         </div>
                         <strong class="d-block mb-2">Steps</strong>
                         <ol class="pl-3 mb-2">@forelse ($steps->get($sequence->id, collect()) as $step)<li>{{ $step->campaign_name }} <small class="text-muted">({{ $step->delay_hours }} hours after previous send)</small></li>@empty<li>@include('workbench.empty', ['message' => 'No steps yet.'])</li>@endforelse</ol>
-                        <details class="wb-disclosure" @if($errors->any()) open @endif>
+                        <a class="btn btn-primary wb-form-launch" href="#sequence-steps-{{ $sequence->id }}" data-form-title="Add steps and enroll contacts" aria-haspopup="dialog">Add steps and enroll contacts</a>
+                        <details id="sequence-steps-{{ $sequence->id }}" data-form-section class="wb-disclosure" @if($errors->any()) open @endif>
                         <summary>Add steps and enroll contacts</summary>
                         <form class="form-inline mb-2" method="post" action="{{ route('outreach.steps.store', $sequence->id) }}">@csrf
                             <label class="mr-2" for="step-campaign-{{ $sequence->id }}">Campaign</label><select id="step-campaign-{{ $sequence->id }}" class="form-control form-control-sm mr-2" name="campaign_id" required><option value="">Campaign</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}</option>@endforeach</select>

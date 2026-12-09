@@ -180,6 +180,10 @@ def verify_dashboard(page, base_url):
     expect(page.locator(".dashboard-chart")).to_be_visible()
     expect(page.locator(".dashboard-performance-table")).to_be_visible()
     expect(page.locator(".dashboard-geography")).to_be_visible()
+    land = page.locator(".dashboard-coastlines")
+    expect(land).to_have_css("mask-image", re.compile("world-land.svg"))
+    accent = page.locator(".overview-primary-link").first.evaluate("el => getComputedStyle(el).backgroundColor")
+    expect(land).to_have_css("background-color", accent)
     expect(page.locator(".dashboard-search-form input[name=q]")).to_be_visible()
     assert_unboxed(page.locator(".dashboard-search-form"))
     expect(page.locator(".dashboard-period-form select[name=period]")).to_be_visible()
@@ -596,34 +600,58 @@ def verify_menus(page):
 
 
 def verify_forms(page, base_url, nav):
+    def open_form(trigger, title):
+        origin = page.url
+        trigger.click()
+        dialog = page.get_by_role("dialog", name=title, exact=True)
+        expect(dialog).to_be_visible()
+        frame = dialog.frame_locator("iframe")
+        expect(frame.locator("#workspace-main")).to_be_visible()
+        expect(frame.locator(".mail-sidebar")).to_be_hidden()
+        assert page.url == origin
+        return frame
+
+    def close_form(trigger):
+        page.get_by_role("button", name="Close form", exact=True).click()
+        expect(page.locator("#wb-form-dialog")).to_be_hidden()
+        expect(trigger).to_be_focused()
+
+    open_page(page, urljoin(base_url, nav["Campaigns"]) + "?days=7")
+    campaign = page.locator("main .campaign-new-link")
+    form = open_form(campaign, "New campaign")
+    name = form.locator('input[name=name]')
+    name.fill("Unsaved browser check")
+    page.once("dialog", lambda prompt: prompt.dismiss())
+    name.press("Escape")
+    expect(name).to_have_value("Unsaved browser check")
+    page.once("dialog", lambda prompt: prompt.accept())
+    close_form(campaign)
+    editor = page.locator("main .campaign-editor-link")
+    picker = open_form(editor, "Campaign editor")
+    picker.get_by_role("link", name="Create campaign").click()
+    expect(page.get_by_role("dialog", name="New campaign")).to_be_visible()
+    close_form(editor)
+
     if "Audience tools" in nav:
         open_page(page, urljoin(base_url, nav["Audience tools"]))
-        form = page.locator("details.wb-disclosure").filter(has=page.locator("summary", has_text="Create signup form"))
-        if form.count():
-            form.locator("summary").click()
-            expect(form.get_by_label("Internal name")).to_be_visible()
-            expect(form.get_by_label("Consent statement")).to_be_visible()
-            placeholder = form.locator("input[placeholder]").first
-            assert placeholder.get_attribute("placeholder"), "Audience placeholder is empty"
-            placeholder_style = placeholder.evaluate("el => getComputedStyle(el, '::placeholder').color")
-            assert placeholder_style not in ("", "rgba(0, 0, 0, 0)"), f"Audience placeholder is invisible: {placeholder_style}"
-            form.locator("summary").click()
-        segments = page.locator("details.wb-disclosure").filter(has=page.locator("summary", has_text="Create segment"))
-        if segments.count():
-            segments.locator("summary").click()
-            expect(segments.get_by_label("Segment name")).to_be_visible()
-            segments.locator("summary").click()
+        for title, field in (("Create signup form", "Internal name"), ("Create segment", "Segment name")):
+            trigger = page.get_by_role("link", name=title, exact=True)
+            form = open_form(trigger, title)
+            expect(form.get_by_label(field)).to_be_visible()
+            if title == "Create signup form":
+                expect(form.get_by_label("Consent statement")).to_be_visible()
+                placeholder = form.locator("input[placeholder]").first
+                assert placeholder.get_attribute("placeholder")
+                assert placeholder.evaluate("el => getComputedStyle(el, '::placeholder').color") != "rgba(0, 0, 0, 0)"
+            close_form(trigger)
 
     if "Outreach" in nav:
         open_page(page, urljoin(base_url, nav["Outreach"]))
-        for label, field in (("Add sender profile", "From name"), ("Create sequence", "Sequence name")):
-            disclosure = page.locator("details.wb-disclosure").filter(has=page.locator("summary", has_text=label))
-            if not disclosure.count():
-                continue
-            if disclosure.get_attribute("open") is None:
-                disclosure.locator("summary").click()
-            expect(disclosure.get_by_label(field)).to_be_visible()
-            disclosure.locator("summary").click()
+        for title, field in (("Add sender profile", "From name"), ("Create sequence", "Sequence name")):
+            trigger = page.get_by_role("link", name=title, exact=True)
+            form = open_form(trigger, title)
+            expect(form.get_by_label(field)).to_be_visible()
+            close_form(trigger)
         filters = page.get_by_role("navigation", name="Filter follow-up sequences")
         if filters.count():
             for label in ("Active", "Paused"):

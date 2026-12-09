@@ -2,7 +2,7 @@
 
 @section('content')
     @if (session()->has('issued_api_token'))
-        <div class="alert alert-info">Copy your new API token now. It is shown once.
+        <div class="alert alert-info" data-issued-token>Copy your new API token now. It is shown once.
             <code>{{ session()->pull('issued_api_token') }}</code>
         </div>
     @endif
@@ -53,7 +53,8 @@
 
             </div>
 
-            <div class="card mt-3">
+            <a class="btn btn-primary wb-form-launch" href="#token-create" data-form-title="Add API token" aria-haspopup="dialog">Add API token</a>
+            <div id="token-create" data-form-section class="card mt-3">
                 <div class="card-header">
                     {{ __('Add New Token') }}
                 </div>

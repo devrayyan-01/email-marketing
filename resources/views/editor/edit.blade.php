@@ -74,6 +74,9 @@
         @if ($version)
             editor.loadProjectData(JSON.parse(@json($version->design_json)));
         @endif
+        editor.on('load', () => {
+            editor.on('update', () => document.dispatchEvent(new Event('workspace:design-edited')));
+        });
         document.querySelector('#design-form').addEventListener('submit', event => {
             document.querySelector('#design-json').value = JSON.stringify(editor.getProjectData());
             document.querySelector('#design-html').value = editor.runCommand('gjs-get-inlined-html') || editor.getHtml();

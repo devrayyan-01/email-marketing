@@ -98,6 +98,11 @@ export function liveWorkspacePage(main) {
         if (targetRevision > Number(main.dataset.liveRevision)) refresh();
     }
 
+    document.addEventListener('workspace:form-saved', () => {
+        forceRefresh = true;
+        refresh();
+    });
+
     return {
         context: main,
         connect() { active = true; forceRefresh = true; refresh(); },

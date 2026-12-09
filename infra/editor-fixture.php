@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Sendportal\Base\Models\Campaign;
 use Sendportal\Base\Models\CampaignStatus;
+use Sendportal\Base\Models\EmailService;
+use Sendportal\Base\Models\EmailServiceType;
 
 require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
@@ -32,6 +34,10 @@ if (($input['action'] ?? '') === 'create') {
         $workspace->users()->attach($user->id, ['role' => 'owner']);
         $user->current_workspace_id = $workspace->id;
         $user->save();
+        EmailService::forceCreate([
+            'workspace_id' => $workspace->id, 'name' => 'Local preview',
+            'type_id' => EmailServiceType::SMTP, 'settings' => ['host' => 'mailpit', 'port' => 1025],
+        ]);
         $campaign = Campaign::create([
             'workspace_id' => $workspace->id,
             'name' => 'Visual editor smoke',
@@ -60,6 +66,7 @@ if (($input['action'] ?? '') === 'destroy') {
             DB::table('campaign_design_versions')->where('workspace_id', $workspace->id)->delete();
             DB::table('campaign_editor_assets')->where('workspace_id', $workspace->id)->delete();
             Campaign::query()->whereIn('id', $campaignIds)->delete();
+            EmailService::where('workspace_id', $workspace->id)->delete();
             DB::table('workspace_users')->where('workspace_id', $workspace->id)->delete();
             $workspace->delete();
         }

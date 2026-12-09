@@ -116,7 +116,8 @@
                     </div>
                 </div>
 
-            <div class="card mt-3" id="workspace-create">
+            <a class="btn btn-primary wb-form-launch" href="#workspace-create" data-form-title="Add workspace" aria-haspopup="dialog">Add workspace</a>
+            <div data-form-section class="card mt-3" id="workspace-create">
                 <div class="card-header">
                     <div class="card-header-inner">
                         {{ __('Add Workspace') }}
