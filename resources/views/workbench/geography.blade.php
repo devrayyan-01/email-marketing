@@ -1,5 +1,6 @@
 @php
     $places = collect($geography['countries']);
+    $countries = collect(\App\Services\LeadGeography::countries())->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
     $unknown = $geography['unknown'];
     $allLeads = $places->sum('leads') + $unknown;
     $audienceShare = $allLeads ? round($places->sum('leads') * 100 / $allLeads) : null;
@@ -7,27 +8,32 @@
 @endphp
 <section class="dashboard-panel dashboard-geography" data-dashboard-region="geography" data-all-leads="{{ $allLeads }}" aria-labelledby="dashboard-geography-title">
     <div class="dashboard-panel-header">
-        <div><h3 id="dashboard-geography-title">Geography</h3><p>Audience by country &middot; All time</p></div>
-        <select class="form-control" data-geo-country aria-label="Map country" @disabled($places->isEmpty())>
+        <h3 id="dashboard-geography-title">Geography</h3>
+        <select class="form-control" data-geo-country aria-label="Map country">
             <option value="" data-x="180" data-y="90" data-span="360" data-leads="{{ $places->sum('leads') }}" data-sent="{{ $places->sum('sent') }}" data-delivered="{{ $places->sum('delivered') }}">All countries</option>
-            @foreach($places as $place)
-                <option value="{{ $place['code'] }}" data-x="{{ $place['x'] }}" data-y="{{ $place['y'] }}" data-span="{{ $place['span'] }}" data-leads="{{ $place['leads'] }}" data-sent="{{ $place['sent'] }}" data-delivered="{{ $place['delivered'] }}">{{ $place['name'] }}</option>
+            @foreach($countries as $code => $country)
+                <option value="{{ $code }}" data-x="{{ $country['x'] }}" data-y="{{ $country['y'] }}" data-span="{{ $country['span'] }}" data-leads="{{ $places[$code]['leads'] ?? 0 }}" data-sent="{{ $places[$code]['sent'] ?? 0 }}" data-delivered="{{ $places[$code]['delivered'] ?? 0 }}">{{ $country['name'] }}</option>
             @endforeach
         </select>
     </div>
-    <div class="dashboard-map">
-        <svg data-geo-map viewBox="0 0 360 180" role="img" aria-label="World map of leads with a recorded country">
+    <p class="geo-caption">Audience by country &middot; All time</p>
+    <div class="dashboard-map" data-leads-url="{{ route('dashboard.country-leads', [$workspaceId, 'ZZ']) }}" data-outlines="{{ asset('workbench/country-outlines.json') }}">
+        <svg data-geo-map viewBox="0 0 360 180" tabindex="0" role="img" aria-label="World map of lead locations" aria-describedby="geo-help">
             <defs>
                 <pattern id="geo-dots" width="2.35" height="2.35" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".78" /></pattern>
                 <mask id="geo-land" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="180" style="mask-type:alpha">
                     <image href="{{ asset('workbench/world-land.svg') }}" width="360" height="180" />
                 </mask>
             </defs>
-            <rect width="360" height="180" fill="url(#geo-dots)" mask="url(#geo-land)"/>
-            @foreach($places as $place)
-                <circle class="geo-pin" data-country-pin="{{ $place['code'] }}" cx="{{ $place['x'] }}" cy="{{ $place['y'] }}" r="2.5"><title>{{ $place['name'] }} &middot; {{ number_format($place['leads']) }} leads</title></circle>
-            @endforeach
+            <g id="geo-ground">
+                <rect width="360" height="180" fill="url(#geo-dots)" mask="url(#geo-land)"/>
+                <g data-geo-outlines></g>
+            </g>
+            <use href="#geo-ground" x="-360"/><use href="#geo-ground" x="360"/>
         </svg>
+        <span class="sr-only" id="geo-help">Drag or use arrow keys to pan. Select a country or zoom in to explore leads.</span>
+        <div class="geo-markers" aria-label="Lead locations"></div>
+        <div class="geo-individuals" aria-live="polite" hidden></div>
         <div class="geo-zoom" aria-label="Map zoom"><button type="button" aria-label="Zoom in" data-zoom="2">+</button><button type="button" aria-label="Zoom out" data-zoom=".5" disabled>&minus;</button></div>
     </div>
     <div class="geo-counts" aria-live="polite">

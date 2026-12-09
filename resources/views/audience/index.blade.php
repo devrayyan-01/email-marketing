@@ -6,7 +6,6 @@
 @section('content')
     <div class="card mb-4" id="audience-forms"><div class="card-body">
         <h3>Signup forms</h3>
-        <p>Each form records consent and sends a confirmation link before adding the contact to its list.</p>
         <a class="btn btn-primary wb-form-launch" href="#audience-create" data-form-title="Create signup form" data-form-size="wide" aria-haspopup="dialog">Create signup form</a>
         <details id="audience-create" data-form-section class="wb-disclosure" @if($errors->any()) open @endif>
             <summary>Create signup form</summary>
@@ -56,7 +55,6 @@
 
     <div class="card" id="audience-segments"><div class="card-body">
         <h3>Saved segments</h3>
-        <p>Build a segment from an active list tag and optional email domain. In a native campaign, choose the generated “Segment:” tag. Members refresh automatically before the campaign builds its recipient list.</p>
         <a class="btn btn-primary wb-form-launch" href="#segment-create" data-form-title="Create segment" aria-haspopup="dialog">Create segment</a>
         <details id="segment-create" data-form-section class="wb-disclosure" @if($errors->any()) open @endif>
             <summary>Create segment</summary>

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
 
 final class RecordSelectionController extends Controller
 {
@@ -25,7 +24,7 @@ final class RecordSelectionController extends Controller
         'replies' => ['details' => ['Reply details', 'replies.show']],
     ];
 
-    public function __invoke(Request $request, string $page): View
+    public function __invoke(Request $request, string $page)
     {
         $section = $request->route()->defaults['section'];
         abort_unless(isset(self::PAGES[$section][$page]), 404);
@@ -44,7 +43,18 @@ final class RecordSelectionController extends Controller
         if ($section === 'replies') $query->where('event_type', 'reply');
         $search = $request->validate(['q' => 'nullable|string|max:255'])['q'] ?? '';
         if ($search !== '') $query->where($column, 'ilike', '%'.addcslashes($search, '\\%_').'%');
-        $records = $query->select('id', $column.' as label')->orderByDesc('id')->paginate(25)->withQueryString();
-        return view('workbench.record-selection', compact('label','destination','noun','records','search'));
+        $query->orderByDesc('id');
+        if ($request->wantsJson()) {
+            $records = $query->simplePaginate(25, ['id', $column.' as label']);
+            return response()->json([
+                'items' => $records->map(static fn ($row) => [
+                    'label' => $row->label ?: ucfirst($noun).' #'.$row->id,
+                    'url' => route($destination, $row->id),
+                ])->values(),
+                'more' => $records->hasMorePages(),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+        $id = $query->value('id');
+        return $id ? redirect()->route($destination, $id) : view('workbench.record-empty', compact('label', 'noun'));
     }
 }

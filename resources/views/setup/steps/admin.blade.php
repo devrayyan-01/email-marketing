@@ -7,7 +7,6 @@
 @if (!$step['completed'])
     <div class="collapse {{ $active ? 'show' : null }}">
         <div class="card-body">
-            <p>In order to get started, you'll need to create an Admin account</p>
             <form wire:submit="run(Object.fromEntries(new FormData($event.target)))">
                 <div class="form-group">
                     <label for="company">Company/Workspace name</label>

@@ -203,7 +203,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
 /* Section navigation follows the active module while the main rail keeps its own collapse state. */
 :root { --wb-secondary-width:13.5rem; }
 @media (min-width:52.01rem) {
-    html[data-secondary=open] .wb-page {margin-left:calc(var(--wb-rail) + var(--wb-secondary-width) + var(--wb-gap) * 2)}
+    html[data-secondary=open] .mail-workbench:has(.mail-secondary) .wb-page {margin-left:calc(var(--wb-rail) + var(--wb-secondary-width) + var(--wb-gap) * 2)}
 }
 .mail-secondary {
     position:absolute;z-index:59;inset:-1px auto -1px calc(100% + var(--wb-gap));
@@ -216,11 +216,11 @@ html[data-secondary=closed] .mail-secondary {display:none}
 .wb-header-back:hover:enabled {background:var(--ui-raised)}
 .wb-header-back:disabled {opacity:.45}
 .wb-secondary-header {display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;padding:.3rem .4rem .8rem;border-bottom:1px solid var(--ui-line)}
-.wb-secondary-header h2 {margin:.15rem 0 0;color:var(--ui-text);font-size:1rem;font-weight:650;line-height:1.2}
+.wb-secondary-header h2 {margin:.15rem 0 0;color:var(--ui-text);font-size:.9375rem;font-weight:650;line-height:1.2}
 .wb-secondary-eyebrow {color:var(--ui-muted);font-size:.6875rem}
 .wb-secondary-close {display:grid;place-items:center;flex:none;width:2rem;height:2rem;border:0;border-radius:.6rem;background:transparent;color:var(--ui-muted)}
 .wb-secondary-close:hover,.wb-secondary-close:focus-visible {background:var(--ui-raised);color:var(--ui-text)}
-.wb-secondary-nav {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.7rem 0}
+.wb-secondary-nav {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.7rem 0;font-size:.875rem}
 .wb-secondary-group {margin-bottom:.55rem}
 .wb-secondary-group summary {display:flex;align-items:center;gap:.5rem;min-height:2rem;padding:.35rem .5rem;list-style:none;border-radius:.55rem;color:var(--ui-muted);cursor:pointer;font-weight:600}
 .wb-secondary-group summary::-webkit-details-marker {display:none}

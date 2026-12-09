@@ -26,14 +26,14 @@
     function render(open = false) {
         open = mobile.matches && open;
         root.dataset.nav = compact ? 'compact' : 'expanded';
-        root.dataset.secondary = secondaryOpen ? 'open' : 'closed';
+        root.dataset.secondary = secondary && secondaryOpen ? 'open' : 'closed';
         shell.dataset.drawer = open ? 'open' : 'closed';
         mobileToggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-expanded', String(!compact));
         const label = compact ? 'Expand sidebar' : 'Collapse sidebar';
         toggle.setAttribute('aria-label', label);
         toggle.querySelector('[data-toggle-label]').textContent = label;
-        secondary.inert = !secondaryOpen || (mobile.matches && !open);
+        if (secondary) secondary.inert = !secondaryOpen || (mobile.matches && !open);
         if (compact && !mobile.matches) {
             icons.tooltip({
                 title() { return this.getAttribute('aria-label'); },
@@ -69,11 +69,12 @@
         const link = event.target.closest('a[href]');
         if (link?.closest('[data-chart-destination]')) setSecondary(true);
     });
-    secondaryClose.addEventListener('click', () => {
+    secondaryClose?.addEventListener('click', () => {
         setSecondary(false);
         (mainNav.querySelector('[aria-current=page]') || mainNav.querySelector('a')).focus();
     });
     function showMobileSection() {
+        if (!secondary) { dismiss(); return; }
         render(true);
         const heading = secondary.querySelector('h2');
         heading.tabIndex = -1;
@@ -91,33 +92,15 @@
             try { sessionStorage.setItem('sendportal:open-section', link.href); } catch {}
         }
     });
-    secondary.addEventListener('click', event => {
+    secondary?.addEventListener('click', event => {
         const link = event.target.closest('.wb-secondary-link[data-secondary-link]');
         if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
-        if (link.hash && link.pathname === location.pathname && link.search === location.search) {
-            const target = document.getElementById(link.hash.slice(1));
-            if (target instanceof HTMLDetailsElement) target.open = true;
-            if (mobile.matches) dismiss();
-        }
         const campaignRoot = shell.querySelector('[data-campaigns]');
         if (!campaignRoot || !['sendportal.campaigns.index', 'sendportal.campaigns.sent'].includes(link.dataset.secondaryLink)) return;
         const tab = link.dataset.secondaryLink === 'sendportal.campaigns.sent' ? 'sent' : 'draft';
         const tabLink = campaignRoot.querySelector(`.campaign-toolbar .nav-link[data-campaign-tab="${tab}"]`);
         if (tabLink) { event.preventDefault(); tabLink.click(); if (mobile.matches) dismiss(); }
     });
-    function syncFragmentLink() {
-        const target = document.getElementById(location.hash.slice(1));
-        if (target instanceof HTMLDetailsElement) target.open = true;
-        const sectionHash = target?.dataset.sidebarSection ? '#' + target.dataset.sidebarSection : location.hash;
-        for (const link of secondary.querySelectorAll('.wb-secondary-link[href*="#"]')) {
-            const url = new URL(link.href);
-            const active = url.pathname === location.pathname && url.hash && url.hash === sectionHash;
-            if (active) link.setAttribute('aria-current', 'location');
-            else link.removeAttribute('aria-current');
-        }
-    }
-    window.addEventListener('hashchange', syncFragmentLink);
-    syncFragmentLink();
     const campaignRoot = shell.querySelector('[data-campaigns]');
     if (campaignRoot) {
         const syncCampaign = () => {
@@ -134,7 +117,7 @@
     mobileToggle.addEventListener('click', () => {
         render(true);
         const section = mainNav.querySelector('a[aria-current="page"]');
-        if (secondaryOpen && section && (section.pathname !== location.pathname || location.hash)) {
+        if (secondary && secondaryOpen && section && (section.pathname !== location.pathname || location.hash)) {
             secondary.querySelector('a[aria-current="location"], a[aria-current="page"]')?.focus();
         }
     });
@@ -143,6 +126,7 @@
     mobile.addEventListener('change', () => render());
     document.addEventListener('click', e => {
         for (const menu of shell.querySelectorAll('details.wb-menu[open]')) {
+            if (menu.classList.contains('wb-filter-menu') && e.target.closest('.wb-column-filters')) continue;
             if (!menu.contains(e.target)) menu.open = false;
         }
     });

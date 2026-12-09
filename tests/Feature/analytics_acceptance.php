@@ -149,6 +149,11 @@ try {
         return app(App\Http\Controllers\AnalyticsRecordsController::class)($request, $metric)->getData()['records'];
     };
     $makeMessage($workspace, $left, $today->subDays(20), opened: $today);
+    $combined = $report('all', ['all' => 1]);
+    $assert($combined->total() === 6 && $combined->getCollection()->where('kind', 'contact')->count() === 1,
+        'combined records must list each workspace message and contact once');
+    $assert($report('all', ['all' => 1, 'q' => "analytics-{$other}"])->total() === 0,
+        'combined record search included a different workspace');
     $assert($report('opened', ['days' => 7])->total() === 2, 'event report omitted a late open');
     $assert($report('opened', ['days' => 7, 'basis' => 'sent'])->total() === 1, 'open rate report used the event date instead of the send date');
     foreach ($rates['current']['counts'] as $metric => $count) {
@@ -192,6 +197,9 @@ try {
     $geo::storeCountry($other, "analytics-{$other}@example.invalid", $geo::validateCountry('United States'));
     $mapped = $geo::summary($workspace);
     $assert(array_keys($mapped['countries']) === ['GB'] && $mapped['unknown'] === 0, 'geography exposed another workspace or omitted the UK');
+    $assert($geo::leads($workspace, 'GB')->pluck('id')->all() === [$left['subscriber']],
+        'country details did not match the lead represented on the map');
+    $assert($geo::leads($workspace, 'US')->isEmpty(), 'country detail exposed a different workspace');
     $assert($mapped['countries']['GB']['leads'] === 1 && $mapped['countries']['GB']['sent'] === 5, 'geography counted messages as leads');
 
 } catch (Throwable $e) {

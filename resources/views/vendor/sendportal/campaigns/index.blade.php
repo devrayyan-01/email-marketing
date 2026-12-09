@@ -13,7 +13,7 @@
 @endphp
 <div class="campaign-workbench" data-campaigns data-tab="{{ $tab }}">
     <div class="campaign-page-top">
-        <div><span class="campaign-eyebrow">Campaign management</span><h2>Campaign performance</h2><p>Track delivery, engagement, and every campaign in your workspace.</p></div>
+        <div><h2>Campaign performance</h2></div>
         <div class="campaign-page-actions">
             <a class="campaign-editor-link" href="{{ route('editor.index') }}"><i class="fas fa-pen-nib" aria-hidden="true"></i> Campaign editor</a>
             <a class="campaign-new-link" href="{{ route('sendportal.campaigns.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New campaign</a>

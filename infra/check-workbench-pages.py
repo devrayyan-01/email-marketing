@@ -27,11 +27,18 @@ def open_page(page, url, shell=True):
         expect(page.locator("[data-workbench]")).to_be_visible(timeout=15000)
         expect(page.locator(".wb-header h1")).to_be_visible()
         secondary = page.locator(".mail-sidebar #workspace-secondary-navigation")
+        if not secondary.count():
+            assert urlparse(page.url).path.rstrip("/") in ("/outreach", "/audience", "/email-services", "/email_services", "/users")
+            expect(page.locator("html")).to_have_attribute("data-secondary", "closed")
+            assert_header_geometry(page, url)
+            return response
         expect(secondary).to_have_count(1)
         expect(secondary.locator(".wb-secondary-header h2")).not_to_be_empty()
         form_routes = json.loads(page.locator("#wb-form-routes").text_content())
         form_paths = [re.escape(path).replace("__record__", r"\d+") for path, _, _ in form_routes]
-        for href in secondary.locator("a[href]").evaluate_all("(links) => links.map(link => link.href)"):
+        destinations = secondary.locator("a[href]").evaluate_all("(links) => links.map(link => link.href)")
+        assert len(destinations) == len(set(destinations)), f"Repeated secondary destination: {url}"
+        for href in destinations:
             target = urlparse(href)
             assert not target.fragment and not any(re.fullmatch(pattern, target.path) for pattern in form_paths), href
         assert secondary.locator(".wb-secondary-group .wb-secondary-link[data-secondary-link][href]").count(), \
@@ -112,12 +119,12 @@ def verify_records(panel, label, expect_rows=False):
     table = records.locator("table")
     expect(table).to_be_visible()
     expect(table).to_have_css("font-family", re.compile("Space Grotesk", re.I))
-    expect(table.locator("thead tr")).to_have_count(1)
+    expect(table.locator("thead tr:not(.wb-column-filters)")).to_have_count(1)
     rows = table.locator("tbody tr")
     assert rows.count(), f"{label}: table has no body or empty-state row"
     expect(table).to_have_css("font-variant-numeric", "tabular-nums")
     expect(table.locator("thead th").first).to_have_css("font-size", "12px")
-    assert rows.first.bounding_box()["height"] >= 46, f"{label}: row is shorter than the ERP list row"
+    assert rows.first.bounding_box()["height"] >= 39, f"{label}: row is shorter than the compact ERP list row"
     empty_row = table.locator(".overview-empty-row")
     if empty_row.count():
         expect(empty_row).to_be_visible()
@@ -129,7 +136,7 @@ def verify_records(panel, label, expect_rows=False):
     geometry = records.evaluate(
         """el => {
             const table = el.querySelector('table');
-            const rowHeights = [...table.querySelectorAll('tr')].slice(0, 6)
+            const rowHeights = [...table.querySelectorAll('tr:not(.wb-column-filters)')].slice(0, 6)
                 .reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
             const caption = table.querySelector('caption');
             const title = el.closest('.overview-panel')?.querySelector('.overview-panel-heading');
@@ -207,7 +214,19 @@ def verify_dashboard(page, base_url):
     month = parse_qs(urlparse(page.locator('.dashboard-metric[data-metric="sent"]').get_attribute("href")).query)["month"]
     verify_radar(page, "/dashboard/records", {"month":month})
     geo = page.locator(".dashboard-geography")
-    expect(geo.locator("[data-geo-country]")).to_be_visible()
+    country = geo.get_by_role("combobox", name="Map country")
+    expect(country).to_be_enabled()
+    country.click()
+    country.press("Escape")
+    assert country.locator("option").count() > 200
+    country.select_option("JP")
+    chart = geo.locator("[data-geo-map]")
+    expect(chart).to_have_attribute("aria-label", "Lead locations: Japan")
+    before = chart.get_attribute("viewBox")
+    chart.focus()
+    chart.press("ArrowRight")
+    expect(chart).not_to_have_attribute("viewBox", before)
+    country.select_option("")
     expect(geo.locator("[data-geo-map] rect")).to_have_attribute("fill", "url(#geo-dots)")
     expect(geo.locator("mask image")).to_have_attribute("href", re.compile("world-land.svg"))
     geo.get_by_role("button", name="Zoom in").click()
@@ -219,6 +238,13 @@ def verify_dashboard(page, base_url):
     expect(page.locator(".dashboard-export-link")).to_be_visible()
 
 
+def open_filters(page, selector=".wb-filter-menu"):
+    menu = page.locator(selector).first
+    if not menu.evaluate("el => el.open"):
+        menu.locator("summary").click()
+    return menu
+
+
 def assert_report_navigation(page, section, label=None):
     primary = page.locator('.mail-sidebar-nav [aria-current="page"]')
     secondary = page.locator('.wb-secondary-nav [aria-current="page"]')
@@ -228,6 +254,9 @@ def assert_report_navigation(page, section, label=None):
     expect(secondary).to_have_text(label or page.locator(".wb-header h1").inner_text())
     current = urlparse(page.url)
     target = urlparse(secondary.get_attribute("href"))
+    if secondary.inner_text() == "Records":
+        assert target.path == "/dashboard/records" and current.path.startswith(target.path)
+        return
     assert target.path.rstrip("/") == current.path.rstrip("/"), (target.path, current.path)
     assert parse_qs(target.query) == parse_qs(current.query), (target.query, current.query)
 
@@ -271,6 +300,24 @@ def verify_dashboard_actions(page, base_url):
         expect(page.locator(".wb-secondary-nav [aria-current]")).to_be_visible()
         page.go_back()
         assert_report_navigation(page, "Dashboard", "Overview")
+    page.locator(".wb-secondary-nav").get_by_role("link", name="Records", exact=True).click()
+    expect(page.get_by_label("Record type")).to_be_hidden()
+    open_filters(page)
+    expect(page.get_by_label("Record type")).to_have_value("all")
+    column = page.get_by_role("searchbox", name="Filter Email address on this page")
+    column.fill("no-match-column-filter@example.invalid")
+    expect(page.get_by_text("No matching rows on this page.", exact=False)).to_be_visible()
+    page.get_by_role("button", name="Clear column filters").click()
+    expect(column).to_have_value("")
+    open_filters(page)
+    page.get_by_label("Record type").select_option("subscribed")
+    page.wait_for_url("**/dashboard/records?type=subscribed**")
+    expect(page.get_by_label("Record type")).to_have_value("subscribed")
+    assert_report_navigation(page, "Dashboard", "Records")
+    open_filters(page)
+    page.get_by_role("link", name="Clear filters").click()
+    expect(page.get_by_label("Record type")).to_have_value("all")
+    open_page(page, base_url + "/")
     month = page.locator(".dashboard-chart-month-label").first
     expected = month.get_attribute("href")
     month.click()
@@ -304,6 +351,7 @@ def verify_dashboard_actions(page, base_url):
 
 def verify_reports(page, base_url):
     open_page(page, base_url + "/campaign-reports")
+    expect(page.locator("#overview-status")).to_have_text("Live", timeout=15000)
     expect(page.locator(".workbench-overview:not([data-dashboard])")).to_be_visible()
     expect(page.locator(".overview-kpis .overview-kpi")).to_have_count(4)
     for title, canvas_id in (("Subscriber growth", "growthChart"), ("Campaign reach", "campaignComparisonChart")):
@@ -371,7 +419,7 @@ def verify_analytics(page, base_url, filters=False):
     expect(content.locator(".analytics-conversion-counts strong")).to_have_count(2)
     for line in content.locator(".analytics-trend-chart polyline").all():
         expect(line).to_have_css("stroke-dasharray", "none")
-    verify_radar(page, "/analytics/records", {"days":["30"]})
+    verify_radar(page, "/dashboard/records", {"days":["30"]})
     expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
     form_link = content.locator(".analytics-conversion-summary")
     expect(form_link).to_be_visible()
@@ -394,9 +442,9 @@ def verify_analytics(page, base_url, filters=False):
             if title == "Form conversion" and form.count():
                 form.click()
                 expect(detail.locator('.mail-sidebar-nav [aria-current="page"]')).to_have_attribute("aria-label", "Audience tools")
-                expect(detail.locator('.wb-secondary-nav [aria-current]')).to_have_text("Signup forms")
+                expect(detail.locator(".wb-secondary-nav")).to_have_count(0)
                 detail.reload()
-                expect(detail.locator('.wb-secondary-nav [aria-current]')).to_have_text("Signup forms")
+                expect(detail.locator(".wb-secondary-nav")).to_have_count(0)
         finally:
             detail.close()
     totals = page.locator(".analytics-live-totals")
@@ -418,7 +466,7 @@ def verify_analytics(page, base_url, filters=False):
         }"""), "Signal dashes must span the row with 3px gaps"
     expect(totals.locator("button")).to_have_count(0)
     for link in totals.locator("a:has([data-count])").all():
-        assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/replies", *(f"/analytics/records/{metric}" for metric in ("unsubscribed", "sent", "delivered", "bounced", "complained")))
+        assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/replies", *(f"/dashboard/records/{metric}" for metric in ("unsubscribed", "sent", "delivered", "bounced", "complained")))
     for key, status in (("queued", "2"), ("sending", "3")):
         href = totals.locator(f'a:has([data-count="{key}"])').get_attribute("href")
         assert urlparse(href).path == "/campaigns"
@@ -441,18 +489,16 @@ def verify_analytics(page, base_url, filters=False):
             assert_report_navigation(page, "Analytics", "Overview")
         for index, metric in enumerate(("sent", "delivered", "opened", "clicked")):
             card = content.locator(".analytics-summary-card").nth(index)
-            label = card.locator(".analytics-card-label").inner_text()
-            destination = secondary.get_by_role("link", name=label, exact=True)
-            expect(destination).to_have_attribute("href", card.get_attribute("href"))
-            (card if index % 2 == 0 else destination).click()
+            card.click()
             assert urlparse(page.url).path.endswith("/records/" + metric)
             assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "basis": ["sent"]}
             expect(page.locator("main table")).to_be_visible()
-            assert_report_navigation(page, "Analytics", label)
+            assert_report_navigation(page, "Dashboard", "Records")
+            expect(page.get_by_label("Record type")).to_have_value(metric)
             if metric == "sent" and page.locator("main tbody th").count():
                 verify_record_row_colors(page)
             page.go_back()
-            expect(destination).to_be_visible()
+            expect(card).to_be_visible()
         content.locator(".analytics-chart-scroll").click()
         assert_report_navigation(page, "Analytics")
         expect(page.locator("main tbody tr")).to_have_count(30)
@@ -464,7 +510,7 @@ def verify_analytics(page, base_url, filters=False):
         sent.get_by_role("link").click()
         assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "day": [day]}
         expect(page.locator("main h2")).to_have_text(count + (" message" if count == "1" else " messages"))
-        assert_report_navigation(page, "Analytics", "Sent emails")
+        assert_report_navigation(page, "Dashboard", "Records")
         page.go_back()
         page.go_back()
         for days in ("7", "90", "30"):
@@ -472,10 +518,10 @@ def verify_analytics(page, base_url, filters=False):
             page.get_by_role("button", name=f"Last {days} days", exact=True).click()
             page.wait_for_function("days => new URL(location.href).searchParams.get('days') === days", arg=days)
             expect(range_button).to_have_accessible_name(f"Filter date range, last {days} days")
-            verify_radar(page, "/analytics/records", {"days":[days]})
+            verify_radar(page, "/dashboard/records", {"days":[days]})
             for card in content.locator(".analytics-summary-card").all():
-                label = card.locator(".analytics-card-label").inner_text()
-                expect(secondary.get_by_role("link", name=label, exact=True)).to_have_attribute("href", card.get_attribute("href"))
+                assert parse_qs(urlparse(card.get_attribute("href")).query)["days"] == [days]
+            expect(secondary.get_by_role("link", name="Records", exact=True)).to_have_count(0)
             expect(page.locator("#analytics-content .analytics-trend-chart")).to_be_visible()
             expect(page.locator(".analytics-trend-chart [data-analytics-day]")).to_have_count(int(days))
 
@@ -499,6 +545,15 @@ def verify_campaign_status(page, base_url):
     expect(page.locator(".wb-header h1")).to_have_text("Campaign status")
     expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
     expect(status).to_have_attribute("aria-current", "page")
+    picker = open_filters(page, "[data-record-picker]")
+    alternatives = picker.locator(".wb-filter-choice:not([aria-current])")
+    expect(picker.locator(".wb-filter-choice").first).to_be_visible()
+    if alternatives.count():
+        different = alternatives.first.inner_text()
+        alternatives.first.click()
+        expect(page.get_by_role("heading", name=different, exact=True)).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(status_url)
     report = sidebar.get_by_role("link", name="Campaign report", exact=True)
     report.click()
     expect(page).to_have_url(report_url)
@@ -524,7 +579,7 @@ def verify_campaigns(page, base_url, filters=False):
         expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     expect(secondary.get_by_role("link", name="Campaign editor", include_hidden=True)).to_have_count(0)
     workbench = page.locator(".campaign-workbench")
-    assert_unboxed(workbench.locator(".campaign-filters"))
+    expect(workbench.locator(".campaign-filters")).to_be_hidden()
     assert_unboxed(workbench.locator(".campaign-list-scroll"))
     assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
@@ -591,9 +646,9 @@ def verify_campaigns(page, base_url, filters=False):
             assert_header_geometry(page, label)
 
         query = "no-such-campaign-for-workbench-check"
+        open_filters(page)
         page.locator("#campaign-search").fill(query)
         page.locator("#campaign-days-filter").select_option("7")
-        workbench.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
         page.wait_for_function("q => new URL(location.href).searchParams.get('q') === q", arg=query)
         assert_in_place("Draft filters")
         expect(page.locator("#campaign-search")).to_have_value(query)
@@ -634,10 +689,10 @@ def verify_campaigns(page, base_url, filters=False):
         assert_in_place("Secondary Sent link")
         expect(secondary.locator('[data-secondary-link="sendportal.campaigns.sent"]')).to_have_attribute("aria-current", "page")
 
+        open_filters(page)
         page.locator("#campaign-search").fill("")
         page.locator("#campaign-status-filter").select_option("4")
         page.locator("#campaign-days-filter").select_option("90")
-        page.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
         page.wait_for_function("new URL(location.href).searchParams.get('days') === '90'")
         assert_in_place("Sent filters")
         assert urlparse(page.url).path == "/campaigns/sent"
@@ -646,7 +701,6 @@ def verify_campaigns(page, base_url, filters=False):
 
         page.locator("#campaign-status-filter").select_option("all")
         page.locator("#campaign-days-filter").select_option("all")
-        page.locator(".campaign-filters").get_by_role("button", name="Apply filters").click()
         page.wait_for_function("new URL(location.href).searchParams.get('days') === 'all'")
         assert_in_place("All dates")
         expect(page.locator("#campaign-days-filter")).to_have_value("all")
@@ -847,7 +901,7 @@ def verify(base_url, email, password, channel):
                     page.locator('.dashboard-metric[data-metric="sent"]').click()
                     expect(page.locator(".wb-mobile-toggle")).to_have_attribute("aria-expanded", "false")
                     page.locator(".wb-mobile-toggle").click()
-                    assert_report_navigation(page, "Dashboard", "Sent emails")
+                    assert_report_navigation(page, "Dashboard", "Records")
                     expect(page.locator(".wb-secondary-nav [aria-current]")).to_be_in_viewport()
                     page.locator(".wb-drawer-close").click()
                 elif label == "Analytics":

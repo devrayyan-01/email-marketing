@@ -14,7 +14,7 @@ final class LeadGeography
         return $countries ??= json_decode(file_get_contents(resource_path('data/countries.json')), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    public static function code(?string $value): ?string
+    private static function aliases(): array
     {
         static $lookup;
         if ($lookup === null) {
@@ -25,7 +25,20 @@ final class LeadGeography
                 }
             }
         }
-        return $lookup[mb_strtolower(trim($value ?? ''))] ?? null;
+        return $lookup;
+    }
+
+    public static function code(?string $value): ?string
+    {
+        return self::aliases()[mb_strtolower(trim($value ?? ''))] ?? null;
+    }
+
+    public static function leads(int $workspace, string $code)
+    {
+        return DB::table('sendportal_subscribers')->where('workspace_id', $workspace)
+            ->whereIn(DB::raw("lower(trim(coalesce(nullif(meta->>'country_code',''), meta->>'country')))"),
+                array_keys(self::aliases(), $code, true))
+            ->orderBy('id')->simplePaginate(4, ['id', 'first_name', 'last_name', 'email']);
     }
 
     public static function validateCountry(mixed $value): ?string

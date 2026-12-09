@@ -23,7 +23,6 @@
                 @endunless
             </div>
             <h2>Hi, {{ auth()->user()->name }} <span aria-hidden="true">👋</span></h2>
-            <p>Track campaign delivery and see how your audience responds.</p>
             <a class="overview-primary-link" href="{{ route('sendportal.campaigns.create') }}">Create new campaign <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
         <div class="dashboard-welcome-art" aria-hidden="true">
@@ -104,7 +103,7 @@
 
     <div class="dashboard-detail-grid">
         @include('workbench.rate-radar', ['panelClass' => 'dashboard-panel', 'currentLabel' => 'Month to date',
-            'previousLabel' => 'Last month', 'reportRoute' => 'dashboard.records', 'periodFilter' => ['month' => $current_month]])
+            'previousLabel' => 'Last month', 'isDashboardRadar' => true, 'periodFilter' => ['month' => $current_month]])
         @include('workbench.geography')
     </div>
 </div>

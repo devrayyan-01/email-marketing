@@ -10,7 +10,7 @@
                 <tr>
                     <th scope="row">{{ $row['date'] }}</th>
                     @foreach(['sent', 'delivered', 'opened', 'clicked'] as $key)
-                        <td class="text-right"><a data-chart-destination href="{{ route('activity.records', ['metric' => $key, 'day' => $row['date'], 'days' => $days]) }}" aria-label="{{ number_format($row[$key]) }} {{ $key }} on {{ $row['date'] }}">{{ number_format($row[$key]) }}</a></td>
+                        <td class="text-right"><a data-chart-destination href="{{ route('dashboard.records', ['metric' => $key, 'day' => $row['date'], 'days' => $days]) }}" aria-label="{{ number_format($row[$key]) }} {{ $key }} on {{ $row['date'] }}">{{ number_format($row[$key]) }}</a></td>
                     @endforeach
                 </tr>
             @endforeach</tbody>

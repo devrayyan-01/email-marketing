@@ -13,8 +13,7 @@
     };
     $destinations = [];
     if ($recipient !== '') $periodFilter['recipient'] = $recipient;
-    foreach ($axes as $metric => $label) $destinations[$metric] = route($reportRoute, ['metric' => $metric, 'basis' => 'sent'] + $periodFilter);
-    $isDashboardRadar = $reportRoute === 'dashboard.records';
+    foreach ($axes as $metric => $label) $destinations[$metric] = route('dashboard.records', ['metric' => $metric, 'basis' => 'sent'] + $periodFilter);
 @endphp
 <section id="dashboard-performance" class="{{ $panelClass }} rate-radar" data-recipient="{{ $recipient }}" data-dashboard-region="rates" aria-labelledby="rate-radar-title">
     <header class="rate-header">

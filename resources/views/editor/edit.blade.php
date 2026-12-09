@@ -26,7 +26,6 @@
     <div class="wb-editor-layout">
     <section class="wb-editor-canvas" aria-label="Campaign design">
     <h3>{{ $campaign->name }}</h3>
-    <p class="editor-help text-muted">Drag sections and edit text in the canvas. Images are stored for this workspace. The unsubscribe footer is added when you save and cannot be removed in the editor.</p>
     @if ($campaign->draft && $role !== 'reviewer')
         <form id="design-form" method="post" action="{{ route('editor.campaigns.save', $campaign->id) }}" class="mb-3">
             @csrf

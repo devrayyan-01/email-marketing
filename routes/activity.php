@@ -21,8 +21,10 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function
             ->defaults('section', $section)->name($prefix.'.choose');
     }
     Route::get('/performance/recipients/{workspace}', [WorkspaceActivityController::class, 'recipients'])->whereNumber('workspace')->name('performance.recipients');
-    Route::get('/dashboard/records/{metric}', \App\Http\Controllers\AnalyticsRecordsController::class)->name('dashboard.records');
+    Route::get('/dashboard/records/{metric?}', \App\Http\Controllers\AnalyticsRecordsController::class)->name('dashboard.records');
     Route::get('/dashboard/export', [\App\Http\Controllers\PerformanceDashboardController::class, 'export'])->name('dashboard.export');
+    Route::get('/dashboard/geography/{workspace}/{country}', [\App\Http\Controllers\PerformanceDashboardController::class, 'countryLeads'])
+        ->whereNumber('workspace')->where('country', '[A-Z]{2}')->name('dashboard.country-leads');
     Route::get('/campaigns/workbench/live/{workspace}', [\App\Http\Controllers\CampaignWorkbenchController::class, 'live'])->whereNumber('workspace')->name('campaigns.live');
     Route::get('/campaigns/workbench/thumbnail/{campaign}', [\App\Http\Controllers\CampaignThumbnailController::class, 'show'])->whereNumber('campaign')->name('campaigns.thumbnail');
     Route::get('/replies', [ReplyController::class, 'index'])->name('replies.index');
@@ -31,7 +33,8 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function
     Route::get('/dashboard/overview/{workspace}', [WorkspaceActivityController::class, 'overview'])->whereNumber('workspace')->name('activity.overview');
     Route::get('/campaign-reports', [\Sendportal\Base\Http\Controllers\DashboardController::class, 'index'])->name('activity.reports');
     Route::get('/analytics', [WorkspaceActivityController::class, 'show'])->name('activity.show');
-    Route::get('/analytics/records/{metric}', \App\Http\Controllers\AnalyticsRecordsController::class)->name('activity.records');
+    Route::get('/analytics/records/{metric?}', fn (Request $request, ?string $metric = null) =>
+        redirect()->route('dashboard.records', ['metric' => $metric] + $request->query()))->name('activity.records');
     Route::get('/analytics/trend', [WorkspaceActivityController::class, 'show'])->name('activity.trend');
     Route::get('/analytics/forms', [WorkspaceActivityController::class, 'show'])->name('activity.forms');
     Route::get('/analytics/campaigns', [WorkspaceActivityController::class, 'show'])->name('activity.campaigns');

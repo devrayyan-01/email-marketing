@@ -112,3 +112,28 @@
     text-align: right;
 }
 .wb-records .campaign-rate-bars {justify-content:flex-end}
+
+/* Report filters and column headers share the compact inventory grid. */
+.wb-filter-menu {position:relative;width:fit-content;max-width:100%;margin:0 0 .75rem}
+.wb-filter-menu[open] {z-index:9}
+.wb-filter-menu > summary {display:inline-flex;align-items:center;gap:.45rem;min-height:2.35rem;padding:.4rem .9rem;border:1px solid var(--ui-line);border-radius:.8rem;background:var(--ui-raised);color:var(--ui-text);font-size:.875rem;font-weight:600;cursor:pointer;list-style:none}
+.wb-filter-menu > summary::-webkit-details-marker {display:none}
+.wb-filter-menu > summary i {color:var(--ui-accent)}
+.mail-workbench .wb-filter-menu > :is(.wb-filter-body,.wb-filters) {position:absolute;inset:auto auto auto 0;z-index:10;margin:.35rem 0 0!important;padding:.85rem!important;width:min(22rem,75vw);max-height:62svh;overflow:auto;display:grid!important;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:.65rem;border:1px solid var(--ui-line)!important;border-radius:.9rem;background:var(--ui-surface)!important;color:var(--ui-text);box-shadow:var(--wb-glass-shadow)}
+.wb-filter-menu:not([open]) > :not(summary),.wb-filter-body [hidden] {display:none!important}
+.wb-filter-body label {display:block;margin:0 0 .25rem;font-size:.81rem;font-weight:600}
+.wb-filter-body :is(input:not([type=hidden]),select) {width:100%;max-width:100%;min-height:2.35rem;margin:0}
+.wb-filter-body > :is(.mr-2,.mr-3) {margin:0!important}
+.wb-filter-options {display:grid;gap:.2rem;max-height:15rem;overflow:auto}
+.wb-filter-options .wb-filter-choice {text-align:start;font-size:.86rem;color:var(--ui-text);white-space:normal;overflow-wrap:anywhere}
+.wb-filter-choice:hover,.wb-filter-choice[aria-current] {background:var(--ui-raised)}
+.mail-workbench .wb-records > table {border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.mail-workbench .wb-records > table > :is(thead,tbody,tfoot) > tr > :is(td,th) {border-inline-end:1px solid var(--ui-line);padding:.45rem .65rem}
+.mail-workbench .wb-records > table > :is(thead,tbody,tfoot) > tr > :last-child {border-inline-end:0}
+.mail-workbench .wb-records > table > thead {position:sticky;top:0;z-index:2}
+.mail-workbench .wb-records > table > thead th {position:static;height:2.35rem;white-space:nowrap}
+.mail-workbench .wb-records > table > tbody tr {height:2.45rem}
+.wb-column-filters,.wb-row-filtered {display:none}
+#workspace-main:has(.wb-filter-menu[open]) .wb-column-filters {display:table-row}
+.wb-column-filters td {background:var(--ui-surface)}
+.wb-column-filters input {display:block;width:100%;min-width:3rem;height:1.75rem;padding:.15rem .4rem;border:1px solid var(--ui-line);border-radius:.4rem;background:var(--ui-raised);color:var(--ui-text);font:inherit}

@@ -13,6 +13,7 @@
   "AT": {"name": "Austria", "x": 194.13, "y": 42.48, "span": 12, "iso3": "AUT"},
   "AU": {"name": "Australia", "x": 314.05, "y": 114.13, "span": 73.8, "iso3": "AUS"},
   "AW": {"name": "Aruba", "x": 110.03, "y": 77.48, "span": 16},
+  "AX": {"name": "Åland Islands", "x": 199.94, "y": 29.82, "span": 12, "iso3": "ALA"},
   "AZ": {"name": "Azerbaijan", "x": 227.21, "y": 49.6, "span": 12, "iso3": "AZE"},
   "BA": {"name": "Bosnia and Herzegovina", "x": 198.07, "y": 45.91, "span": 12, "iso3": "BIH"},
   "BB": {"name": "Barbados", "x": 120.46, "y": 76.81, "span": 16},

@@ -11,7 +11,6 @@
     <div class="card">
 
         <div class="card-body">
-            <p>Create your account with the email address that received this invitation.</p>
             @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
             <form method="post" action="{{ route('invitation.signup.store', $invitation->token) }}">@csrf
                 <div class="form-group"><label for="name">Your name</label><input id="name" class="form-control" name="name" value="{{ old('name') }}" autocomplete="name" required autofocus></div>

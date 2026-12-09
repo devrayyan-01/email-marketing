@@ -5,6 +5,66 @@
 
     const visibleRows = 5;
     const observed = new Map();
+    const columnValues = new Map();
+
+    function prepareGrid(table, index) {
+        const headers = table.tHead?.rows[0];
+        if (!headers || !table.tBodies.length || table.closest('form, [aria-hidden=true], .sr-only')) return;
+        if ([...headers.cells].some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1)) return;
+        const key = location.pathname + ':' + index + ':' + headers.textContent.trim();
+        let filters = table.tHead.querySelector('.wb-column-filters');
+        const values = columnValues.get(key) || [];
+        function apply() {
+            for (const body of table.tBodies) {
+                body.querySelector('[data-column-empty]')?.remove();
+                const rows = [...body.rows];
+                for (const row of rows) {
+                    row.classList.toggle('wb-row-filtered', values.some((text, i) =>
+                        text && !(row.cells[i]?.textContent || '').toLocaleLowerCase().includes(text)));
+                }
+                if (values.some(Boolean) && rows.every(row => row.classList.contains('wb-row-filtered'))) {
+                    const empty = body.insertRow();
+                    empty.dataset.columnEmpty = '';
+                    const cell = empty.insertCell();
+                    cell.colSpan = headers.cells.length;
+                    cell.textContent = 'No matching rows on this page. ';
+                    const clear = document.createElement('button');
+                    clear.type = 'button';
+                    clear.className = 'btn btn-sm btn-light';
+                    clear.textContent = 'Clear column filters';
+                    clear.onclick = event => {
+                        event.stopPropagation();
+                        values.length = 0;
+                        for (const input of filters.querySelectorAll('input')) input.value = '';
+                        apply();
+                    };
+                    cell.append(clear);
+                }
+            }
+        }
+        if (!filters) {
+            filters = table.tHead.insertRow();
+            filters.className = 'wb-column-filters';
+            [...headers.cells].forEach((header, i) => {
+                const cell = document.createElement('td');
+                filters.append(cell);
+                const label = header.textContent.trim();
+                if (!label || /^(actions?|select)$/i.test(label) || header.querySelector('input,button')) return;
+                const input = document.createElement('input');
+                input.type = 'search';
+                input.setAttribute('aria-label', 'Filter ' + label + ' on this page');
+                input.title = input.getAttribute('aria-label');
+                input.value = values[i] || '';
+                input.addEventListener('input', () => {
+                    values[i] = input.value.trim().toLocaleLowerCase();
+                    columnValues.set(key, values);
+                    apply();
+                });
+                cell.append(input);
+            });
+        }
+        apply();
+    }
 
     function prepareTable(table) {
         const panel = table.parentElement;
@@ -41,7 +101,7 @@
         const rows = table?.tBodies[0]?.rows || panel.children;
         function fitRows() {
             if (!panel.isConnected) return;
-            const last = rows[visibleRows - 1];
+            const last = Array.from(rows).filter(row => !row.classList.contains('wb-row-filtered'))[visibleRows - 1];
             const start = table || rows[0];
             if (!start?.getClientRects().length) return;
             if (last) {
@@ -70,6 +130,23 @@
         // SendPortal supplies several record lists from its installed Blade package.
         // Detail tables (one entity, no column headings) keep their normal layout.
         for (const table of main.querySelectorAll('.card-table > table:has(> thead)')) prepareTable(table);
+        const tables = [...main.querySelectorAll('table:has(> thead)')].filter(table =>
+            !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') && table.getClientRects().length);
+        for (const [index, table] of tables.entries()) {
+            if (!table.parentElement.classList.contains('wb-records')) {
+                const panel = document.createElement('div');
+                panel.className = 'wb-records';
+                table.before(panel);
+                panel.append(table);
+            }
+            prepareGrid(table, index);
+        }
+        if (tables.length && !main.querySelector('.wb-filter-menu')) {
+            const toggle = document.createElement('details');
+            toggle.className = 'wb-filter-menu wb-grid-toggle';
+            toggle.innerHTML = '<summary><i class="fas fa-filter" aria-hidden="true"></i> Filters</summary>';
+            tables[0].parentElement.before(toggle);
+        }
         for (const panel of main.querySelectorAll('.wb-records')) watch(panel);
     }
 

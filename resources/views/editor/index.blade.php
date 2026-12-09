@@ -7,7 +7,6 @@
     <div class="card mb-4">
         <div class="card-header card-header-accent">Draft campaigns</div>
         <div class="card-body">
-            <p>Design your campaign and request a teammate's review before sending when approval is enabled.</p>
             <p><a class="btn btn-primary" href="{{ route('sendportal.campaigns.create') }}">Create campaign</a></p>
             <div class="table-responsive wb-records" tabindex="0" aria-label="Draft campaigns"><table class="table table-striped">
                 <thead><tr><th>Campaign</th><th>Review</th><th>Action</th></tr></thead>

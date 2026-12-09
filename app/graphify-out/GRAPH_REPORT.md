@@ -1,32 +1,32 @@
 # Graph Report - app  (2026-12-10)
 
 ## Corpus Check
-- 117 files · ~17,396 words
+- 117 files · ~17,632 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 736 nodes · 1490 edges · 44 communities (18 shown, 26 thin omitted)
+- 741 nodes · 1501 edges · 40 communities (18 shown, 22 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `582ee815`
+- Built from commit: `54dd2741`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - CountryImportController.php
 - Setup.php
-- Illuminate\Foundation\Http\FormRequest
-- Workspace
+- Illuminate\Contracts\View\View
+- DispatchWelcomeStep.php
 - AppServiceProvider.php
-- WorkspaceInvitationStoreRequest
+- RegisterController.php
 - Invitation
 - InstallApplication
-- Illuminate\Contracts\View\View
+- Illuminate\Support\ServiceProvider
 - Closure
-- SendInvitation.php
-- DispatchWelcomeStep.php
+- CampaignThumbnailController.php
+- CountryImportController.php
 - HorizonServiceProvider.php
 - RouteServiceProvider
 - Kernel
@@ -40,29 +40,23 @@
 - EncryptCookies.php
 - PreventRequestForgery.php
 - TrimStrings.php
-- AppServiceProvider.php
 - Illuminate\Support\Facades\DB
 - CampaignWorkbench.php
-- Models/Workspace.php
 - Exception
 - Illuminate\Http\Request
 - RegisterController.php
-- ApiTokenController.php
-- WorkspaceActivityController.php
+- CampaignEditorController.php
+- Workspace
 - Controller
-- WorkspacesRepository
-- ChecksInvitations
-- OutreachWebhookController.php
-- WorkspaceUsersController.php
-- ConfirmPasswordController
-- LoginController
-- VerificationController
-- ResetPasswordController
+- User
+- Sendportal\Base\Models\Campaign
+- InvitationSignupController.php
+- AddWorkspaceMember
 - Resources/Workspace.php
 
 ## God Nodes (most connected - your core abstractions)
 1. `Controller` - 50 edges
-2. `Workspace` - 45 edges
+2. `Workspace` - 47 edges
 3. `User` - 34 edges
 4. `Invitation` - 23 edges
 5. `InstallApplication` - 22 edges
@@ -70,7 +64,7 @@
 7. `AudienceController` - 12 edges
 8. `OutreachController` - 12 edges
 9. `Setup` - 12 edges
-10. `StepInterface` - 11 edges
+10. `LeadGeography` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `{closure#1}()` --references--> `User`  [EXTRACTED]
@@ -81,103 +75,103 @@
   app/Http/Controllers/AudienceController.php → app/Http/Controllers/Controller.php
 - `ApiTokenController` --inherits--> `Controller`  [EXTRACTED]
   app/Http/Controllers/Auth/ApiTokenController.php → app/Http/Controllers/Controller.php
-- `ChangePasswordController` --inherits--> `Controller`  [EXTRACTED]
-  app/Http/Controllers/Auth/ChangePasswordController.php → app/Http/Controllers/Controller.php
+- `InvitationSignupController` --inherits--> `Controller`  [EXTRACTED]
+  app/Http/Controllers/Auth/InvitationSignupController.php → app/Http/Controllers/Controller.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (44 total, 26 thin omitted)
+## Communities (40 total, 22 thin omitted)
 
 ### Community 0 - "CountryImportController.php"
-Cohesion: 0.21
-Nodes (4): {closure#2}(), {closure#3}(), SubscriberCountryController, LeadGeography
+Cohesion: 0.11
+Nodes (7): {closure#2}(), PerformanceDashboardController, {closure#3}(), SubscriberCountryController, {closure#1}(), DashboardPerformance, LeadGeography
 
 ### Community 1 - "Setup.php"
-Cohesion: 0.05
+Cohesion: 0.06
 Nodes (9): Setup, Admin, Database, Env, Key, Migrations, StepInterface, Url (+1 more)
 
-### Community 2 - "Illuminate\Foundation\Http\FormRequest"
-Cohesion: 0.08
-Nodes (7): ChangePasswordController, WorkspacesController, ChangePasswordRequest, ProfileUpdateRequest, CreateWorkspaceRequest, WorkspaceStoreRequest, WorkspaceUpdateRequest
+### Community 2 - "Illuminate\Contracts\View\View"
+Cohesion: 0.06
+Nodes (11): ApiTokenController, LoginController, ProfileController, CampaignWorkbenchController, WorkspacesController, ApiTokenStoreRequest, ProfileUpdateRequest, CreateWorkspaceRequest (+3 more)
+
+### Community 3 - "DispatchWelcomeStep.php"
+Cohesion: 0.13
+Nodes (5): {closure#1}(), DispatchOutreachFollowups, {closure#1}(), DispatchWelcomeStep, ReplyState
 
 ### Community 4 - "AppServiceProvider.php"
-Cohesion: 0.07
-Nodes (8): OutreachSenderContext, SmtpAdapter, AppServiceProvider, {closure#1}(), {closure#2}(), AudienceServiceProvider, BroadcastServiceProvider, EditorServiceProvider
+Cohesion: 0.08
+Nodes (6): {closure#1}(), DispatchSubscribedMessage, OutreachSenderContext, SmtpAdapter, AppServiceProvider, {closure#1}()
+
+### Community 5 - "RegisterController.php"
+Cohesion: 0.18
+Nodes (3): RegisterController, ValidInvitation, ChecksInvitations
 
 ### Community 6 - "Invitation"
-Cohesion: 0.21
-Nodes (4): PendingInvitationController, WorkspaceInvitationsController, Invitation, SendInvitation
+Cohesion: 0.08
+Nodes (7): PendingInvitationController, WorkspaceInvitationsController, ApiToken, Invitation, {closure#2}(), {closure#1}(), SendInvitation
 
 ### Community 7 - "InstallApplication"
 Cohesion: 0.10
 Nodes (4): InstallApplication, UpgradeApplication, HasSendportalCommandUtilities, HasSendportalMigrationHandlers
 
+### Community 8 - "Illuminate\Support\ServiceProvider"
+Cohesion: 0.17
+Nodes (4): AudienceServiceProvider, BroadcastServiceProvider, EditorServiceProvider, AudienceCampaignDispatchService
+
 ### Community 9 - "Closure"
 Cohesion: 0.10
 Nodes (8): ConfiguredProviderWebhook, LocaleMiddleware, OwnsCurrentWorkspace, OwnsRequestedWorkspace, RedirectIfAuthenticated, RequireWorkspace, ReviewerReadOnly, ScopeWorkspaceSnapshot
 
-### Community 11 - "DispatchWelcomeStep.php"
-Cohesion: 0.09
-Nodes (7): {closure#1}(), DispatchOutreachFollowups, {closure#1}(), DispatchWelcomeStep, {closure#1}(), DispatchSubscribedMessage, ReplyState
-
 ### Community 15 - "DnsReadiness"
 Cohesion: 0.18
 Nodes (4): Handler, DnsReadiness, DnsTxtResolver, SystemDnsTxtResolver
-
-### Community 25 - "AppServiceProvider.php"
-Cohesion: 0.06
-Nodes (8): CampaignThumbnailController, CountryImportController, CampaignEditorController, {closure#1}(), {closure#1}(), AudienceCampaignDispatchService, CampaignApprovalGate, RenderCampaignHtml
 
 ### Community 26 - "Illuminate\Support\Facades\DB"
 Cohesion: 0.12
 Nodes (10): {closure#1}(), {closure#2}(), ReplyController, {closure#2}(), {closure#3}(), {closure#6}(), {closure#7}(), {closure#8}() (+2 more)
 
 ### Community 27 - "CampaignWorkbench.php"
-Cohesion: 0.24
-Nodes (5): CampaignWorkbench, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
-
-### Community 29 - "Exception"
-Cohesion: 0.16
-Nodes (3): {closure#1}(), SetupController, AcceptInvitation
+Cohesion: 0.10
+Nodes (8): OutreachWebhookController, WebhookSignature, CampaignWorkbench, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), MessageRateComparison
 
 ### Community 30 - "Illuminate\Http\Request"
 Cohesion: 0.06
-Nodes (13): AnalyticsRecordsController, AudienceController, InvitationSignupController, CampaignReviewController, EditorAssetController, EditorSettingsController, {closure#1}(), MessageHistoryController (+5 more)
+Nodes (12): AnalyticsRecordsController, AudienceController, InvitationSignupController, CampaignReviewController, EditorSettingsController, {closure#1}(), MessageHistoryController, OutreachController (+4 more)
 
 ### Community 31 - "RegisterController.php"
-Cohesion: 0.21
-Nodes (4): {closure#1}(), RegisterController, {closure#1}(), CreateWorkspace
+Cohesion: 0.23
+Nodes (4): {closure#1}(), WorkspacesRepository, {closure#1}(), CreateWorkspace
 
-### Community 32 - "ApiTokenController.php"
-Cohesion: 0.21
-Nodes (3): ApiTokenController, ApiTokenStoreRequest, ApiTokenRepository
+### Community 32 - "CampaignEditorController.php"
+Cohesion: 0.31
+Nodes (3): CampaignEditorController, {closure#1}(), RenderCampaignHtml
 
-### Community 33 - "WorkspaceActivityController.php"
-Cohesion: 0.07
-Nodes (11): PublishWorkspaceActivity, PerformanceDashboardController, {closure#1}(), {closure#2}(), WorkspaceActivityController, DashboardPerformance, MessageRateComparison, WorkspaceActivity (+3 more)
+### Community 33 - "Workspace"
+Cohesion: 0.06
+Nodes (11): PublishWorkspaceActivity, {closure#2}(), WorkspaceActivityController, {closure#1}(), WorkspaceInvitationStoreRequest, Workspace, WorkspaceActivity, {closure#2}() (+3 more)
 
-### Community 35 - "WorkspacesRepository"
-Cohesion: 0.15
-Nodes (3): User, WorkspacesRepository, AddWorkspaceMember
+### Community 34 - "Controller"
+Cohesion: 0.06
+Nodes (10): ChangePasswordController, ConfirmPasswordController, ForgotPasswordController, ResetPasswordController, VerificationController, Controller, EditorAssetController, WorkspaceUsersController (+2 more)
 
 ## Knowledge Gaps
-- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Controller` connect `Controller` to `ApiTokenController.php`, `WorkspaceActivityController.php`, `Illuminate\Foundation\Http\FormRequest`, `OutreachWebhookController.php`, `Invitation`, `ConfirmPasswordController`, `LoginController`, `Illuminate\Contracts\View\View`, `ResetPasswordController`, `VerificationController`, `WorkspaceUsersController.php`, `AppServiceProvider.php`, `Illuminate\Support\Facades\DB`, `Exception`, `Illuminate\Http\Request`, `RegisterController.php`?**
+- **Why does `Workspace` connect `Workspace` to `CountryImportController.php`, `Illuminate\Contracts\View\View`, `Controller`, `RegisterController.php`, `Invitation`, `InstallApplication`, `InvitationSignupController.php`, `AddWorkspaceMember`, `Exception`, `Illuminate\Support\Facades\Validator`, `Illuminate\Http\Request`, `RegisterController.php`?**
   _High betweenness centrality (0.106) - this node is a cross-community bridge._
+- **Should `CountryImportController.php` be split into smaller, more focused modules?**
+  _Cohesion score 0.10588235294117647 - nodes in this community are weakly interconnected._
+- **Why does `Controller` connect `Controller` to `CampaignEditorController.php`, `Workspace`, `Illuminate\Contracts\View\View`, `RegisterController.php`, `InvitationSignupController.php`, `Invitation`, `CampaignThumbnailController.php`, `CountryImportController.php`, `Illuminate\Support\Facades\DB`, `Illuminate\Support\Facades\DB`, `CampaignWorkbench.php`, `Exception`, `Illuminate\Http\Request`?**
+  _High betweenness centrality (0.105) - this node is a cross-community bridge._
 - **Should `Setup.php` be split into smaller, more focused modules?**
-  _Cohesion score 0.054693877551020405 - nodes in this community are weakly interconnected._
-- **Why does `Workspace` connect `Workspace` to `WorkspaceActivityController.php`, `Illuminate\Foundation\Http\FormRequest`, `WorkspacesRepository`, `Setup.php`, `WorkspaceInvitationStoreRequest`, `WorkspaceUsersController.php`, `InstallApplication`, `Illuminate\Contracts\View\View`, `Invitation`, `SendInvitation.php`, `Models/Workspace.php`, `Exception`, `Illuminate\Http\Request`, `RegisterController.php`?**
-  _High betweenness centrality (0.098) - this node is a cross-community bridge._
-- **Should `Illuminate\Foundation\Http\FormRequest` be split into smaller, more focused modules?**
-  _Cohesion score 0.07954545454545454 - nodes in this community are weakly interconnected._
-- **Why does `User` connect `WorkspacesRepository` to `Setup.php`, `Workspace`, `AppServiceProvider.php`, `WorkspaceUsersController.php`, `InstallApplication`, `Invitation`, `SendInvitation.php`, `HorizonServiceProvider.php`, `Models/Workspace.php`, `Exception`, `RegisterController.php`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
-- **Should `AppServiceProvider.php` be split into smaller, more focused modules?**
-  _Cohesion score 0.06507936507936508 - nodes in this community are weakly interconnected._
-- **Should `InstallApplication` be split into smaller, more focused modules?**
-  _Cohesion score 0.1021021021021021 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.058279370952821465 - nodes in this community are weakly interconnected._
+- **Why does `User` connect `User` to `Workspace`, `Controller`, `AppServiceProvider.php`, `RegisterController.php`, `InvitationSignupController.php`, `InstallApplication`, `Invitation`, `AddWorkspaceMember`, `HorizonServiceProvider.php`, `Exception`, `Illuminate\Support\Facades\Validator`, `RegisterController.php`?**
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
+- **Should `Illuminate\Contracts\View\View` be split into smaller, more focused modules?**
+  _Cohesion score 0.05957767722473605 - nodes in this community are weakly interconnected._
+- **Should `DispatchWelcomeStep.php` be split into smaller, more focused modules?**
+  _Cohesion score 0.12648221343873517 - nodes in this community are weakly interconnected._

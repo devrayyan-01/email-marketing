@@ -1,21 +1,42 @@
 @extends('sendportal::layouts.app')
-@section('title', $title)
-@section('heading', $title)
+@section('title', 'Records')
+@section('heading', 'Records')
 @section('content')
+    @php $recordsUrl = route(request()->route()->getName()); @endphp
+    <form action="{{ $recordsUrl }}" method="get" class="d-flex flex-wrap align-items-end mb-3">
+        @foreach(Arr::except($filters, ['performance', 'q']) as $key => $value)
+            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+        @endforeach
+        <div class="mr-3 mb-2">
+            <label for="records-type">Record type</label>
+            <select class="form-control" id="records-type" name="type">
+                @foreach($types as $key => $label)<option value="{{ $key }}" @selected($type === $key)>{{ $label }}</option>@endforeach
+            </select>
+        </div>
+        @unless(isset($filters['recipient']))
+            <div class="mr-3 mb-2">
+                <label for="records-search">Email address</label>
+                <input class="form-control" type="search" id="records-search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="255">
+            </div>
+        @endunless
+        <button type="submit" class="btn btn-primary mr-2 mb-2">Apply filters</button>
+        @if($type !== 'all' || $filters)<a class="btn btn-light mb-2" href="{{ $recordsUrl }}">Clear filters</a>@endif
+    </form>
     <section class="card"><div class="card-body">
-        <h2>{{ number_format($records->total()) }} {{ $messages ? Str::plural('message', $records->total()) : Str::plural('contact', $records->total()) }}</h2>
+        <h2>{{ number_format($records->total()) }} {{ Str::plural($combined ? 'record' : ($messages ? 'message' : 'contact'), $records->total()) }}</h2>
         <p>{{ $start ? ($dateField === 'sent_at' ? 'Sent ' : '').$start->format('j M Y').(isset($filters['day']) ? '' : ' – '.$end->format('j M Y')) : 'All time' }}@if(isset($filters['recipient'])) · {{ $filters['recipient'] }}@elseif(isset($filters['q']) && $filters['q'] !== '') · Search: {{ $filters['q'] }}@endif</p>
         <div class="wb-records" tabindex="0" aria-label="{{ $title }}">
-            <table class="table mb-0"><thead><tr><th>Recipient</th>@if($messages)<th>Subject</th>@endif<th>{{ $showPerformance ? 'Sent' : 'Event time' }}</th>
+            <table class="table mb-0"><thead><tr><th>Email address</th>@if($combined)<th>Type</th>@endif @if($messages || $combined)<th>Subject</th>@endif<th>{{ $combined ? 'Created' : ($showPerformance ? 'Sent' : 'Event time') }}</th>
                 @if($showPerformance) @foreach(['Delivered','Opened','Clicked','Unsubscribed','Complained'] as $label)<th>{{ $label }}</th>@endforeach @endif
             </tr></thead>
                 <tbody>@forelse($records as $record)
-                    <tr><th scope="row"><a href="{{ route($messages ? 'sendportal.messages.show' : 'sendportal.subscribers.show', $record->id) }}">{{ $record->email }}</a></th>
-                        @if($messages)<td>{{ $record->subject ?: '—' }}</td>@endif<td>{{ $record->occurred_at }}</td>
+                    <tr><th scope="row"><a href="{{ route($messages || ($record->kind ?? '') === 'message' ? 'sendportal.messages.show' : 'sendportal.subscribers.show', $record->id) }}">{{ $record->email }}</a></th>
+                        @if($combined)<td>{{ ucfirst($record->kind) }}</td>@endif
+                        @if($messages || $combined)<td>{{ $record->subject ?: '—' }}</td>@endif<td>{{ $record->occurred_at }}</td>
                         @if($showPerformance) @foreach(['delivered_at','opened_at','clicked_at','unsubscribed_at','complained_at'] as $field)<td>{{ $record->{$field} ?? '—' }}</td>@endforeach @endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $showPerformance ? 8 : ($messages ? 3 : 2) }}">No matching records.</td></tr>
+                    <tr><td colspan="{{ $combined ? 4 : ($showPerformance ? 8 : ($messages ? 3 : 2)) }}">No matching records.</td></tr>
                 @endforelse</tbody>
             </table>
         </div>

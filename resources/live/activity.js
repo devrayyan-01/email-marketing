@@ -1,4 +1,5 @@
-import {displayGeography} from './geography';
+import {refreshGeography} from './geography';
+import morphdom from 'morphdom';
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import {liveWorkspacePage} from './workspace-page';
@@ -73,7 +74,11 @@ function updateDashboard(fragment) {
     for (const section of dashboard.querySelectorAll('[data-dashboard-region]')) {
         const key = section.dataset.dashboardRegion;
         const next = fragment.querySelector('[data-dashboard-region="' + key + '"]');
-        if (!next || next.outerHTML === regionMarkup.get(key)) continue;
+        if (!next) continue;
+        if (next.outerHTML === regionMarkup.get(key)) {
+            if (key === 'geography' && !section.querySelector('.geo-individuals').hidden) refreshGeography(section);
+            continue;
+        }
         regionMarkup.set(key, next.outerHTML);
         const forms = [...section.querySelectorAll('form')];
         next.querySelectorAll('form').forEach((form, index) => {
@@ -81,11 +86,12 @@ function updateDashboard(fragment) {
         });
         preservePicker(section, next);
         if (key === 'geography') {
-            const code = section.querySelector('[data-geo-country]').value;
-            const stillPresent = [...next.querySelector('select').options].some(option => option.value === code);
-            displayGeography(next, stillPresent ? code : '', stillPresent ? Number(section.dataset.geoZoom || 1) : 1);
+            morphdom(section, next, {onBeforeElUpdated: (current, incoming) =>
+                !current.matches('.dashboard-map') && !current.isEqualNode(incoming)});
+            refreshGeography(section);
+        } else {
+            section.replaceWith(next);
         }
-        section.replaceWith(next);
         updated = true;
     }
     if (!updated) return;

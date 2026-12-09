@@ -128,12 +128,14 @@
             @include('sendportal::layouts.partials.success')
             @include('sendportal::layouts.partials.warning')
             @include('sendportal::layouts.partials.error')
+            @include('workbench.record-filter')
             @yield('content')
         </main>
     </div>
     @include('workbench.appearance')
 </div>
 @include('workbench.form-dialog')
+<script defer src="{{ asset('workbench/filters.js') }}"></script>
 <script defer src="{{ asset('workbench/forms.js') }}"></script>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>

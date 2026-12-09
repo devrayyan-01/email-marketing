@@ -20,10 +20,12 @@ export function liveWorkspacePage(main) {
 
     function patch(next) {
         next.querySelectorAll('script:not([type="application/json"])').forEach(node => node.remove());
+        document.dispatchEvent(new CustomEvent('workspace:prepare-snapshot', {detail:next}));
         morphdom(main, next, {
             childrenOnly: true,
             onBeforeElUpdated(current, incoming) {
                 if (current.matches(widgets)) return false;
+                if (current.matches('[data-record-picker][open]')) return false;
                 if (current.tagName === 'FORM' && current.action === incoming.action &&
                     (dirtyForms.has(current) || current.contains(document.activeElement) ||
                     current.querySelector('#gjs, .select2-container, .CodeMirror, [contenteditable=true]'))) return false;
@@ -38,6 +40,7 @@ export function liveWorkspacePage(main) {
                 return !current.isEqualNode(incoming);
             },
             onBeforeNodeDiscarded(node) {
+                if (node.matches?.('.wb-column-filters, .wb-grid-toggle')) return false;
                 return node.nodeName !== 'SCRIPT' || node.type === 'application/json';
             },
         });

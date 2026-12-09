@@ -4,7 +4,6 @@
 @section('content')
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <p class="text-muted mb-0">Sender profiles, follow-ups, and delivery feedback for this workspace.</p>
         <span class="badge badge-light">Shared sends today: {{ $dailySent }} / {{ $dailyLimit }}</span>
     </div>
 
@@ -22,7 +21,6 @@
                     <a class="btn btn-primary wb-form-launch" href="#sender-create" data-form-title="Add sender profile" aria-haspopup="dialog">Add sender profile</a>
                     <details id="sender-create" data-form-section class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
                     <summary>Add sender profile</summary>
-                    <p class="text-muted">Record the name, address, and monitored reply mailbox you intend to use. Enter the DKIM selector shown by your mailbox provider. DNS checks show whether matching TXT records are visible; they cannot prove correct alignment, mailbox ownership, or inbox placement.</p>
                     <form method="post" action="{{ route('outreach.senders.store') }}">@csrf
                         <div class="form-group"><label for="sender-name">From name</label><input id="sender-name" class="form-control" name="name" required maxlength="120" value="{{ old('name') }}"></div>
                         <div class="form-group"><label for="sender-email">From email</label><input id="sender-email" type="email" class="form-control" name="email" required value="{{ old('email') }}"></div>
@@ -52,7 +50,6 @@
                     <a class="btn btn-primary wb-form-launch" href="#outreach-campaign-senders" data-form-title="Assign a campaign sender" aria-haspopup="dialog">Assign a campaign sender</a>
                     <details data-form-section class="wb-disclosure" id="outreach-campaign-senders" @if($errors->has('sender_id')) open @endif>
                     <summary>Assign a campaign sender</summary>
-                    <p class="text-muted">For SMTP campaigns, bind a saved sender profile. The campaign From name and address are applied at dispatch, and its monitored mailbox is set as Reply-To. Campaigns without a binding use their native From address as the reply destination.</p>
                     <form class="form-inline mb-3" method="post" action="{{ route('outreach.campaign-senders.store') }}">@csrf
                         <label for="bind-campaign" class="mr-2">Campaign</label><select id="bind-campaign" class="form-control mr-2" name="campaign_id" required><option value="">Campaign</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}@if ($campaignSenders->has($campaign->id)) · bound @endif</option>@endforeach</select>
                         <label for="bind-sender" class="mr-2">Sender profile</label><select id="bind-sender" class="form-control mr-2" name="sender_id" required><option value="">Sender profile</option>@foreach ($senders as $sender)<option value="{{ $sender->id }}">{{ $sender->email }}</option>@endforeach</select>
@@ -62,7 +59,6 @@
                     <a class="btn btn-primary wb-form-launch" href="#sequence-create" data-form-title="Create sequence" aria-haspopup="dialog">Create sequence</a>
                     <details id="sequence-create" data-form-section class="wb-disclosure" @if($sequences->isEmpty() || $errors->has('name')) open @endif>
                     <summary>Create sequence</summary>
-                    <p class="text-muted">Create normal campaigns with an email service first. Each step uses its campaign's subject, content, and sender. The next step waits until the previous message is sent. Replies and mailbox failures stop the sequence.</p>
                     <form class="form-inline mb-3" method="post" action="{{ route('outreach.sequences.store') }}">@csrf
                         <label class="mr-2" for="sequence-name">Sequence name</label><input id="sequence-name" name="name" class="form-control mr-2" placeholder="Agency introduction" required maxlength="120">
                         <button class="btn btn-primary" type="submit">Create sequence</button>
@@ -96,7 +92,6 @@
                         </form>
                         <form method="post" action="{{ route('outreach.enrollments.store', $sequence->id) }}" class="border-top pt-3 mt-3">@csrf
                             <strong class="d-block mb-2">Enroll contacts</strong>
-                            <p class="small text-muted mb-2">Use one option. Existing opt-outs, replies, suppressed addresses, and people already in this sequence are skipped. No email is sent from this form.</p>
                             <div class="form-row align-items-end">
                                 <div class="form-group col-lg-4"><label for="enroll-email-{{ $sequence->id }}">Exact email</label><input id="enroll-email-{{ $sequence->id }}" type="email" class="form-control form-control-sm" name="email" placeholder="person@example.com" maxlength="254"></div>
                                 <div class="form-group col-lg-3"><label for="enroll-tag-{{ $sequence->id }}">Tag</label><select id="enroll-tag-{{ $sequence->id }}" class="form-control form-control-sm" name="tag_id"><option value="">Choose tag</option>@foreach ($tags as $tag)<option value="{{ $tag->id }}">{{ $tag->name }}</option>@endforeach</select></div>

@@ -31,7 +31,7 @@
                 ];
                 $targets = [
                     'contacts' => route('sendportal.subscribers.index'),
-                    'optouts' => route('activity.records', ['metric' => 'unsubscribed', 'all' => 1]),
+                    'optouts' => route('dashboard.records', ['metric' => 'unsubscribed', 'all' => 1]),
                     'replies' => route('replies.index'),
                     'campaigns' => route('sendportal.campaigns.index', ['days' => 'all']),
                 ];
@@ -39,7 +39,7 @@
                     $targets[$key] = route('sendportal.campaigns.index', ['status' => $status, 'days' => 'all']);
                 }
                 foreach (['submitted' => 'sent', 'delivered' => 'delivered', 'bounces' => 'bounced', 'complaints' => 'complained'] as $key => $metric) {
-                    $targets[$key] = route('activity.records', ['metric' => $metric, 'all' => 1]);
+                    $targets[$key] = route('dashboard.records', ['metric' => $metric, 'all' => 1]);
                 }
             @endphp
             @foreach($signalGroups as [$group, $icon, $population, $keys])
