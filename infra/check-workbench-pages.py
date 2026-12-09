@@ -159,6 +159,13 @@ def verify_records(panel, label, expect_rows=False):
         records.evaluate("el => { el.scrollTop = 0; }")
 
 
+def assert_unboxed(element):
+    expect(element).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    expect(element).to_have_css("background-image", "none")
+    expect(element).to_have_css("border-top-width", "0px")
+    expect(element).to_have_css("box-shadow", "none")
+
+
 def verify_dashboard(page, base_url):
     open_page(page, base_url + "/")
     expect(page.locator("#workspace-secondary-navigation").get_by_role("link", name="Analytics", exact=True)).to_have_count(0)
@@ -174,6 +181,7 @@ def verify_dashboard(page, base_url):
     expect(page.locator(".dashboard-performance-table")).to_be_visible()
     expect(page.locator(".dashboard-geography")).to_be_visible()
     expect(page.locator(".dashboard-search-form input[name=q]")).to_be_visible()
+    assert_unboxed(page.locator(".dashboard-search-form"))
     expect(page.locator(".dashboard-period-form select[name=period]")).to_be_visible()
     expect(page.locator(".dashboard-export-link")).to_be_visible()
 
@@ -354,6 +362,7 @@ def verify_analytics(page, base_url, filters=False):
             detail.close()
     totals = page.locator(".analytics-live-totals")
     expect(totals.locator(".analytics-signal-group")).to_have_count(3)
+    assert_unboxed(totals.locator(".analytics-signal-group").first)
     expect(totals.locator(".analytics-signal-row")).to_have_count(10)
     expect(totals.locator("[data-meter]")).to_have_count(10)
     for link in totals.locator("a:has([data-count])").all():
@@ -420,6 +429,8 @@ def verify_campaigns(page, base_url, filters=False):
     for label in ("Draft campaigns", "Sent campaigns", "Campaign editor"):
         expect(secondary.get_by_role("link", name=label, exact=True, include_hidden=True)).to_have_count(1)
     workbench = page.locator(".campaign-workbench")
+    assert_unboxed(workbench.locator(".campaign-filters"))
+    assert_unboxed(workbench.locator(".campaign-list-scroll"))
     assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
     tabs = workbench.get_by_role("navigation", name="Campaign status")

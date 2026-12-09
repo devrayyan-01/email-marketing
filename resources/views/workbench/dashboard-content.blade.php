@@ -114,7 +114,7 @@
             <form class="dashboard-search-form" method="get" action="{{ route('sendportal.dashboard') }}" role="search">
                 <input type="hidden" name="period" value="{{ $period }}">
                 <label class="sr-only" for="dashboard-search">Search recipient email</label>
-                <i class="fas fa-search" aria-hidden="true"></i><input id="dashboard-search" type="search" name="q" value="{{ $search }}" placeholder="Search email address" autocomplete="off">
+                <input class="form-control" id="dashboard-search" type="search" name="q" value="{{ $search }}" placeholder="Search email address" autocomplete="off">
                 <button type="submit" aria-label="Search recipients"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
             </form>
                 <a title="Export underlying message counts as CSV" class="dashboard-export-link" href="{{ route('dashboard.export', ['q' => $search, 'period' => $period]) }}"><i class="fas fa-download" aria-hidden="true"></i> Export</a>

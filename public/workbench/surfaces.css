@@ -15,7 +15,7 @@
 }
 .mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel) {border-radius:1rem}
 .wb-header + .wb-auth {min-height:calc(100dvh - 4.25rem)}
-.mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.dashboard-search-form,.form-control,.custom-select),
+.mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.form-control,.custom-select),
 .wb-auth .form-control {background-color:var(--wb-glass-input);border-color:var(--wb-glass-border);color:var(--ui-text)}
 .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.form-control,.custom-select),
 .wb-auth .form-control {border-radius:.75rem}
@@ -190,7 +190,7 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
         :root[data-theme="dark"] {--wb-glass:color-mix(in srgb,var(--ui-surface) 87%,transparent);--wb-glass-input:color-mix(in srgb,var(--ui-surface) 82%,transparent)}
         .mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel,.wb-disclosure),
         .mail-workbench :is(.mail-sidebar,.wb-header,.wb-popover,.modal-content,.dropdown-menu,.list-group-item,.card),
-        .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.dashboard-search-form,.form-control,.custom-select),
+        .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.form-control,.custom-select),
         .wb-auth :is(.card,.form-control) {-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
         .wb-header,.mail-workbench .wb-header {background:color-mix(in srgb,var(--ui-surface) 76%,transparent);backdrop-filter:blur(16px)}
         .mail-workbench .main-content :is(.wb-records,.card-table) table thead th {-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -205,12 +205,8 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     .mail-workbench .main-content :is(.dashboard-welcome,.dashboard-panel,.dashboard-metric,.analytics-summary-card,.analytics-panel,.analytics-live-totals,.campaign-health-card,.campaign-panel,.overview-kpi,.overview-panel,.wb-disclosure),
     .mail-workbench :is(.mail-sidebar,.wb-header,.wb-popover,.modal-content,.dropdown-menu,.list-group-item,.card),
-    .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.dashboard-search-form,.form-control,.custom-select),
+    .mail-workbench .main-content :is(.dashboard-period-form select,.analytics-period-form select,.campaign-filters input,.campaign-filters select,.form-control,.custom-select),
     .wb-auth :is(.card,.form-control) {-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-.mail-workbench .main-content :is(.campaign-filters,.analytics-period-form) {
-    background:var(--wb-glass);
-    border-color:var(--wb-glass-border);
 }
 /* Keep the frost on the working surface so the page canvas stays quiet. */
 @supports (backdrop-filter:blur(1px)) {
@@ -228,7 +224,7 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
             background-image:var(--wb-glass-sheen);
             box-shadow:var(--wb-glass-edge),var(--wb-glass-shadow);
         }
-        .mail-workbench :is(.analytics-signal-group,.analytics-period-form,.campaign-filters,.dashboard-header-search,.dashboard-search-form,.select2-container--default .select2-selection),
+        .mail-workbench :is(.dashboard-header-search,.select2-container--default .select2-selection),
         .mail-workbench .main-content :is(.form-control,.custom-select):not(:disabled),
         .wb-auth .form-control:not(:disabled) {
             background-color:var(--wb-glass-input);
@@ -236,7 +232,7 @@ body:has(.wb-auth) { margin: 0; background: var(--ui-shell); color: var(--ui-tex
             box-shadow:var(--wb-glass-edge);
             backdrop-filter:blur(14px);
         }
-        .mail-workbench :is(.analytics-signal-group,.analytics-period-form,.campaign-filters,.dashboard-header-search,.dashboard-search-form),
+        .mail-workbench :is(.dashboard-header-search),
         :is(.mail-workbench,.wb-auth) .form-control:not(.is-valid,.is-invalid,select) {background-image:var(--wb-glass-sheen)}
     }
 }
@@ -282,7 +278,7 @@ body:has(.wb-auth),.mail-workbench,.wb-auth,.workbench-appearance {font-family:v
     box-shadow:none!important;
 }
 :root[data-focus-source=pointer] :is(.mail-workbench,.wb-auth) :is(.form-control,.custom-select,.campaign-filters input,.campaign-filters select):focus:not(.is-invalid):not([aria-invalid=true]),
-:root[data-focus-source=pointer] .mail-workbench :is(.dashboard-search-form,.dashboard-header-search):focus-within {
+:root[data-focus-source=pointer] .mail-workbench .dashboard-header-search:focus-within {
     border-color:var(--wb-glass-border);
 }
 @media (prefers-reduced-motion: reduce) {

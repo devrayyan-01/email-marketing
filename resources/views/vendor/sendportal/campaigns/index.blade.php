@@ -33,7 +33,7 @@
         </span>
     </div>
     <form class="campaign-filters" action="{{ $tab === 'sent' ? route('sendportal.campaigns.sent') : route('sendportal.campaigns.index') }}" method="get" role="search">
-        <div class="campaign-search-control"><label class="sr-only" for="campaign-search">Search campaigns by name or subject</label><i class="fas fa-search" aria-hidden="true"></i><input id="campaign-search" type="search" name="q" value="{{ $search }}" placeholder="Search name or subject"></div>
+        <div class="campaign-search-control"><label for="campaign-search">Search campaigns</label><i class="fas fa-search" aria-hidden="true"></i><input id="campaign-search" type="search" name="q" value="{{ $search }}" placeholder="Search name or subject"></div>
         <div><label for="campaign-status-filter">Status</label><select id="campaign-status-filter" name="status"><option value="all" @selected($statusFilter === 'all')>All statuses</option>@foreach(($statusOptions ?? []) as $id => $label)<option value="{{ $id }}" @selected($statusFilter === (string) $id)>{{ $label }}</option>@endforeach</select></div>
         <div><label for="campaign-days-filter">Period</label><select id="campaign-days-filter" name="days">@foreach([7,30,90] as $choice)<option value="{{ $choice }}" @selected($days === $choice)>Last {{ $choice }} days</option>@endforeach<option value="all" @selected($days === 'all')>All dates</option></select></div>
         <button type="submit">Apply filters</button>

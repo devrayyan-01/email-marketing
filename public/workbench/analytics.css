@@ -21,7 +21,7 @@
 .analytics-heading-controls {display:flex;align-items:center;gap:.8rem}
 .analytics-live-badge {display:inline-flex;align-items:center;gap:.42rem;min-height:2.45rem;color:var(--an-muted);font-size:.67rem;white-space:nowrap}
 .analytics-live-badge>span:first-child {width:.42rem;height:.42rem;border-radius:100%;background:var(--an-accent);box-shadow:0 0 0 3px var(--an-soft)}
-.analytics-period-form {display:flex;align-items:center;gap:.35rem;margin:0;padding:.3rem;border:1px solid var(--an-line);border-radius:.65rem;background:var(--an-surface)}
+.analytics-period-form {display:flex;align-items:center;gap:.35rem;margin:0}
 .analytics-period-form label {padding:0 .45rem;color:var(--an-muted);font-size:.68rem;white-space:nowrap}
 .analytics-period-form select,.analytics-period-form button {min-height:1.9rem;border:0;border-radius:.42rem;font:600 .69rem/1.2 var(--wb-font);cursor:pointer}
 .analytics-period-form select {background:var(--ui-raised,#f4f1f8);color:var(--an-ink);padding:.35rem .5rem}
@@ -95,7 +95,7 @@
 .analytics-live-heading h3 {margin:.35rem 0 .15rem;font-size:1.05rem;font-weight:700;letter-spacing:-.03em}
 .analytics-live-heading p {margin:0;color:var(--an-muted);font-size:.7rem}
 .analytics-signal-groups {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem;padding:.5rem 1.45rem 1.35rem}
-.analytics-signal-group {min-width:0;padding:.85rem;border:1px solid var(--an-line);border-radius:.7rem;background:var(--ui-raised)}
+.analytics-signal-group {min-width:0}
 .analytics-signal-group h4 {margin:0 0 .15rem;font-size:.74rem;font-weight:700}
 .analytics-signal-group>p {margin:0 0 .45rem;color:var(--an-muted);font-size:.6rem}
 .analytics-signal-row {display:block;padding:.5rem 0;border-top:1px solid var(--an-line);color:var(--ui-text)!important;font-size:.68rem;text-decoration:none}
@@ -135,7 +135,6 @@
 
 .analytics-campaign-bar-row {padding:.8rem 0}
 .analytics-signal-groups {align-items:start;gap:var(--report-gap);padding:.5rem var(--report-inset) var(--report-inset)}
-.analytics-signal-group {padding:1rem;border-radius:.85rem}
 .analytics-signal-group h4 {margin:0 0 .65rem}
 .analytics-signal-row {display:grid;align-content:center;min-height:2.875rem;font-size:.78rem}
 .analytics-signal-label strong {font-size:.875rem}
