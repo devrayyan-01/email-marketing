@@ -160,6 +160,8 @@
 /* Use the full row for the same twelve-part scale at every volume. */
 .analytics-signal-group h4 {display:flex;align-items:center;gap:.45rem;color:var(--ui-text)}
 .analytics-signal-group h4 i {font-size:.75rem;color:var(--ui-muted)}
+.analytics-signal-numbers {white-space:nowrap}
+.analytics-signal-denominator {color:var(--an-muted);font-weight:400}
 .analytics-live-totals .analytics-signal-row {border:0;padding:0}
 .analytics-signal-link {display:grid;align-content:center;min-height:2.875rem;gap:.15rem;padding:.45rem .25rem .55rem;border-radius:.5rem;color:var(--ui-text)!important}
 .analytics-signal-link:is(:hover,:focus-visible) {background:var(--ui-raised);text-decoration:none}

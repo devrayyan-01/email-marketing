@@ -56,4 +56,4 @@ Dashboard and Analytics now share a theme-colored, six-axis performance radar. E
 
 Workspace signals use ten fixed-size dashes per row. Accent fill shows the fraction, including part of a dash when needed. The visible label is the exact count. Desktop and phone checks covered 300 of 1,000, 3 of 7, zero and full populations.
 
-The full-width twelve-dash layout supersedes the ten short dashes. Workspace signals use the original 3px gaps, track height, and row padding. Only the fill represents the percentage. The label shows the count. Verified at 390px and 1440px.
+The full-width twelve-dash layout supersedes the ten short dashes. Workspace signals use the original 3px gaps, track height, and row padding. Only the fill represents the percentage. The visible label shows count / total, for example 300 / 1,000. Verified at 390px and 1440px.

@@ -57,11 +57,11 @@
                             <a class="analytics-signal-link" href="{{ $targets[$key] }}">
                                 <span class="analytics-signal-label">
                                     <span>{{ $labels[$key] }}</span>
-                                    <strong data-count="{{ $key }}">{{ number_format($count) }}</strong>
+                                    <strong class="analytics-signal-numbers">
+                                        <span data-count="{{ $key }}">{{ number_format($count) }}</span>
+                                        <span class="analytics-signal-denominator"><span aria-hidden="true">/</span><span class="sr-only">out of</span> <span data-signal-total>{{ number_format($total) }}</span><span class="sr-only"> {{ $base }}</span></span>
+                                    </strong>
                                 </span>
-                                @if ($base !== $key)
-                                    <span class="sr-only">out of <span data-signal-total>{{ number_format($total) }}</span> {{ $population }}</span>
-                                @endif
                                 <span class="analytics-unit-track" data-meter="{{ $key }}" style="--share:{{ $share }}" aria-hidden="true">
                                     @for ($i = 0; $i < 12; $i++)
                                         <i style="--index:{{ $i }}"></i>

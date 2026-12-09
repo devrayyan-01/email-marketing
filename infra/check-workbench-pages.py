@@ -395,6 +395,10 @@ def verify_analytics(page, base_url, filters=False):
     assert_unboxed(totals.locator(".analytics-signal-group").first)
     expect(totals.locator(".analytics-signal-row")).to_have_count(10)
     expect(totals.locator("[data-meter]")).to_have_count(10)
+    for row in totals.locator("[data-signal]").all():
+        number = row.locator(".analytics-signal-numbers")
+        expect(number.locator("[data-signal-total]")).to_be_visible()
+        expect(number.locator("[data-signal-total]")).to_have_text(f"{int(row.get_attribute('data-total')):,}")
     for track in totals.locator("[data-meter]").all():
         expect(track.locator("i")).to_have_count(12)
         assert track.evaluate("""el => {
