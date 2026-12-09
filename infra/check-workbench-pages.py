@@ -395,7 +395,14 @@ def verify_analytics(page, base_url, filters=False):
     assert_unboxed(totals.locator(".analytics-signal-group").first)
     expect(totals.locator(".analytics-signal-row")).to_have_count(10)
     expect(totals.locator("[data-meter]")).to_have_count(10)
-    expect(totals.locator("[data-meter] i")).to_have_count(100)
+    for track in totals.locator("[data-meter]").all():
+        expect(track.locator("i")).to_have_count(12)
+        assert track.evaluate("""el => {
+            const marks = [...el.children].map(node => node.getBoundingClientRect());
+            const gap = marks[1].left - marks[0].right;
+            return Math.abs(gap - 3) < .1 &&
+                Math.abs(el.getBoundingClientRect().right - marks[11].right - 3) < .1;
+        }"""), "Signal dashes must span the row with 3px gaps"
     expect(totals.locator("button")).to_have_count(0)
     for link in totals.locator("a:has([data-count])").all():
         assert urlparse(link.get_attribute("href")).path in ("/subscribers", "/campaigns", "/replies", *(f"/analytics/records/{metric}" for metric in ("unsubscribed", "sent", "delivered", "bounced", "complained")))

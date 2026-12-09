@@ -63,7 +63,7 @@
                                     <span class="sr-only">out of <span data-signal-total>{{ number_format($total) }}</span> {{ $population }}</span>
                                 @endif
                                 <span class="analytics-unit-track" data-meter="{{ $key }}" style="--share:{{ $share }}" aria-hidden="true">
-                                    @for ($i = 0; $i < 10; $i++)
+                                    @for ($i = 0; $i < 12; $i++)
                                         <i style="--index:{{ $i }}"></i>
                                     @endfor
                                 </span>
