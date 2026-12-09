@@ -1,0 +1,29 @@
+.mail-workbench .rate-radar {min-width:0;padding:1.15rem 1.25rem}
+.rate-radar header h3 {margin:0;color:var(--ui-text);font-size:1.1rem;font-weight:700;line-height:1.25}
+.rate-radar header p {margin:.25rem 0 0;color:var(--ui-muted);font-size:.8rem}
+.rate-plot {position:relative;width:100%;max-width:31rem;margin:.75rem auto .5rem;aspect-ratio:360/232}
+.rate-plot svg {display:block;width:100%;height:100%;overflow:visible}
+.rate-grid,.rate-spoke {fill:none;stroke:var(--ui-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.rate-spoke {stroke-dasharray:2 3}
+.rate-shape {stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.rate-shape.is-current {stroke:var(--ui-accent);fill:color-mix(in srgb,var(--ui-accent) 24%,transparent)}
+.rate-shape.is-previous {stroke:var(--ui-muted);stroke-dasharray:4 3;fill:color-mix(in srgb,var(--ui-muted) 9%,transparent)}
+.rate-origin.is-current {fill:var(--ui-accent)}
+.rate-origin.is-previous {fill:none;stroke:var(--ui-muted)}
+.rate-axis {position:absolute;display:grid;align-content:center;justify-items:center;width:max-content;max-width:31%;min-height:2.75rem;text-align:center;line-height:1.2;transform:translate(-50%,-50%);border-radius:.5rem}
+.rate-axis span:first-child {color:var(--ui-muted);font-size:.76rem}
+.rate-axis strong {color:var(--ui-text);font-size:.91rem;font-variant-numeric:tabular-nums}
+.rate-axis:hover,.rate-axis:focus-visible {background:var(--ui-soft);text-decoration:none}
+.rate-axis.axis-0,.rate-axis.axis-3 {left:50%}
+.rate-axis.axis-0 {top:7%}.rate-axis.axis-3 {top:94%}
+.rate-axis.axis-1,.rate-axis.axis-2 {left:86%}
+.rate-axis.axis-4,.rate-axis.axis-5 {left:14%}
+.rate-axis.axis-1,.rate-axis.axis-5 {top:29%}
+.rate-axis.axis-2,.rate-axis.axis-4 {top:70%}
+.rate-legend {display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem 1rem;margin-top:.7rem;font-size:.74rem;color:var(--ui-muted);font-variant-numeric:tabular-nums}
+.rate-legend span {display:inline-flex;align-items:center;gap:.4rem}
+.rate-legend i {width:1.15rem;border-top:3px solid var(--ui-accent)}
+.rate-legend .is-previous i {border-color:var(--ui-muted);border-top-style:dashed}
+.dashboard-side-reports {display:grid;align-content:start;gap:1rem;min-width:0}
+.analytics-chart-pair {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem;align-items:stretch}
+@media(max-width:70rem){.analytics-chart-pair {grid-template-columns:minmax(0,1fr)}}

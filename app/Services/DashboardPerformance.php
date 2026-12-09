@@ -58,13 +58,7 @@ final class DashboardPerformance
             unset($metric);
         }
 
-        $cohort = DB::table('sendportal_messages')
-            ->where('workspace_id', $workspace)
-            ->where('sent_at', '>=', $now->startOfMonth())
-            ->where('sent_at', '<=', $now)
-            ->selectRaw('count(*) AS sent, count(delivered_at) AS delivered, count(opened_at) AS opened')
-            ->first();
-        $sent = (int) $cohort->sent;
+        $comparison = MessageRateComparison::forWorkspace($workspace, $priorMonth, $now->startOfMonth(), $now);
 
         return [
             'current_month' => $now->format('Y-m'),
@@ -75,8 +69,9 @@ final class DashboardPerformance
                 ->withPath(route('sendportal.dashboard'))
                 ->appends(['q' => $search, 'period' => $period]),
             'geography' => [],
-            'delivery_rate' => $sent ? round((int) $cohort->delivered * 100 / $sent, 1) : null,
-            'open_rate' => $sent ? round((int) $cohort->opened * 100 / $sent, 1) : null,
+            'rate_comparison' => $comparison,
+            'delivery_rate' => $comparison['current']['rates']['delivered'],
+            'open_rate' => $comparison['current']['rates']['opened'],
         ];
     }
 

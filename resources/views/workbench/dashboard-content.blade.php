@@ -3,8 +3,6 @@
     $period = in_array((int) $period, [3, 6, 12], true) ? (int) $period : 6;
     $search = (string) ($search ?? '');
     $monthItems = collect($months ?? []);
-    $deliveryRate = isset($delivery_rate) ? max(0, min(100, (float) $delivery_rate)) : null;
-    $openRate = isset($open_rate) ? max(0, min(100, (float) $open_rate)) : null;
     $metricLabels = ['sent' => 'Sent', 'delivered' => 'Delivered', 'subscribed' => 'Subscribed', 'unsubscribed' => 'Unsubscribed'];
     $metricIcons = ['sent' => 'fa-paper-plane', 'delivered' => 'fa-check-circle', 'subscribed' => 'fa-user-plus', 'unsubscribed' => 'fa-user-minus'];
     $metricItems = $metrics ?? [];
@@ -141,25 +139,24 @@
             @if (method_exists($performanceItems, 'links'))<div class="dashboard-pagination">{{ $performanceItems->appends(['q' => $search, 'period' => $period])->links() }}</div>@endif
         </section>
 
-        <section class="dashboard-panel dashboard-geography" data-dashboard-region="geography" aria-labelledby="dashboard-geography-title">
-            <div class="dashboard-panel-header"><div><h3 id="dashboard-geography-title">Geography</h3><p>Audience by country</p></div></div>
-            <div class="dashboard-map" role="img" aria-label="Stylized world map; {{ $geographyItems->isEmpty() ? 'country locations unavailable' : 'country counts listed below' }}">
-                <span class="dashboard-coastlines" aria-hidden="true"></span>
-            </div>
-            @if ($geographyItems->isNotEmpty())
-                <div class="dashboard-country-list">
-                    @foreach ($geographyItems->take(4) as $place)
-                        <div><span>{{ $place['country'] ?? $place['name'] ?? 'Unknown' }}</span><strong>{{ number_format((int) ($place['count'] ?? 0)) }}</strong></div>
-                    @endforeach
+        <div class="dashboard-side-reports">
+            @include('workbench.rate-radar', ['panelClass' => 'dashboard-panel', 'currentLabel' => 'Month to date',
+                'previousLabel' => 'Last month', 'reportRoute' => 'dashboard.records', 'periodFilter' => ['month' => $current_month]])
+            <section class="dashboard-panel dashboard-geography" data-dashboard-region="geography" aria-labelledby="dashboard-geography-title">
+                <div class="dashboard-panel-header"><div><h3 id="dashboard-geography-title">Geography</h3><p>Audience by country</p></div></div>
+                <div class="dashboard-map" role="img" aria-label="Stylized world map; {{ $geographyItems->isEmpty() ? 'country locations unavailable' : 'country counts listed below' }}">
+                    <span class="dashboard-coastlines" aria-hidden="true"></span>
                 </div>
-            @else
-                <p class="dashboard-geography-empty">Location data will appear when available.</p>
-            @endif
-            <div class="dashboard-gauges">
-                @foreach ([['delivered', 'Delivery rate', $deliveryRate], ['opened', 'Open rate', $openRate]] as [$event, $label, $rate])
-                    <a class="dashboard-gauge" data-chart-destination href="{{ route('dashboard.records', ['metric' => $event, 'month' => $current_month, 'basis' => 'sent']) }}"><svg viewBox="0 0 120 68" role="img" aria-label="{{ $label }}: {{ $rate === null ? 'unavailable' : number_format($rate, 1).' percent' }}"><path class="dashboard-gauge-track" d="M 12 59 A 48 48 0 0 1 108 59" pathLength="100"/><path class="dashboard-gauge-fill" d="M 12 59 A 48 48 0 0 1 108 59" pathLength="100" style="stroke-dasharray:{{ $rate ?? 0 }} 100"/></svg><strong>{{ $rate === null ? '—' : number_format($rate, 0).'%' }}</strong><span>{{ $label }}</span></a>
-                @endforeach
-            </div>
-        </section>
+                @if ($geographyItems->isNotEmpty())
+                    <div class="dashboard-country-list">
+                        @foreach ($geographyItems->take(4) as $place)
+                            <div><span>{{ $place['country'] ?? $place['name'] ?? 'Unknown' }}</span><strong>{{ number_format((int) ($place['count'] ?? 0)) }}</strong></div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="dashboard-geography-empty">Location data will appear when available.</p>
+                @endif
+            </section>
+        </div>
     </div>
 </div>

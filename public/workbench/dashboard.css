@@ -99,13 +99,6 @@
 .dashboard-country-list div {display:flex;justify-content:space-between;gap:.5rem;color:var(--dashboard-muted);font-size:.66rem}
 .dashboard-country-list strong {color:var(--dashboard-ink);font-variant-numeric:tabular-nums}
 .dashboard-geography-empty {margin:0;padding:0 1.25rem .65rem;color:var(--dashboard-muted);font-size:.67rem}
-.dashboard-gauges {display:grid;grid-template-columns:1fr 1fr;gap:.5rem;border-top:1px solid var(--dashboard-line);padding:1rem .7rem .8rem}
-.dashboard-gauge {position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
-.dashboard-gauge svg {width:100%;max-width:7rem;height:4.15rem;fill:none;stroke-width:11;stroke-linecap:round}
-.dashboard-gauge-track {stroke:var(--dashboard-line)}
-.dashboard-gauge-fill {stroke:var(--dashboard-accent)}
-.dashboard-gauge strong {position:absolute;top:2.15rem;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
-.dashboard-gauge>span {color:var(--dashboard-muted);font-size:.64rem;white-space:nowrap}
 @media(max-width:70rem){.dashboard-main-grid {grid-template-columns:minmax(0,44%) minmax(0,1fr)}.dashboard-detail-grid {grid-template-columns:minmax(0,63%) minmax(0,1fr)}.dashboard-metric {padding:.9rem}.dashboard-chart-area {padding-inline:.8rem}.dashboard-chart-gridlines {inset-inline:.8rem}}
 @media(max-width:62rem){.dashboard-main-grid,.dashboard-detail-grid {grid-template-columns:1fr}.dashboard-chart-area {height:15rem}.dashboard-geography {max-width:none}.dashboard-map svg {max-height:12rem}}
 @media(max-width:40rem){.dashboard-welcome {min-height:11rem;padding:1.25rem}.dashboard-welcome-art {right:-9rem;opacity:.5}.dashboard-welcome h2 {font-size:1.45rem}.dashboard-metrics {gap:.6rem}.dashboard-metric {min-height:7.8rem;padding:.8rem}.dashboard-metric strong {font-size:1.4rem}.dashboard-sparkline {width:32%}.dashboard-panel-header {padding:1rem}.dashboard-chart-header {align-items:start;flex-wrap:wrap}.dashboard-period-form {width:100%}.dashboard-chart-area {height:12.5rem}.dashboard-chart-legend {padding-inline:1rem}.dashboard-performance-table th:first-child,.dashboard-performance-table td:first-child {padding-left:1rem}}

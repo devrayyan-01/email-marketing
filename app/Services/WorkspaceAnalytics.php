@@ -51,12 +51,8 @@ final class WorkspaceAnalytics
 
         // Rates describe one sent-message cohort, so late outcomes cannot make
         // their numerators larger than the denominator from a different cohort.
-        $messageCohort = DB::table('sendportal_messages')
-            ->where('workspace_id', $workspace)
-            ->whereBetween('sent_at', [$start, $now])
-            ->selectRaw('count(*) AS sent, count(delivered_at) AS delivered, count(opened_at) AS opened, count(clicked_at) AS clicked')
-            ->first();
-        $sentCohort = (int) $messageCohort->sent;
+        $comparison = MessageRateComparison::forWorkspace($workspace, $start->subDays($days), $start, $now);
+        $current = $comparison['current'];
 
         $consentCohort = DB::table('audience_consents')
             ->where('workspace_id', $workspace)
@@ -125,6 +121,7 @@ final class WorkspaceAnalytics
         return [
             'days' => $days,
             'daily' => $daily,
+            'rate_comparison' => $comparison,
             'kpis' => [
                 'sent' => $totals['sent'],
                 'delivered' => $totals['delivered'],
@@ -132,12 +129,12 @@ final class WorkspaceAnalytics
                 'clicked' => $totals['clicked'],
                 'bounced' => $totals['bounced'],
                 'complained' => $totals['complained'],
-                'delivered_in_cohort' => (int) $messageCohort->delivered,
-                'opened_in_cohort' => (int) $messageCohort->opened,
-                'clicked_in_cohort' => (int) $messageCohort->clicked,
-                'delivery_rate' => $this->rate((int) $messageCohort->delivered, $sentCohort),
-                'open_rate' => $this->rate((int) $messageCohort->opened, $sentCohort),
-                'click_rate' => $this->rate((int) $messageCohort->clicked, $sentCohort),
+                'delivered_in_cohort' => $current['counts']['delivered'],
+                'opened_in_cohort' => $current['counts']['opened'],
+                'clicked_in_cohort' => $current['counts']['clicked'],
+                'delivery_rate' => $current['rates']['delivered'],
+                'open_rate' => $current['rates']['opened'],
+                'click_rate' => $current['rates']['clicked'],
             ],
             'conversions' => [
                 'submitted' => $totals['submitted'],

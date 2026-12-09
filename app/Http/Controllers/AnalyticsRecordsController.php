@@ -14,6 +14,7 @@ final class AnalyticsRecordsController extends Controller
     private const MESSAGE_EVENTS = [
         'sent' => 'Sent emails', 'delivered' => 'Delivered emails', 'opened' => 'Opened emails',
         'clicked' => 'Clicked emails', 'bounced' => 'Bounced emails', 'complained' => 'Spam complaints',
+        'optouts' => 'Emails with an unsubscribe',
     ];
 
     public function __invoke(Request $request, string $metric): View
@@ -47,7 +48,7 @@ final class AnalyticsRecordsController extends Controller
         abort_unless($messages || in_array($metric, ['subscribed', 'unsubscribed'], true), 404);
         if ($messages) {
             $title = self::MESSAGE_EVENTS[$metric];
-            $event = $metric.'_at';
+            $event = $metric === 'optouts' ? 'unsubscribed_at' : $metric.'_at';
             $query = DB::table('sendportal_messages')->select('id', 'recipient_email as email', 'subject');
             if ($showPerformance) {
                 $title = 'Email performance';

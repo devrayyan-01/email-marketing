@@ -83,7 +83,7 @@
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
         if (!plainClick(event, link)) return;
-        const url = new URL(link.href);
+        const url = new URL(link.getAttribute('href'), link.baseURI);
         const action = actionFor(link, url);
         if (!action) return;
         event.preventDefault();

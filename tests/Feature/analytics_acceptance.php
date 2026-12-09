@@ -85,6 +85,8 @@ try {
     $makeMessage($workspace, $left, $today->subDays(10), $today->subDays(9));
     $makeMessage($workspace, $left, $today->subDays(40));
     $makeMessage($other, $right, $today, $today, $today, $today);
+    DB::table('sendportal_messages')->where('workspace_id', $workspace)->whereNotNull('clicked_at')
+        ->update(['unsubscribed_at' => $today, 'complained_at' => $today]);
     $makeConsent($workspace, $left, $today->subDay(), $today, 1);
     $makeConsent($workspace, $left, $today, null, 2);
     $makeConsent($workspace, $left, $today->subDays(10), $today, 3);
@@ -92,6 +94,14 @@ try {
 
     $analytics = app(WorkspaceAnalytics::class);
     $seven = $analytics->data($workspace, 7);
+    $rates = $seven['rate_comparison'];
+    $assert($rates['current']['sent'] === 2 && $rates['current']['rates'] === array_fill_keys(
+        ['delivered', 'opened', 'clicked', 'optouts', 'complained', 'bounced'], 50.0
+    ), 'current radar rates must use the same sent-message denominator');
+    $assert($rates['previous']['sent'] === 1 && $rates['previous']['rates']['delivered'] === 100.0
+        && $rates['previous']['rates']['bounced'] === 0.0, 'previous period radar included the wrong records');
+    $assert($analytics->data($other, 7)['rate_comparison']['previous']['rates']['opened'] === null,
+        'a period without sends must have unavailable rates');
     $assert($seven['days'] === 7 && count($seven['daily']) === 7, 'seven-day series length is wrong');
     $assert($seven['daily'][6]['date'] === $today->format('Y-m-d'), 'series is not chronological');
     $assert($seven['daily'][5]['sent'] === 1 && $seven['daily'][6]['sent'] === 1, 'sent events are on the wrong days');
@@ -141,6 +151,9 @@ try {
     $makeMessage($workspace, $left, $today->subDays(20), opened: $today);
     $assert($report('opened', ['days' => 7])->total() === 2, 'event report omitted a late open');
     $assert($report('opened', ['days' => 7, 'basis' => 'sent'])->total() === 1, 'open rate report used the event date instead of the send date');
+    foreach ($rates['current']['counts'] as $metric => $count) {
+        $assert($report($metric, ['days' => 7, 'basis' => 'sent'])->total() === $count, 'radar drill-down mismatch: '.$metric);
+    }
     $assert($report('sent', ['months' => 6, 'recipient' => "analytics-{$other}@example.invalid"])->total() === 0, 'recipient report crossed workspace boundaries');
     $assert($report('sent', ['all' => 1])->total() === 5, 'all-time record count was limited by date or included foreign messages');
     $day = ['day' => $today->toDateString(), 'days' => 7];

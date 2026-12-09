@@ -166,6 +166,21 @@ def assert_unboxed(element):
     expect(element).to_have_css("box-shadow", "none")
 
 
+def verify_radar(page, report_path, period):
+    diagram = page.locator(".rate-radar")
+    expect(diagram.get_by_role("heading", name="Performance overview")).to_be_visible()
+    expect(diagram.locator(".rate-grid")).to_have_count(4)
+    expect(diagram.locator(".rate-legend span")).to_have_count(2)
+    axes = diagram.locator("[data-rate]")
+    expect(axes).to_have_count(6)
+    for axis in axes.all():
+        target = urlparse(axis.get_attribute("href"))
+        assert target.path == f"{report_path}/{axis.get_attribute('data-rate')}"
+        assert parse_qs(target.query) == {"basis":["sent"], **period}
+        expect(axis).to_be_visible()
+        expect(axis.locator("strong")).to_have_text(re.compile(r"^(—|\d+\.\d%)$"))
+
+
 def verify_dashboard(page, base_url):
     open_page(page, base_url + "/")
     expect(page.locator("#workspace-secondary-navigation").get_by_role("link", name="Analytics", exact=True)).to_have_count(0)
@@ -180,6 +195,8 @@ def verify_dashboard(page, base_url):
     expect(page.locator(".dashboard-chart")).to_be_visible()
     expect(page.locator(".dashboard-performance-table")).to_be_visible()
     expect(page.locator(".dashboard-geography")).to_be_visible()
+    month = parse_qs(urlparse(page.locator('.dashboard-metric[data-metric="sent"]').get_attribute("href")).query)["month"]
+    verify_radar(page, "/dashboard/records", {"month":month})
     land = page.locator(".dashboard-coastlines")
     expect(land).to_have_css("mask-image", re.compile("world-land.svg"))
     accent = page.locator(".overview-primary-link").first.evaluate("el => getComputedStyle(el).backgroundColor")
@@ -239,7 +256,7 @@ def verify_dashboard_actions(page, base_url):
         emails = page.locator("tbody th").all_text_contents()
         assert emails and all(email.strip().lower() == recipient.lower() for email in emails)
         page.go_back()
-    page.locator(".dashboard-gauge").last.click()
+    page.locator('.rate-radar [data-rate="opened"]').click()
     assert urlparse(page.url).path.endswith("/records/opened") and "basis=sent" in page.url
     page.go_back()
     query = "no-such-recipient-for-dashboard-check@example.test"
@@ -337,6 +354,7 @@ def verify_analytics(page, base_url, filters=False):
                      ".analytics-forms-card", ".analytics-campaign-card"):
         expect(content.locator(selector).first).to_be_visible()
     expect(content.locator(".analytics-conversion-counts strong")).to_have_count(2)
+    verify_radar(page, "/analytics/records", {"days":["30"]})
     expect(content.locator(".analytics-summary-grid a.analytics-summary-card[href]")).to_have_count(4)
     form_link = content.locator(".analytics-conversion-summary")
     expect(form_link).to_be_visible()
@@ -420,6 +438,7 @@ def verify_analytics(page, base_url, filters=False):
             page.get_by_role("button", name=f"Last {days} days", exact=True).click()
             page.wait_for_function("days => new URL(location.href).searchParams.get('days') === days", arg=days)
             expect(range_button).to_have_accessible_name(f"Filter date range, last {days} days")
+            verify_radar(page, "/analytics/records", {"days":[days]})
             for card in content.locator(".analytics-summary-card").all():
                 label = card.locator(".analytics-card-label").inner_text()
                 expect(secondary.get_by_role("link", name=label, exact=True)).to_have_attribute("href", card.get_attribute("href"))

@@ -23,7 +23,8 @@
     $metricLinks = [];
     $activeMetric = null;
     if ($section === 'analytics') {
-        $reports = ['sent' => 'Emails sent', 'delivered' => 'Delivery rate', 'opened' => 'Open rate', 'clicked' => 'Click rate'];
+        $reports = ['sent' => 'Emails sent', 'delivered' => 'Delivery rate', 'opened' => 'Open rate', 'clicked' => 'Click rate',
+            'optouts' => 'Unsubscribe rate', 'complained' => 'Complaint rate', 'bounced' => 'Bounce rate'];
         if (request()->routeIs('activity.records') && ($filters['basis'] ?? null) === 'sent'
             && !array_diff_key($filters, array_flip(['days', 'basis'])) && isset($reports[request()->route('metric')])) {
             $activeMetric = request()->route('metric');
