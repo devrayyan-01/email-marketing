@@ -35,11 +35,26 @@
             $metricLinks[] = [$label, 'activity.records', $params];
         }
     }
-    if (!$activeMetric && request()->routeIs('activity.records', 'dashboard.records')) {
-        $browseLinks[] = [
-            $__env->yieldContent('heading'), request()->route()->getName(),
-            ['metric' => request()->route('metric')] + $filters + request()->only('page'),
-        ];
+    $recordLinks = [];
+    $currentRecordKey = null;
+    if (in_array($section, ['dashboard', 'analytics'], true)) {
+        $recordsRoute = $section === 'dashboard' ? 'dashboard.records' : 'activity.records';
+        $recordTypes = ['sent' => 'Sent emails', 'delivered' => 'Delivered emails', 'opened' => 'Opened emails',
+            'clicked' => 'Clicked emails', 'optouts' => 'Emails with an unsubscribe', 'complained' => 'Spam complaints',
+            'bounced' => 'Bounced emails', 'subscribed' => 'New subscribers', 'unsubscribed' => 'Unsubscribed contacts',
+            'performance' => 'Email performance'];
+        if (request()->routeIs($recordsRoute) && !$activeMetric) {
+            $currentRecordKey = ($showPerformance ?? false) ? 'performance' : request()->route('metric');
+        }
+        foreach ($recordTypes as $key => $label) {
+            $params = ['metric' => $key === 'performance' ? 'sent' : $key];
+            if ($currentRecordKey === $key) $params += $filters + request()->only('page');
+            else {
+                $params += $section === 'analytics' ? ['days' => $reportDays] : ['month' => now()->format('Y-m')];
+                if ($key === 'performance') $params['performance'] = 1;
+            }
+            $recordLinks[] = [$label, $recordsRoute, $params, null, $key];
+        }
     }
     $contextLinks = [];
     $routeId = static function (...$names): ?int {
@@ -51,24 +66,13 @@
         return null;
     };
     if ($section === 'account' && $role !== 'reviewer') $browseLinks[] = ['API tokens', 'api-tokens.index'];
-    if ($section === 'campaigns' && ($id = $routeId('id', 'campaign'))) {
-        $contextLinks[] = ['Current campaign', 'sendportal.campaigns.status', [$id]];
-        $record = isset($campaign) && (int) $campaign->id === $id ? $campaign : null;
-        $sent = $record && (bool) ($record->sent ?? false);
-        if ($sent || request()->routeIs('sendportal.campaigns.reports.*')) {
-            foreach (['index' => 'Campaign report', 'recipients' => 'Recipients', 'opens' => 'Opens', 'clicks' => 'Clicks', 'bounces' => 'Bounces'] as $report => $label) {
-                $contextLinks[] = [$label, 'sendportal.campaigns.reports.'.$report, [$id]];
-            }
-        }
+    $pages = \App\Http\Controllers\RecordSelectionController::PAGES[$section] ?? [];
+    $id = $routeId('id', 'campaign', 'template', 'subscriber', 'message', 'reply');
+    $chooseRoute = ($section === 'replies' ? 'replies' : 'sendportal.'.$section).'.choose';
+    foreach ($pages as $page => [$label, $target]) {
+        $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
+        $contextLinks[] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
-    if ($section === 'templates' && ($id = $routeId('template'))) {
-        $contextLinks[] = ['Current template', 'sendportal.templates.show', [$id]];
-    }
-    if ($section === 'subscribers' && ($id = $routeId('subscriber'))) {
-        $contextLinks[] = ['Current subscriber', 'sendportal.subscribers.show', [$id]];
-    }
-    if ($section === 'messages' && ($id = $routeId('id'))) $contextLinks[] = ['Current message', 'sendportal.messages.show', [$id]];
-    if ($section === 'replies' && ($id = $routeId('id'))) $contextLinks[] = ['Current reply', 'replies.show', [$id]];
 @endphp
 <aside id="workspace-secondary-navigation" class="mail-secondary" aria-label="{{ $secondaryTitle }} navigation" data-secondary-section="{{ $section }}">
     <div class="wb-secondary-header">
@@ -76,7 +80,7 @@
         <button type="button" class="wb-secondary-close" aria-label="Hide section navigation" title="Hide section navigation"><i class="fas fa-angle-double-left" aria-hidden="true"></i></button>
     </div>
     <nav class="wb-secondary-nav" aria-label="{{ $secondaryTitle }} destinations">
-        @foreach (['Browse' => $browseLinks, 'Email performance' => $metricLinks, 'Current record' => $contextLinks] as $groupTitle => $items)
+        @foreach (['Browse' => $browseLinks, 'Email performance' => $metricLinks, 'Records' => $recordLinks, 'Record pages' => $contextLinks] as $groupTitle => $items)
             @if(count($items))
                 <details class="wb-secondary-group" open>
                     <summary>{{ $groupTitle }}</summary>
@@ -90,7 +94,8 @@
                                     $href = route($name, $parameters).($fragment ? '#'.$fragment : '');
                                     $current = $groupTitle === 'Email performance'
                                         ? $parameters['metric'] === $activeMetric
-                                        : request()->routeIs($name) && !$fragment;
+                                        : ($groupTitle === 'Records' ? $currentRecordKey === $item[4]
+                                            : request()->routeIs($name) && !$fragment && ($name !== $chooseRoute || request()->route('page') === $parameters['page']));
                                 @endphp
                                 <a class="wb-secondary-link" data-secondary-link="{{ $name }}" href="{{ $href }}" @if($current) aria-current="page" @endif>{{ $label }}</a>
                             @endif

@@ -15,6 +15,11 @@ Route::get('/local-preview-access', function (Request $request) {
 });
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function () {
+    foreach (array_keys(\App\Http\Controllers\RecordSelectionController::PAGES) as $section) {
+        $prefix = $section === 'replies' ? 'replies' : 'sendportal.'.$section;
+        Route::get('/browse/'.$section.'/{page}', \App\Http\Controllers\RecordSelectionController::class)
+            ->defaults('section', $section)->name($prefix.'.choose');
+    }
     Route::get('/performance/recipients/{workspace}', [WorkspaceActivityController::class, 'recipients'])->whereNumber('workspace')->name('performance.recipients');
     Route::get('/dashboard/records/{metric}', \App\Http\Controllers\AnalyticsRecordsController::class)->name('dashboard.records');
     Route::get('/dashboard/export', [\App\Http\Controllers\PerformanceDashboardController::class, 'export'])->name('dashboard.export');

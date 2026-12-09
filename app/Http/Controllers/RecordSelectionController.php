@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+final class RecordSelectionController extends Controller
+{
+    // These are also the stable destinations in the secondary navigation.
+    public const PAGES = [
+        'campaigns' => [
+            'status' => ['Campaign status', 'sendportal.campaigns.status'],
+            'report' => ['Campaign report', 'sendportal.campaigns.reports.index'],
+            'recipients' => ['Recipients', 'sendportal.campaigns.reports.recipients'],
+            'unsubscribes' => ['Unsubscribes', 'sendportal.campaigns.reports.unsubscribes'],
+            'opens' => ['Opens', 'sendportal.campaigns.reports.opens'],
+            'clicks' => ['Clicks', 'sendportal.campaigns.reports.clicks'],
+            'bounces' => ['Bounces', 'sendportal.campaigns.reports.bounces'],
+        ],
+        'templates' => ['details' => ['Template details', 'sendportal.templates.show']],
+        'subscribers' => ['details' => ['Subscriber details', 'sendportal.subscribers.show']],
+        'messages' => ['details' => ['Message details', 'sendportal.messages.show']],
+        'replies' => ['details' => ['Reply details', 'replies.show']],
+    ];
+
+    public function __invoke(Request $request, string $page): View
+    {
+        $section = $request->route()->defaults['section'];
+        abort_unless(isset(self::PAGES[$section][$page]), 404);
+        $workspace = $request->user()->currentWorkspaceId();
+        abort_unless($request->user()->workspaces()->whereKey($workspace)->exists(), 403);
+        [$label, $destination] = self::PAGES[$section][$page];
+        [$table, $column, $noun] = match ($section) {
+            'campaigns' => ['sendportal_campaigns', 'name', 'campaign'],
+            'templates' => ['sendportal_templates', 'name', 'template'],
+            'subscribers' => ['sendportal_subscribers', 'email', 'subscriber'],
+            'messages' => ['sendportal_messages', 'subject', 'message'],
+            'replies' => ['outreach_events', 'reply_subject', 'reply'],
+        };
+        $query = DB::table($table)->where('workspace_id', $workspace);
+        if ($section === 'campaigns' && $page !== 'status') $query->where('status_id', '<>', 1);
+        if ($section === 'replies') $query->where('event_type', 'reply');
+        $search = $request->validate(['q' => 'nullable|string|max:255'])['q'] ?? '';
+        if ($search !== '') $query->where($column, 'ilike', '%'.addcslashes($search, '\\%_').'%');
+        $records = $query->select('id', $column.' as label')->orderByDesc('id')->paginate(25)->withQueryString();
+        return view('workbench.record-selection', compact('label','destination','noun','records','search'));
+    }
+}
