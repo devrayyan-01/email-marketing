@@ -1,7 +1,7 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Email Marketing Current State
@@ -24,7 +24,7 @@ The local workbench uses the inventory-style rounded sidebar. It opens with labe
 
 The original inventory-style theme used Inter (superseded by the Savtech typography below), a 164px/60px sidebar and an in-sidebar collapse control. Cyan is #22d3ee in both themes. Shared forms and dialogs use frosted surfaces with solid fallbacks. Audience setup and review settings expand on demand. Dashboard record tables stay open. Active and paused sequence filters were checked with in-memory records. Desktop and 390px mobile navigation, chart and appearance controls, login and WebSocket delivery passed on the rebuilt three-container installation. Future UI work follows the cross-project handbook in docs/ui-ux-design-handbook.txt in the Main Projects workspace.
 
-Record lists show up to five loaded rows in a keyboard-focusable scrolling panel with sticky column headers and an accessible em dash for an empty list. Short phone screens and template previews use a viewport height cap. Page navigation and pagination stay outside the panel. Completed campaigns and recent subscribers always show their table. Verified on desktop and at 390px, including reaching the last subscriber and rendering both empty dashboard lists using in-memory data.
+Record lists show up to five loaded rows in a keyboard-focusable scrolling panel with sticky column headers and an accessible em dash for an empty list. Short phone screens and template previews use a viewport height cap. Table titles, counts and date ranges sit above the framed grid. Page navigation and pagination stay outside the panel. The Records layout was checked in both themes at 390px and 1440px. Completed campaigns and recent subscribers always show their table. Verified on desktop and at 390px, including reaching the last subscriber and rendering both empty dashboard lists using in-memory data.
 
 The Replies tab lists individual signed inbound reply events for the current workspace, newest first. The list refreshes on its private WebSocket channel. A local recovery test verified 26 replies across two pages, a duplicate delivery, escaped plain text, a historical event without content and denial of cross-workspace access. An external inbound provider is still needed for actual mailbox replies.
 

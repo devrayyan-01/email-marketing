@@ -22,9 +22,11 @@
         <button type="submit" class="btn btn-primary mr-2 mb-2">Apply filters</button>
         @if($type !== 'all' || $filters)<a class="btn btn-light mb-2" href="{{ $recordsUrl }}">Clear filters</a>@endif
     </form>
-    <section class="card"><div class="card-body">
-        <h2>{{ number_format($records->total()) }} {{ Str::plural($combined ? 'record' : ($messages ? 'message' : 'contact'), $records->total()) }}</h2>
-        <p>{{ $start ? ($dateField === 'sent_at' ? 'Sent ' : '').$start->format('j M Y').(isset($filters['day']) ? '' : ' – '.$end->format('j M Y')) : 'All time' }}@if(isset($filters['recipient'])) · {{ $filters['recipient'] }}@elseif(isset($filters['q']) && $filters['q'] !== '') · Search: {{ $filters['q'] }}@endif</p>
+    <section class="wb-table-section">
+        <header class="wb-table-heading">
+            <h2>{{ number_format($records->total()) }} {{ Str::plural($combined ? 'record' : ($messages ? 'message' : 'contact'), $records->total()) }}</h2>
+            <p>{{ $start ? ($dateField === 'sent_at' ? 'Sent ' : '').$start->format('j M Y').(isset($filters['day']) ? '' : ' – '.$end->format('j M Y')) : 'All time' }}@if(isset($filters['recipient'])) · {{ $filters['recipient'] }}@elseif(isset($filters['q']) && $filters['q'] !== '') · Search: {{ $filters['q'] }}@endif</p>
+        </header>
         <div class="wb-records" tabindex="0" aria-label="{{ $title }}">
             <table class="table mb-0"><thead><tr><th>Email address</th>@if($combined)<th>Type</th>@endif @if($messages || $combined)<th>Subject</th>@endif<th>{{ $combined ? 'Created' : ($showPerformance ? 'Sent' : 'Event time') }}</th>
                 @if($showPerformance) @foreach(['Delivered','Opened','Clicked','Unsubscribed','Complained'] as $label)<th>{{ $label }}</th>@endforeach @endif
@@ -41,5 +43,5 @@
             </table>
         </div>
         {{ $records->links() }}
-    </div></section>
+    </section>
 @endsection

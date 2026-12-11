@@ -71,10 +71,36 @@
     border-radius: .875rem;
     background: var(--wb-glass);
 }
-.mail-workbench :is(.card,.campaign-list-panel,.dashboard-performance,.overview-table-panel) .wb-records:has(> table) {
+/* Frame the records alone. SendPortal also renders list pages with native card markup. */
+.mail-workbench #workspace-main :is(
+    .wb-table-section,
+    .card:has(> .card-table > table > thead, > .card-body > .wb-records > table)
+) {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    backdrop-filter: none !important;
+    padding: 0;
+    overflow: visible;
+}
+.mail-workbench #workspace-main .card:has(> .card-table > table > thead, > .card-body > .wb-records > table) > :is(.card-body,.card-header,.card-footer),
+.mail-workbench #workspace-main .wb-table-section > :is(.campaign-panel-heading,.overview-panel-heading,.campaign-pagination) {
+    padding-inline: 0;
     border: 0;
-    border-radius: 0;
-    background: transparent;
+}
+.mail-workbench #workspace-main .wb-table-section > :is(.campaign-panel-heading,.overview-panel-heading),
+.mail-workbench .wb-table-heading {
+    padding-block: 0 .75rem;
+}
+.mail-workbench .wb-table-heading h2 {
+    margin: 0;
+    color: var(--ui-text);
+    font: 650 1rem/1.35 var(--wb-font);
+}
+.mail-workbench .wb-table-heading p {
+    margin: .25rem 0 0;
+    color: var(--ui-muted);
+    font-size: .875rem;
 }
 .mail-workbench .wb-records > table {
     font-size: .75rem;

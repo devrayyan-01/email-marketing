@@ -55,7 +55,7 @@
         </section>
     </div>
 
-    <section class="campaign-panel campaign-list-panel" aria-labelledby="campaign-list-title">
+    <section class="campaign-panel campaign-list-panel wb-table-section" aria-labelledby="campaign-list-title">
         <div class="campaign-panel-heading"><div><span class="campaign-kicker">All campaigns</span><h3 id="campaign-list-title">{{ ($tab ?? 'draft') === 'sent' ? 'Sent campaigns' : 'Draft campaigns' }}</h3><p>{{ number_format($campaigns->total()) }} matching campaigns</p></div></div>
         <div class="campaign-list-scroll wb-records" tabindex="0" aria-label="Campaign list, scroll for more rows"><table class="campaign-table"><thead><tr><th scope="col">Campaign</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Delivery</th><th scope="col">Open rate</th><th scope="col">Click rate</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead><tbody>
             @forelse($campaigns as $campaign)

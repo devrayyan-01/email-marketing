@@ -284,7 +284,7 @@ def verify_recipient_picker(page):
     radar.locator('[data-rate="opened"]').click()
     page.wait_for_url("**/records/opened?**")
     assert parse_qs(urlparse(page.url).query)["recipient"] == [address]
-    page.go_back()
+    page.go_back(wait_until="domcontentloaded")
     expect(radar).to_have_attribute("data-recipient", address)
     return address
 
@@ -298,9 +298,18 @@ def verify_dashboard_actions(page, base_url):
         expect(page.locator("main table")).to_be_visible()
         assert_report_navigation(page, "Dashboard")
         expect(page.locator(".wb-secondary-nav [aria-current]")).to_be_visible()
-        page.go_back()
+        page.go_back(wait_until="domcontentloaded")
         assert_report_navigation(page, "Dashboard", "Overview")
     page.locator(".wb-secondary-nav").get_by_role("link", name="Records", exact=True).click()
+    section = page.locator(".wb-table-section")
+    assert_unboxed(section)
+    heading = section.locator("header")
+    grid = section.locator(".wb-records")
+    expect(heading.get_by_role("heading")).to_be_visible()
+    expect(heading.locator("p")).to_be_visible()
+    expect(grid).to_have_css("border-top-width", "1px")
+    assert heading.evaluate("(el) => el.getBoundingClientRect().bottom <= el.nextElementSibling.getBoundingClientRect().top + 1")
+    assert abs(heading.bounding_box()["x"] - grid.bounding_box()["x"]) < 1
     expect(page.get_by_label("Record type")).to_be_hidden()
     open_filters(page)
     expect(page.get_by_label("Record type")).to_have_value("all")
@@ -322,13 +331,13 @@ def verify_dashboard_actions(page, base_url):
     expected = month.get_attribute("href")
     month.click()
     expect(page).to_have_url(expected)
-    page.go_back()
+    page.go_back(wait_until="domcontentloaded")
     segment = page.locator(".dashboard-chart-stack a").first
     if segment.count():
         expected = segment.get_attribute("href")
         segment.click()
         expect(page).to_have_url(expected)
-        page.go_back()
+        page.go_back(wait_until="domcontentloaded")
     recipient = verify_recipient_picker(page)
     if recipient:
         period = page.locator(".dashboard-period-form select[name=period]")
@@ -485,7 +494,7 @@ def verify_analytics(page, base_url, filters=False):
         if rows.count():
             rows.first.click()
             assert_report_navigation(page, "Campaigns", "Campaign report")
-            page.go_back()
+            page.go_back(wait_until="domcontentloaded")
             assert_report_navigation(page, "Analytics", "Overview")
         for index, metric in enumerate(("sent", "delivered", "opened", "clicked")):
             card = content.locator(".analytics-summary-card").nth(index)
@@ -497,7 +506,7 @@ def verify_analytics(page, base_url, filters=False):
             expect(page.get_by_label("Record type")).to_have_value(metric)
             if metric == "sent" and page.locator("main tbody th").count():
                 verify_record_row_colors(page)
-            page.go_back()
+            page.go_back(wait_until="domcontentloaded")
             expect(card).to_be_visible()
         content.locator(".analytics-chart-scroll").click()
         assert_report_navigation(page, "Analytics")
@@ -511,8 +520,8 @@ def verify_analytics(page, base_url, filters=False):
         assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "day": [day]}
         expect(page.locator("main h2")).to_have_text(count + (" message" if count == "1" else " messages"))
         assert_report_navigation(page, "Dashboard", "Records")
-        page.go_back()
-        page.go_back()
+        page.go_back(wait_until="domcontentloaded")
+        page.go_back(wait_until="domcontentloaded")
         for days in ("7", "90", "30"):
             range_button.click()
             page.get_by_role("button", name=f"Last {days} days", exact=True).click()
@@ -552,13 +561,13 @@ def verify_campaign_status(page, base_url):
         different = alternatives.first.inner_text()
         alternatives.first.click()
         expect(page.get_by_role("heading", name=different, exact=True)).to_be_visible()
-        page.go_back()
+        page.go_back(wait_until="domcontentloaded")
         expect(page).to_have_url(status_url)
     report = sidebar.get_by_role("link", name="Campaign report", exact=True)
     report.click()
     expect(page).to_have_url(report_url)
     expect(report).to_have_attribute("aria-current", "page")
-    page.go_back()
+    page.go_back(wait_until="domcontentloaded")
     expect(page).to_have_url(status_url)
     expect(status).to_have_attribute("aria-current", "page")
 
@@ -580,7 +589,8 @@ def verify_campaigns(page, base_url, filters=False):
     expect(secondary.get_by_role("link", name="Campaign editor", include_hidden=True)).to_have_count(0)
     workbench = page.locator(".campaign-workbench")
     expect(workbench.locator(".campaign-filters")).to_be_hidden()
-    assert_unboxed(workbench.locator(".campaign-list-scroll"))
+    assert_unboxed(workbench.locator(".campaign-list-panel"))
+    expect(workbench.locator(".campaign-list-scroll")).to_have_css("border-top-width", "1px")
     assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
     tabs = workbench.get_by_role("navigation", name="Campaign status")
@@ -669,7 +679,7 @@ def verify_campaigns(page, base_url, filters=False):
         expect(page.locator("#campaign-status-filter")).to_have_value("all")
         expect(page.locator("#campaign-status-filter option[value='4']")).to_have_count(1)
 
-        page.go_back()
+        page.go_back(wait_until="domcontentloaded")
         page.wait_for_function("location.pathname === '/campaigns'")
         assert_in_place("Browser Back")
         expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab", "draft")

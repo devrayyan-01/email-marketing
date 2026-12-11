@@ -111,7 +111,7 @@
         </section>
     </div>
 
-    <section class="overview-panel overview-table-panel" aria-labelledby="campaigns-title">
+    <section class="overview-panel overview-table-panel wb-table-section" aria-labelledby="campaigns-title">
         <div class="overview-panel-heading">
             <div>
                 <h3 id="campaigns-title">Completed campaigns</h3>
@@ -173,7 +173,7 @@
         </div>
     </section>
 
-    <section class="overview-panel overview-table-panel" aria-labelledby="subscribers-title">
+    <section class="overview-panel overview-table-panel wb-table-section" aria-labelledby="subscribers-title">
         <div class="overview-panel-heading">
             <div>
                 <h3 id="subscribers-title">Recent subscribers</h3>
