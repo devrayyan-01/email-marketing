@@ -48,7 +48,7 @@ Each send, delivery, open and click in the Analytics trend opens records for tha
 
 The secondary sidebar contains page destinations. A section with only its already-open page omits the secondary rail. Labels use 0.875rem and section titles use 0.9375rem. Shared table headers and record cells follow the current theme.
 
-Campaign and list filters open from Filters. Selections apply immediately and typing applies after a short pause. Data tables use a compact grid with tabular figures and sticky headers. Column fields match the current page. Page-level filters run against the full workspace query.
+Campaign and list filters open from Filters. Selections apply immediately and typing applies after a short pause. Workspace list tables use quiet horizontal dividers, muted sticky headers, and tabular figures. Search this page narrows loaded rows. View changes visible columns. Campaign row actions open from an ellipsis menu. Column fields match the current page. Page-level filters run against the full workspace query.
 
 The local workbench opens campaign creation, preview and design, subscriber, template, service, audience, outreach and account forms as Trivio-style dialogs. Full-page URLs remain available. Isolated browser checks verified mobile draft creation, visual design saves, validation with retained input, focus return and filtered list updates. The Dashboard map follows all preset and custom accents in light and dark modes.
 

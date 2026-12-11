@@ -65,11 +65,26 @@
 .wb-records td .dropdown-menu .dropdown-item:hover {background:var(--ui-soft);color:var(--ui-text)}
 .wb-records td .dropdown-menu .dropdown-divider {display:none}
 
-/* Match the ERP Desk list density inside each scrollable panel. */
+.wb-row-actions {
+    display:inline-grid;place-items:center;min-width:2.1rem;min-height:2.1rem;border:0;
+    border-radius:.5rem;background:transparent;color:var(--ui-muted);cursor:pointer;
+}
+.wb-row-actions:hover,.wb-row-actions[aria-expanded=true] {background:var(--ui-raised);color:var(--ui-text)}
+.wb-records td .dropdown > .dropdown-menu[popover] {
+    position:fixed;inset:auto;display:none;margin:0;padding:.3rem;overflow:auto;
+    width:max-content;min-width:9rem;max-width:90vw;border:1px solid var(--ui-line);
+    border-radius:.65rem;background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--wb-glass-shadow);
+}
+.wb-records td .dropdown > .dropdown-menu:popover-open {display:grid}
+.wb-records td .dropdown-menu[popover] .dropdown-item {width:100%;padding:.4rem .6rem;background:transparent}
+.wb-records td .dropdown-menu[popover] .dropdown-item:hover {background:var(--ui-raised)}
+
+/* A quiet list surface in both themes. Only the data grid scrolls. */
 .mail-workbench .wb-records:has(> table) {
-    border: 1px solid var(--ui-line);
-    border-radius: .875rem;
-    background: var(--wb-glass);
+    --record-rule: color-mix(in srgb, var(--ui-line) 60%, var(--ui-surface));
+    border: 1px solid var(--record-rule);
+    border-radius: .65rem;
+    background: var(--ui-surface);
 }
 /* Frame the records alone. SendPortal also renders list pages with native card markup. */
 .mail-workbench #workspace-main :is(
@@ -103,41 +118,84 @@
     font-size: .875rem;
 }
 .mail-workbench .wb-records > table {
-    font-size: .75rem;
+    border: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .875rem;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
-    border-spacing: 0;
 }
-.mail-workbench .wb-records > table tr > :is(td,th) {
+.mail-workbench .wb-records > table > :is(thead,tbody,tfoot) > tr > :is(td,th) {
+    padding: .625rem .875rem;
     vertical-align: middle;
-    padding: .5rem .75rem;
-    border-inline: 0;
-    border-block-start: 0;
-    border-block-end: 1px solid var(--ui-line);
+    border: 0;
+    border-block-end: 1px solid var(--record-rule);
 }
+.mail-workbench .wb-records > table > thead {position:sticky;top:0;z-index:2}
 .mail-workbench .wb-records > table > thead th {
-    height: 2.5rem;
+    position: static;
+    height: 2.4rem;
     color: var(--ui-muted);
     font-size: .75rem;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: normal;
     text-transform: none;
+    white-space: nowrap;
+    box-shadow: none;
 }
 .mail-workbench .wb-records > table > tbody > tr {
-    height: 2.875rem;
+    height: 3.2rem;
+    background: transparent;
 }
 .mail-workbench .wb-records > table > tbody > tr:hover {
-    background: var(--ui-raised);
+    background: color-mix(in srgb,var(--ui-raised) 60%,var(--ui-surface));
 }
-.mail-workbench .wb-records > table > tbody > tr:last-child > * {
-    border-block-end: 0;
+.mail-workbench .wb-records > table > tbody > tr:last-child > * {border-block-end:0}
+.mail-workbench .wb-records tbody th[scope=row] {font-weight:550}
+.wb-row-identity {display:inline-flex;align-items:center;gap:.65rem;overflow-wrap:anywhere}
+.wb-row-avatar {display:inline-grid;flex:none;place-items:center;inline-size:1.75rem;block-size:1.75rem;border-radius:.5rem;background:var(--ui-soft);color:var(--ui-text);font-size:.7rem;font-weight:650}
+.mail-workbench .wb-records :is(.wb-kind,.campaign-type,.badge) {
+    display:inline-flex;align-items:center;gap:.32rem;padding:.2rem .52rem;
+    border-radius:99px;background:var(--ui-raised);color:var(--ui-text);
+    border:1px solid var(--ui-line);font:500 .75rem/1.2 var(--wb-font);white-space:nowrap;
 }
+.wb-kind::before,.wb-records .badge::before {content:"";width:.38rem;height:.38rem;border-radius:50%;background:var(--ui-muted)}
+.wb-kind[data-kind=message]::before,.wb-records .badge-success::before {background:var(--ui-accent)}
+.wb-records .badge-danger::before {background:#d85b66}
+.wb-records .badge-warning::before {background:#c78d36}
+.wb-grid-tools {display:flex;align-items:center;gap:.75rem;justify-content:space-between;margin:0 0 .65rem;min-width:0}
+.wb-grid-search,.wb-view > summary {display:inline-flex;align-items:center;gap:.5rem;min-height:2.1rem;border-radius:.55rem;border:1px solid var(--ui-line);background:var(--ui-raised);color:var(--ui-text);font:500 .8rem/1.25 var(--wb-font)}
+.wb-grid-search {margin:0;padding:0 .65rem;width:min(17rem,68%);color:var(--ui-muted)}
+.wb-grid-search input {width:100%;min-width:0;padding:.4rem 0;border:0;background:transparent;color:var(--ui-text);font:inherit}
+.wb-grid-search:focus-within,.wb-view > summary:focus-visible {outline:2px solid var(--ui-ink);outline-offset:2px}
+.wb-grid-search input:focus {outline:0}
+.wb-view {position:relative;margin-inline-start:auto}
+.wb-view > summary {padding:.4rem .7rem;list-style:none;cursor:pointer}
+.wb-view > summary::-webkit-details-marker {display:none}
+.wb-view-options {position:absolute;inset:auto 0 auto auto;z-index:8;min-width:10rem;max-height:45svh;overflow:auto;margin:.3rem 0 0;padding:.4rem;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:.65rem;box-shadow:var(--wb-glass-shadow)}
+.wb-view-options label {display:flex;align-items:center;gap:.65rem;padding:.4rem .5rem;margin:0;color:var(--ui-text);font:500 .81rem/1.4 var(--wb-font);white-space:nowrap;cursor:pointer}
+.wb-view-options input {accent-color:var(--ui-accent)}
+.mail-workbench .wb-records .wb-column-hidden {display:none}
 .wb-records .dashboard-performance-table tr > :nth-child(n+3),
 .wb-records .campaign-table tr > :nth-child(n+4):nth-child(-n+7),
 .overview-table-panel[aria-labelledby="campaigns-title"] .overview-table tr > :nth-child(n+2):nth-child(-n+4) {
     text-align: right;
 }
 .wb-records .campaign-rate-bars {justify-content:flex-end}
+.wb-records .campaign-rate-track {height:.6rem;border-radius:.12rem;mask-image:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 5px)}
+.wb-records .campaign-rate-track > span {border-radius:0}
+
+/* Single-record views use the same typography and separators for label/value rows. */
+.mail-workbench .card > table:not(:has(thead)),
+.mail-workbench .card-body > table:not(:has(thead)) {
+    width:100%;margin:0;border-collapse:collapse;font:400 .875rem/1.45 var(--wb-font);
+    font-variant-numeric:tabular-nums;color:var(--ui-text);
+}
+.mail-workbench :is(.card,.card-body) > table:not(:has(thead)) > tbody > tr > :is(td,th) {
+    padding:.65rem .875rem;border:0;border-bottom:1px solid var(--ui-line);overflow-wrap:anywhere;
+}
+.mail-workbench :is(.card,.card-body) > table:not(:has(thead)) > tbody > tr:last-child > * {border-bottom:0}
+.mail-workbench :is(.card,.card-body) > table:not(:has(thead)) > tbody > tr > :first-child {color:var(--ui-muted);font-weight:550}
 
 /* Report filters and column headers share the compact inventory grid. */
 .wb-filter-menu {position:relative;width:fit-content;max-width:100%;margin:0 0 .75rem}
@@ -153,12 +211,6 @@
 .wb-filter-options {display:grid;gap:.2rem;max-height:15rem;overflow:auto}
 .wb-filter-options .wb-filter-choice {text-align:start;font-size:.86rem;color:var(--ui-text);white-space:normal;overflow-wrap:anywhere}
 .wb-filter-choice:hover,.wb-filter-choice[aria-current] {background:var(--ui-raised)}
-.mail-workbench .wb-records > table {border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
-.mail-workbench .wb-records > table > :is(thead,tbody,tfoot) > tr > :is(td,th) {border-inline-end:1px solid var(--ui-line);padding:.45rem .65rem}
-.mail-workbench .wb-records > table > :is(thead,tbody,tfoot) > tr > :last-child {border-inline-end:0}
-.mail-workbench .wb-records > table > thead {position:sticky;top:0;z-index:2}
-.mail-workbench .wb-records > table > thead th {position:static;height:2.35rem;white-space:nowrap}
-.mail-workbench .wb-records > table > tbody tr {height:2.45rem}
 .wb-column-filters,.wb-row-filtered {display:none}
 #workspace-main:has(.wb-filter-menu[open]) .wb-column-filters {display:table-row}
 .wb-column-filters td {background:var(--ui-surface)}

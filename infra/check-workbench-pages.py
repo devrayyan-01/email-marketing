@@ -310,6 +310,21 @@ def verify_dashboard_actions(page, base_url):
     expect(grid).to_have_css("border-top-width", "1px")
     assert heading.evaluate("(el) => el.getBoundingClientRect().bottom <= el.nextElementSibling.getBoundingClientRect().top + 1")
     assert abs(heading.bounding_box()["x"] - grid.bounding_box()["x"]) < 1
+    cells = grid.locator("thead th")
+    expect(cells.first).to_have_css("border-right-width", "0px")
+    tools = section.locator(".wb-grid-tools")
+    search = tools.get_by_role("searchbox", name="Search rows on this page")
+    search.fill("no-quick-match@example.invalid")
+    grid.get_by_role("button", name="Clear search and filters").click()
+    expect(search).to_have_value("")
+    tools.locator("summary").click()
+    choice = tools.get_by_role("checkbox", name="Subject", exact=True)
+    choice.uncheck()
+    expect(grid.get_by_role("columnheader", name="Subject")).to_have_count(0)
+    choice.check()
+    expect(grid.get_by_role("columnheader", name="Subject")).to_be_visible()
+    choice.press("Escape")
+    expect(tools.locator(".wb-view-options")).to_be_hidden()
     expect(page.get_by_label("Record type")).to_be_hidden()
     open_filters(page)
     expect(page.get_by_label("Record type")).to_have_value("all")
@@ -395,19 +410,21 @@ def verify_reports(page, base_url):
 
 def verify_record_row_colors(page):
     row = page.locator("main .table tbody tr:has(th)").first
-    heading, value = row.locator("th"), row.locator("td").first
+    value = row.locator("td").first
     root = page.locator("html")
-    previous = root.get_attribute("data-theme")
     try:
         for theme in ("dark", "light"):
-            root.evaluate("(el, mode) => el.dataset.theme = mode", theme)
+            page.emulate_media(color_scheme=theme)
+            expect(root).to_have_attribute("data-theme", theme)
             for hover in (False, True):
                 (value if hover else page.locator(".wb-header h1")).hover()
-                for prop in ("background-color", "color"):
-                    expected = value.evaluate("(el, prop) => getComputedStyle(el).getPropertyValue(prop)", prop)
-                    expect(heading, f"{theme} row heading, hover={hover}").to_have_css(prop, expected)
+                assert row.evaluate("""row => {
+                    const heading = getComputedStyle(row.querySelector('th'));
+                    const value = getComputedStyle(row.querySelector('td'));
+                    return heading.color === value.color && heading.backgroundColor === value.backgroundColor;
+                }"""), f"{theme} row heading differs from data cells, hover={hover}"
     finally:
-        root.evaluate("(el, mode) => mode === null ? delete el.dataset.theme : el.dataset.theme = mode", previous)
+        page.emulate_media(color_scheme="no-preference")
 
 
 def verify_analytics(page, base_url, filters=False):
@@ -442,7 +459,7 @@ def verify_analytics(page, base_url, filters=False):
     for selector, title in [(".analytics-conversion-summary", "Form conversion"), (".analytics-comparison-target", "Campaign comparison")]:
         detail = page.context.new_page()
         try:
-            detail.goto(content.locator(selector).get_attribute("href"))
+            detail.goto(content.locator(selector).get_attribute("href"), wait_until="domcontentloaded")
             expect(detail.locator(".wb-header h1")).to_have_text(title)
             assert_report_navigation(detail, "Analytics")
             expect(detail.locator("main table")).to_be_visible()
@@ -637,6 +654,13 @@ def verify_campaigns(page, base_url, filters=False):
             assert b"<script" not in response.body().lower(), "Thumbnail contains script"
     first_row = content.locator(".campaign-table tbody tr[data-campaign-id]").first
     if first_row.count():
+        actions = first_row.locator(".wb-row-actions")
+        actions.click()
+        menu = first_row.locator(".dropdown-menu")
+        expect(menu).to_be_visible()
+        expect(menu.get_by_role("link", name="Duplicate")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(menu).to_be_hidden()
         href = first_row.locator(".campaign-name-link").get_attribute("href")
         assert urlparse(href).path.startswith("/campaigns/")
         assert page.request.get(urljoin(base_url, href)).ok, "Campaign row detail link failed"

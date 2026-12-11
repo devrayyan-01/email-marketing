@@ -32,8 +32,8 @@
                 @if($showPerformance) @foreach(['Delivered','Opened','Clicked','Unsubscribed','Complained'] as $label)<th>{{ $label }}</th>@endforeach @endif
             </tr></thead>
                 <tbody>@forelse($records as $record)
-                    <tr><th scope="row"><a href="{{ route($messages || ($record->kind ?? '') === 'message' ? 'sendportal.messages.show' : 'sendportal.subscribers.show', $record->id) }}">{{ $record->email }}</a></th>
-                        @if($combined)<td>{{ ucfirst($record->kind) }}</td>@endif
+                    <tr><th scope="row"><a class="wb-row-identity" href="{{ route($messages || ($record->kind ?? '') === 'message' ? 'sendportal.messages.show' : 'sendportal.subscribers.show', $record->id) }}"><span class="wb-row-avatar" aria-hidden="true">{{ Str::upper(Str::substr($record->email, 0, 1)) }}</span><span>{{ $record->email }}</span></a></th>
+                        @if($combined)<td><span class="wb-kind" data-kind="{{ $record->kind }}">{{ ucfirst($record->kind) }}</span></td>@endif
                         @if($messages || $combined)<td>{{ $record->subject ?: '—' }}</td>@endif<td>{{ $record->occurred_at }}</td>
                         @if($showPerformance) @foreach(['delivered_at','opened_at','clicked_at','unsubscribed_at','complained_at'] as $field)<td>{{ $record->{$field} ?? '—' }}</td>@endforeach @endif
                     </tr>
