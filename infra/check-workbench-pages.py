@@ -133,43 +133,11 @@ def verify_records(panel, label, expect_rows=False):
     if expect_rows:
         assert not empty_row.count(), f"{label}: expected loaded records"
 
-    geometry = records.evaluate(
-        """el => {
-            const table = el.querySelector('table');
-            const rowHeights = [...table.querySelectorAll('tr:not(.wb-column-filters)')].slice(0, 6)
-                .reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
-            const caption = table.querySelector('caption');
-            const title = el.closest('.overview-panel')?.querySelector('.overview-panel-heading');
-            return {client: el.clientHeight, scroll: el.scrollHeight,
-                rowLimit: rowHeights + (caption?.getBoundingClientRect().height || 0),
-                titleTop: title?.getBoundingClientRect().top ?? null,
-                pageY: window.scrollY, rowCount: table.tBodies[0].rows.length};
-        }"""
-    )
-    assert geometry["client"] <= geometry["rowLimit"] + 4, f"{label}: taller than five rows: {geometry}"
-    if geometry["rowCount"] > 5 and not empty_row.count():
-        assert geometry["scroll"] > geometry["client"] + 2, f"{label}: loaded rows do not scroll: {geometry}"
-    if geometry["scroll"] > geometry["client"] + 2:
-        records.evaluate("el => { el.scrollTop = el.scrollHeight; }")
-        at_end = records.evaluate(
-            """el => {
-                const last = el.querySelector('tbody tr:last-child').getBoundingClientRect();
-                const box = el.getBoundingClientRect();
-                const title = el.closest('.overview-panel')?.querySelector('.overview-panel-heading');
-                return {top: el.scrollTop, max: el.scrollHeight - el.clientHeight,
-                    lastBottom: last.bottom, boxBottom: box.bottom,
-                    titleTop: title?.getBoundingClientRect().top ?? null,
-                    headerTop: el.querySelector('thead th').getBoundingClientRect().top,
-                    boxTop: box.top, pageY: window.scrollY};
-            }"""
-        )
-        assert at_end["top"] > 0 and abs(at_end["top"] - at_end["max"]) <= 2, f"{label}: failed to scroll: {at_end}"
-        assert at_end["lastBottom"] <= at_end["boxBottom"] + 2, f"{label}: last loaded row unreachable: {at_end}"
-        assert at_end["pageY"] == geometry["pageY"], f"{label}: scrolling moved the page: {at_end}"
-        assert abs(at_end["headerTop"] - at_end["boxTop"]) <= 3, f"{label}: sticky table header escaped scroll area: {at_end}"
-        if geometry["titleTop"] is not None:
-            assert abs(at_end["titleTop"] - geometry["titleTop"]) <= 2, f"{label}: panel title moved: {at_end}"
-        records.evaluate("el => { el.scrollTop = 0; }")
+    assert_unboxed(records)
+    assert records.evaluate("el => el.scrollHeight <= el.clientHeight + 2"), f"{label}: rows are clipped"
+    rows.last.scroll_into_view_if_needed()
+    expect(rows.last).to_be_in_viewport()
+    assert records.evaluate("el => el.scrollTop === 0"), f"{label}: records scroll vertically inside the page"
 
 
 def assert_unboxed(element):
@@ -307,17 +275,20 @@ def verify_dashboard_actions(page, base_url):
     grid = section.locator(".wb-records")
     expect(heading.get_by_role("heading")).to_be_visible()
     expect(heading.locator("p")).to_be_visible()
-    expect(grid).to_have_css("border-top-width", "1px")
+    assert_unboxed(grid)
+    assert grid.evaluate("el => el.scrollHeight <= el.clientHeight + 2")
     assert heading.evaluate("(el) => el.getBoundingClientRect().bottom <= el.nextElementSibling.getBoundingClientRect().top + 1")
     assert abs(heading.bounding_box()["x"] - grid.bounding_box()["x"]) < 1
     cells = grid.locator("thead th")
     expect(cells.first).to_have_css("border-right-width", "0px")
     tools = section.locator(".wb-grid-tools")
+    controls = tools.locator(":scope > .wb-grid-search, :scope > .wb-filter-menu, :scope > .wb-view")
+    assert controls.evaluate_all("els => els.length === 3 && els[0].matches('.wb-grid-search') && els[1].matches('.wb-filter-menu') && els[2].matches('.wb-view')")
     search = tools.get_by_role("searchbox", name="Search rows on this page")
     search.fill("no-quick-match@example.invalid")
     grid.get_by_role("button", name="Clear search and filters").click()
     expect(search).to_have_value("")
-    tools.locator("summary").click()
+    tools.locator(".wb-view > summary").click()
     choice = tools.get_by_role("checkbox", name="Subject", exact=True)
     choice.uncheck()
     expect(grid.get_by_role("columnheader", name="Subject")).to_have_count(0)
@@ -607,7 +578,7 @@ def verify_campaigns(page, base_url, filters=False):
     workbench = page.locator(".campaign-workbench")
     expect(workbench.locator(".campaign-filters")).to_be_hidden()
     assert_unboxed(workbench.locator(".campaign-list-panel"))
-    expect(workbench.locator(".campaign-list-scroll")).to_have_css("border-top-width", "1px")
+    assert_unboxed(workbench.locator(".campaign-list-scroll"))
     assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
     tabs = workbench.get_by_role("navigation", name="Campaign status")

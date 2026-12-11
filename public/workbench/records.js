@@ -3,9 +3,11 @@
     const main = document.querySelector('#workspace-main');
     if (!main) return;
 
-    const visibleRows = 5;
     const observed = new Map();
     const gridSettings = new Map();
+    const toolbarTables = new WeakMap();
+    let campaignFilterMenu;
+    let editingFilter;
     let lastOpenAction = null;
 
     function prepareGrid(table, index) {
@@ -19,11 +21,19 @@
         const values = state.columns;
         const panel = table.parentElement;
         let toolbar = panel.previousElementSibling;
+        if (toolbar?.classList.contains('wb-grid-tools') && toolbarTables.get(toolbar) !== table) {
+            // A live snapshot can restore markup without its input listeners.
+            toolbar.remove();
+            toolbar = null;
+            filters?.remove();
+            filters = null;
+        }
         if (!toolbar?.classList.contains('wb-grid-tools')) {
             toolbar = document.createElement('div');
             toolbar.className = 'wb-grid-tools';
             toolbar.innerHTML = '<label class="wb-grid-search"><i class="fas fa-search" aria-hidden="true"></i><input type="search" aria-label="Search rows on this page" placeholder="Search this page"></label>';
             panel.before(toolbar);
+            toolbarTables.set(toolbar, table);
             const search = toolbar.querySelector('input');
             search.value = state.search;
             search.addEventListener('input', () => {
@@ -188,26 +198,14 @@
         if (panel.classList.contains('wb-records-gallery') || observed.has(panel)) return;
 
         const table = panel.querySelector(':scope > table');
-        const rows = table?.tBodies[0]?.rows || panel.children;
-        function fitRows() {
-            if (!panel.isConnected) return;
-            const last = Array.from(rows).filter(row => !row.classList.contains('wb-row-filtered'))[visibleRows - 1];
-            const start = table || rows[0];
-            if (!start?.getClientRects().length) return;
-            if (last) {
-                const panelStyle = getComputedStyle(panel);
-                const borders = parseFloat(panelStyle.borderTopWidth) + parseFloat(panelStyle.borderBottomWidth);
-                const height = Math.ceil(last.getBoundingClientRect().bottom - start.getBoundingClientRect().top + borders);
-                panel.style.setProperty('--wb-record-limit', height + 'px');
-            } else {
-                panel.style.setProperty('--wb-record-limit', '60svh');
-            }
-            if (table?.tHead) panel.style.setProperty('--wb-header-height', table.tHead.offsetHeight + 'px');
+        if (!table) return;
+        function fitWidth() {
+            panel.toggleAttribute('data-fits-width', table.getBoundingClientRect().width <= panel.clientWidth + 1);
         }
-        fitRows();
-        const observer = window.ResizeObserver ? new ResizeObserver(fitRows) : null;
-        if (table) observer?.observe(table);
-        else for (const row of Array.from(rows).slice(0, visibleRows)) observer?.observe(row);
+        fitWidth();
+        const observer = new ResizeObserver(fitWidth);
+        observer.observe(panel);
+        observer.observe(table);
         observed.set(panel, observer);
     }
 
@@ -222,6 +220,11 @@
         for (const table of main.querySelectorAll('.card-table > table:has(> thead)')) prepareTable(table);
         const tables = [...main.querySelectorAll('table:has(> thead)')].filter(table =>
             !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') && table.getClientRects().length);
+        // Campaign snapshots replace the list. Keep the form with its navigation listener.
+        campaignFilterMenu ??= main.querySelector('.campaign-filters')?.closest('.wb-filter-menu');
+        const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter])');
+        const pageMenu = campaignFilterMenu || editingFilter?.menu || renderedMenu;
+        if (renderedMenu && renderedMenu !== pageMenu) renderedMenu.remove();
         for (const [index, table] of tables.entries()) {
             if (!table.parentElement.classList.contains('wb-records')) {
                 const panel = document.createElement('div');
@@ -231,14 +234,24 @@
             }
             prepareGrid(table, index);
             prepareRowMenus(table);
+            const toolbar = table.parentElement.previousElementSibling;
+            if (!toolbar?.classList.contains('wb-grid-tools')) continue;
+            const search = toolbar.querySelector('.wb-grid-search');
+            let menu = toolbar.querySelector('.wb-filter-menu');
+            if (index === 0 && pageMenu && pageMenu !== menu) {
+                menu?.remove();
+                menu = pageMenu;
+            }
+            if (!menu) {
+                menu = document.createElement('details');
+                menu.className = 'wb-filter-menu wb-grid-toggle';
+                menu.innerHTML = '<summary><i class="fas fa-filter" aria-hidden="true"></i> Filters</summary>';
+            }
+            if (search.nextElementSibling !== menu) search.after(menu);
         }
-        if (tables.length && !main.querySelector('.wb-filter-menu')) {
-            const toggle = document.createElement('details');
-            toggle.className = 'wb-filter-menu wb-grid-toggle';
-            toggle.innerHTML = '<summary><i class="fas fa-filter" aria-hidden="true"></i> Filters</summary>';
-            const panel = tables[0].parentElement;
-            const toolbar = panel.previousElementSibling;
-            (toolbar?.classList.contains('wb-grid-tools') ? toolbar : panel).before(toggle);
+        if (editingFilter) {
+            if (editingFilter.focus?.isConnected) editingFilter.focus.focus({preventScroll:true});
+            editingFilter = null;
         }
         if (lastOpenAction && !document.getElementById(lastOpenAction)) lastOpenAction = null;
         for (const panel of main.querySelectorAll('.wb-records')) watch(panel);
@@ -267,5 +280,12 @@
 
     refresh();
     document.addEventListener('workspace:overview-updated', () => queueMicrotask(refresh));
+    document.addEventListener('workspace:prepare-snapshot', () => {
+        const menu = main.querySelector('.wb-grid-tools > .wb-filter-menu[open]:has(form[data-auto-filter])');
+        if (menu) {
+            editingFilter = {menu, focus:menu.contains(document.activeElement) ? document.activeElement : null};
+            menu.remove();
+        }
+    });
     document.addEventListener('workspace:records-updated', refresh);
 })();
