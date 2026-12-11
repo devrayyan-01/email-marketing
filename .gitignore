@@ -58,6 +58,7 @@ app/graphify-out/*
 !resources/views/vendor/sendportal/subscribers/
 resources/views/vendor/sendportal/subscribers/*
 !resources/views/vendor/sendportal/subscribers/import.blade.php
+!resources/views/vendor/sendportal/subscribers/show.blade.php
 !resources/views/vendor/sendportal/subscribers/partials/
 resources/views/vendor/sendportal/subscribers/partials/*
 !resources/views/vendor/sendportal/subscribers/partials/form.blade.php

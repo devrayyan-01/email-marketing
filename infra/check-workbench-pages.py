@@ -560,22 +560,60 @@ def verify_campaign_status(page, base_url):
     expect(page.locator(".wb-header h1")).to_have_text("Campaign status")
     expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
     expect(status).to_have_attribute("aria-current", "page")
-    picker = open_filters(page, "[data-record-picker]")
+    picker = open_filters(page, "main > .wb-record-picker")
+    expect(picker.locator("summary strong")).to_have_text(name)
     alternatives = picker.locator(".wb-filter-choice:not([aria-current])")
     expect(picker.locator(".wb-filter-choice").first).to_be_visible()
     if alternatives.count():
         different = alternatives.first.inner_text()
         alternatives.first.click()
         expect(page.get_by_role("heading", name=different, exact=True)).to_be_visible()
+        expect(page.locator(".wb-header h1")).to_have_text("Campaign status")
+        expect(page.locator("main > .wb-record-picker summary strong")).to_have_text(different)
         page.go_back(wait_until="domcontentloaded")
         expect(page).to_have_url(status_url)
     report = sidebar.get_by_role("link", name="Campaign report", exact=True)
     report.click()
     expect(page).to_have_url(report_url)
     expect(report).to_have_attribute("aria-current", "page")
+    expect(page.locator(".wb-header h1")).to_have_text("Campaign report")
+    report_picker = open_filters(page, "main > .wb-record-picker")
+    expect(report_picker.locator('[aria-current="page"]')).to_have_text(name)
+    expect(report_picker.locator("summary strong")).to_have_text(name)
+    alternatives = report_picker.locator(".wb-filter-choice:not([aria-current])")
+    if alternatives.count():
+        other = alternatives.first.inner_text()
+        alternatives.first.click()
+        expect(page.locator(".wb-header h1")).to_have_text("Campaign report")
+        expect(page.locator("main > .wb-record-picker summary strong")).to_have_text(other)
+        page.go_back(wait_until="domcontentloaded")
+        expect(page).to_have_url(report_url)
     page.go_back(wait_until="domcontentloaded")
     expect(page).to_have_url(status_url)
     expect(status).to_have_attribute("aria-current", "page")
+
+
+def verify_record_selectors(page, base_url):
+    for section, label in (("subscribers", "Subscriber"), ("messages", "Message"), ("templates", "Template"), ("replies", "Reply")):
+        browse = f"{base_url}/browse/{section}/details"
+        response = page.request.get(browse, headers={"Accept": "application/json"})
+        assert response.ok, f"Could not list {section}"
+        records = response.json()["items"]
+        open_page(page, browse)
+        if not records:
+            expect(page.locator("main [data-record-picker]")).to_have_count(0)
+            continue
+        picker = open_filters(page, "main > [data-record-picker]")
+        expect(picker.locator(".wb-picker-label")).to_have_text(label)
+        expect(picker.locator("summary strong")).to_have_text(records[0]["label"])
+        expect(picker.locator("[aria-current=page]")).to_have_attribute("href", records[0]["url"])
+        if len(records) > 1:
+            other = records[1]
+            if not other["label"].startswith(label + " #"):
+                picker.locator("input").fill(other["label"])
+            picker.locator(f'a[href="{other["url"]}"]').click()
+            expect(page).to_have_url(other["url"])
+            expect(picker.locator("summary strong")).to_have_text(other["label"])
 
 
 def verify_campaigns(page, base_url, filters=False):
@@ -590,7 +628,7 @@ def verify_campaigns(page, base_url, filters=False):
             assert page.request.get(dest.get_attribute("href")).ok
     report_branch = secondary.locator("li").filter(has=page.locator(':scope > a[data-secondary-link]')).locator(
         ':scope > a:text-is("Campaign report") + details')
-    expect(report_branch.locator("a")).to_have_count(5)
+    expect(report_branch.locator("a")).to_have_text(["Recipients", "Opens", "Clicks", "Bounces", "Unsubscribes"])
     if filters:
         report_branch.locator("summary").click()
         expect(report_branch.get_by_role("link", name="Recipients")).to_be_hidden()
@@ -922,6 +960,7 @@ def verify(base_url, email, password, channel):
                     assert_no_visible_overflow(page, "Campaigns desktop")
                 verify_native_tables(page, label)
             verify_forms(page, base_url, nav)
+            verify_record_selectors(page, base_url)
             page.set_viewport_size({"width": 390, "height": 844})
             for label, href in {**nav, **menu_links}.items():
                 open_page(page, urljoin(base_url, href))

@@ -9,6 +9,8 @@
     let campaignFilterMenu;
     let editingFilter;
     let lastOpenAction = null;
+    let openRowMenu;
+    let menuFrame;
 
     function prepareGrid(table, index, hasPageFilters) {
         const headers = table.tHead?.rows[0];
@@ -54,20 +56,23 @@
                 input.addEventListener('change', () => {
                     if (input.checked) state.hidden.delete(i);
                     else state.hidden.add(i);
-                    apply();
+                    updateColumns();
+                    fitLocalRows(table, state);
                 });
                 label.append(input, name);
                 options.append(label);
             });
             if (options.childElementCount) toolbar.append(view);
         }
-        function apply() {
-            const query = state.search.trim().toLocaleLowerCase();
+        function updateColumns() {
             for (const row of table.rows) {
                 for (const cell of row.cells) {
                     cell.classList.toggle('wb-column-hidden', cell.colSpan === 1 && state.hidden.has(cell.cellIndex));
                 }
             }
+        }
+        function apply() {
+            const query = state.search.trim().toLocaleLowerCase();
             for (const body of table.tBodies) {
                 body.querySelector('[data-column-empty]')?.remove();
                 const rows = [...body.rows];
@@ -118,6 +123,7 @@
                 cell.append(input);
             });
         }
+        if (state.hidden.size || table.querySelector('.wb-column-hidden')) updateColumns();
         apply();
     }
 
@@ -149,20 +155,31 @@
         }
         pager.replaceChildren();
         const numbers = [...new Set([1, state.page - 1, state.page, state.page + 1, total])].filter(n => n > 0 && n <= total).sort((a,b) => a-b);
-        numbers.forEach((number, i) => {
-            if (i && number > numbers[i-1] + 1) pager.append('\u2026');
+        function pageButton(number, direction) {
             const button = document.createElement('button');
             button.type = 'button';
-            button.textContent = number;
-            button.setAttribute('aria-label', 'Page ' + number);
-            if (number === state.page) button.setAttribute('aria-current', 'page');
+            if (direction) {
+                button.className = 'wb-page-step wb-page-' + direction;
+                button.setAttribute('aria-label', direction === 'prev' ? 'Previous page' : 'Next page');
+                button.disabled = number < 1 || number > total;
+            } else {
+                button.textContent = number;
+                button.setAttribute('aria-label', 'Page ' + number);
+                if (number === state.page) button.setAttribute('aria-current', 'page');
+            }
             button.onclick = () => {
                 state.page = number;
                 fitLocalRows(table, state);
                 pager.querySelector('[aria-current]').focus({preventScroll:true});
             };
             pager.append(button);
+        }
+        pageButton(state.page - 1, 'prev');
+        numbers.forEach((number, i) => {
+            if (i && number > numbers[i-1] + 1) pager.append('\u2026');
+            pageButton(number);
         });
+        pageButton(state.page + 1, 'next');
     }
 
     function positionRowMenu(menu) {
@@ -201,10 +218,12 @@
                 const open = event.newState === 'open';
                 button.setAttribute('aria-expanded', String(open));
                 if (open) {
+                    openRowMenu = menu;
                     lastOpenAction = button.id || null;
                     positionRowMenu(menu);
-                } else if (button.isConnected && lastOpenAction === button.id) {
-                    lastOpenAction = null;
+                } else {
+                    if (openRowMenu === menu) openRowMenu = null;
+                    if (button.isConnected && lastOpenAction === button.id) lastOpenAction = null;
                 }
             });
             if (button.id && lastOpenAction === button.id) menu.showPopover();
@@ -267,7 +286,7 @@
             !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') && table.getClientRects().length);
         // Campaign snapshots replace the list. Keep the form with its navigation listener.
         campaignFilterMenu ??= main.querySelector('.campaign-filters')?.closest('.wb-filter-menu');
-        const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter], nav.wb-filters), [data-record-picker]');
+        const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter], nav.wb-filters)');
         const pageMenu = campaignFilterMenu || editingFilter?.menu || renderedMenu;
         if (renderedMenu && renderedMenu !== pageMenu) renderedMenu.remove();
         for (const [index, table] of tables.entries()) {
@@ -306,9 +325,11 @@
     }
 
     function positionOpenMenus() {
-        for (const menu of main.querySelectorAll('.dropdown-menu[popover]')) {
-            if (menu.matches(':popover-open')) positionRowMenu(menu);
-        }
+        if (!openRowMenu?.isConnected || menuFrame) return;
+        menuFrame = requestAnimationFrame(() => {
+            menuFrame = null;
+            if (openRowMenu?.matches(':popover-open')) positionRowMenu(openRowMenu);
+        });
     }
     document.addEventListener('scroll', positionOpenMenus, true);
     window.addEventListener('resize', positionOpenMenus);

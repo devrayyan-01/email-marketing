@@ -104,6 +104,8 @@
                     <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
                 </form>
                 <a class="dashboard-header-activity" href="{{ route('activity.show') }}" aria-label="Open Analytics" title="Open Analytics"><i class="fas fa-chart-line" aria-hidden="true"></i></a>
+            @elseif(request()->routeIs('sendportal.campaigns.reports.*'))
+                <h1>{{ __('Campaign report') }}</h1>
             @else
                 <h1>@hasSection('heading')@yield('heading')@else{{ request()->routeIs('outreach.*') ? 'Outreach' : $title }}@endif</h1>
             @endif

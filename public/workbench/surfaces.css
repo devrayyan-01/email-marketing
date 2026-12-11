@@ -80,6 +80,18 @@
     font-size:.8125rem;
 }
 .mail-workbench .main-content .btn {font-weight:550}
+
+/* SendPortal uses these metric cards on the Overview, Opens and Clicks reports. */
+.mail-workbench .main-content .widget {
+    background:var(--wb-glass);
+    color:var(--ui-text);
+    border:1px solid var(--wb-glass-border);
+    border-radius:1rem;
+    box-shadow:var(--wb-glass-shadow);
+}
+.mail-workbench .widget :is(.h2,.h4) {color:var(--ui-text);font-variant-numeric:tabular-nums}
+.mail-workbench .widget .text-uppercase {color:var(--ui-muted);font:500 .875rem/1.35 var(--wb-font);text-transform:none!important}
+.mail-workbench .widget .color-gray-400 {color:var(--ui-accent)!important}
 .mail-workbench .main-content .wb-disclosure {
     border:1px solid var(--wb-glass-border);
     border-radius:.85rem;

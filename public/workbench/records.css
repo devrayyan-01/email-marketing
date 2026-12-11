@@ -1,4 +1,10 @@
 /* Keep navigation, section headings and pagination outside the scrolling records. */
+.mail-workbench .wb-page:has(> main table > thead) {
+    --wb-table-header-gap:clamp(.5rem, .8vw, .75rem);
+}
+.mail-workbench .wb-page:has(> main table > thead) > .wb-header {
+    margin-block-end:var(--wb-table-header-gap);
+}
 .wb-reply-text {white-space:pre-wrap;overflow-wrap:anywhere;max-inline-size:75ch}
 .mail-workbench .wb-records,
 .mail-workbench .card-table:has(> table > thead) {
@@ -91,7 +97,7 @@
 }
 .mail-workbench #workspace-main .wb-records[data-fits-width] {overflow:visible}
 .mail-workbench #workspace-main .wb-records[data-fits-width] > table > thead {
-    top:calc(max(.5rem,env(safe-area-inset-top)) + 3.5rem);
+    top:calc(max(.5rem,env(safe-area-inset-top)) + 3.25rem + var(--wb-table-header-gap, .5rem));
 }
 .mail-workbench #workspace-main .wb-records > table > thead :is(th,td) {background:var(--ui-shell)}
 .mail-workbench #workspace-main :is(
@@ -113,7 +119,7 @@
 }
 .mail-workbench #workspace-main .wb-table-section > :is(.campaign-panel-heading,.overview-panel-heading),
 .mail-workbench .wb-table-heading {
-    padding-block: 0 .75rem;
+    padding-block: 0 clamp(.875rem, 1.15vw, 1rem);
 }
 .mail-workbench #workspace-main .wb-records:not(.wb-records-gallery) > :is(.card,.list-group-item) {
     padding-block:.65rem;
@@ -180,7 +186,7 @@
 .wb-records .badge-warning::before {background:#c78d36}
 .wb-grid-tools {
     display:grid;grid-template-columns:minmax(0, min(17rem,60%)) auto minmax(max-content,1fr);
-    align-items:center;gap:.45rem .65rem;margin:0 0 .65rem;min-width:0;
+    align-items:center;gap:.45rem .65rem;margin:0 0 .75rem;min-width:0;
 }
 .wb-grid-tools > .wb-grid-search {grid-area:1/1;width:100%}
 .wb-grid-tools > .wb-filter-menu > summary {grid-area:1/2}
@@ -278,9 +284,26 @@
 }
 
 .wb-records tr.wb-page-hidden {display:none!important}
-.wb-local-pages {display:flex;align-items:center;justify-content:flex-end;gap:.3rem;margin-block:.75rem}
-.wb-local-pages button,.wb-record-pages .page-link {display:inline-flex;align-items:center;justify-content:center;min-width:2rem;min-height:2rem;border:1px solid var(--ui-line);border-radius:.5rem;color:var(--ui-text);background:var(--ui-surface);font:550 .8125rem/1 var(--wb-font)}
-.wb-local-pages [aria-current],.wb-record-pages .page-item.active .page-link {border-color:var(--ui-accent);background:var(--ui-soft);color:var(--ui-text)}
+.wb-local-pages,.wb-record-pages .pagination {display:flex;align-items:center;justify-content:flex-end;gap:.3rem;margin-block:.75rem;flex-wrap:wrap}
+.mail-workbench .wb-local-pages button,.mail-workbench .wb-record-pages .page-item .page-link {
+    display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:2rem;
+    padding:0 .4rem;margin:0;border:1px solid transparent;border-radius:.55rem;color:var(--ui-text);
+    background:transparent;font:550 .8125rem/1 var(--wb-font);font-variant-numeric:tabular-nums;
+}
+.mail-workbench .wb-local-pages button:hover:enabled,.mail-workbench .wb-record-pages a.page-link:hover {background:var(--ui-raised)}
+.mail-workbench .wb-local-pages [aria-current],.mail-workbench .wb-record-pages .page-item.active .page-link {background:var(--ui-soft);border-color:var(--ui-line);color:var(--ui-text)}
+.mail-workbench .wb-record-pages .page-item:is(:first-child,:last-child) .page-link,.mail-workbench .wb-local-pages .wb-page-step {font-size:0;background:var(--ui-raised);border-color:var(--ui-line)}
+.wb-record-pages .page-item:is(:first-child,:last-child) .page-link::before,.wb-page-step::before {
+    content:"";width:.44rem;height:.44rem;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
+}
+.wb-record-pages .page-item:first-child .page-link::before,.wb-page-prev::before {transform:rotate(-135deg)}
+.mail-workbench .wb-record-pages .page-item.disabled .page-link,.mail-workbench .wb-local-pages button:disabled {color:var(--ui-muted);opacity:.5}
+.wb-record-picker > summary {max-width:100%;gap:.65rem}
+.wb-record-picker .wb-picker-label,.wb-record-picker > summary i {color:var(--ui-muted);font-size:.78rem}
+.wb-record-picker summary strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:24rem}
+.wb-record-picker[open] > summary i {transform:rotate(180deg)}
+.wb-record-picker .wb-filter-choice {display:block;padding:.45rem .6rem;border-radius:.45rem;text-decoration:none}
+.wb-template-preview {display:block;width:100%;height:65svh;border:1px solid var(--ui-line);border-radius:.8rem;background:var(--ui-surface)}
 .mail-workbench .wb-header h1 {font-size:clamp(1.15rem,1rem + .65vw,1.8rem)}
 .mail-workbench .main-content :is(.btn:not(.note-btn):not([hidden]),.overview-primary-link,.campaign-editor-link,.campaign-new-link,.dashboard-export-link) {display:inline-flex;align-items:center;justify-content:center;gap:.35rem;text-align:center;line-height:1.25}
 .mail-workbench .main-content .btn i {margin-inline:0!important}

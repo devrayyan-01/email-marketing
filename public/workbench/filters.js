@@ -64,7 +64,7 @@
             for (const item of result.items) {
                 const link = document.createElement('a');
                 link.href = item.url;
-                link.className = 'btn wb-filter-choice';
+                link.className = 'wb-filter-choice';
                 link.textContent = item.label;
                 if (link.pathname === location.pathname) link.setAttribute('aria-current','page');
                 options.append(link);

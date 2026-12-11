@@ -7,16 +7,24 @@ use Illuminate\Support\Facades\DB;
 
 final class RecordSelectionController extends Controller
 {
+    public const SOURCES = [
+        'campaigns' => ['sendportal_campaigns', 'name', 'campaign'],
+        'templates' => ['sendportal_templates', 'name', 'template'],
+        'subscribers' => ['sendportal_subscribers', 'email', 'subscriber'],
+        'messages' => ['sendportal_messages', 'subject', 'message'],
+        'replies' => ['outreach_events', 'reply_subject', 'reply'],
+    ];
+
     // These are also the stable destinations in the secondary navigation.
     public const PAGES = [
         'campaigns' => [
             'status' => ['Campaign status', 'sendportal.campaigns.status'],
             'report' => ['Campaign report', 'sendportal.campaigns.reports.index'],
             'recipients' => ['Recipients', 'sendportal.campaigns.reports.recipients'],
-            'unsubscribes' => ['Unsubscribes', 'sendportal.campaigns.reports.unsubscribes'],
             'opens' => ['Opens', 'sendportal.campaigns.reports.opens'],
             'clicks' => ['Clicks', 'sendportal.campaigns.reports.clicks'],
             'bounces' => ['Bounces', 'sendportal.campaigns.reports.bounces'],
+            'unsubscribes' => ['Unsubscribes', 'sendportal.campaigns.reports.unsubscribes'],
         ],
         'templates' => ['details' => ['Template details', 'sendportal.templates.show']],
         'subscribers' => ['details' => ['Subscriber details', 'sendportal.subscribers.show']],
@@ -31,13 +39,7 @@ final class RecordSelectionController extends Controller
         $workspace = $request->user()->currentWorkspaceId();
         abort_unless($request->user()->workspaces()->whereKey($workspace)->exists(), 403);
         [$label, $destination] = self::PAGES[$section][$page];
-        [$table, $column, $noun] = match ($section) {
-            'campaigns' => ['sendportal_campaigns', 'name', 'campaign'],
-            'templates' => ['sendportal_templates', 'name', 'template'],
-            'subscribers' => ['sendportal_subscribers', 'email', 'subscriber'],
-            'messages' => ['sendportal_messages', 'subject', 'message'],
-            'replies' => ['outreach_events', 'reply_subject', 'reply'],
-        };
+        [$table, $column, $noun] = self::SOURCES[$section];
         $query = DB::table($table)->where('workspace_id', $workspace);
         if ($section === 'campaigns' && $page !== 'status') $query->where('status_id', '<>', 1);
         if ($section === 'replies') $query->where('event_type', 'reply');
