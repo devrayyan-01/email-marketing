@@ -1,0 +1,78 @@
+--- a/vendor/mettle/sendportal-core/src/Repositories/BaseTenantRepository.php
++++ b/vendor/mettle/sendportal-core/src/Repositories/BaseTenantRepository.php
+@@ -84,7 +84,7 @@
+ 
+         return $instance->with($relations)
+             ->orderBy($this->getOrderBy(), $this->getOrderDirection())
+-            ->paginate($paginate);
++            ->paginate(\App\Support\TablePageSize::forRequest($paginate));
+     }
+ 
+     /**
+--- a/vendor/mettle/sendportal-core/src/Repositories/BaseEloquentRepository.php
++++ b/vendor/mettle/sendportal-core/src/Repositories/BaseEloquentRepository.php
+@@ -81,7 +81,7 @@
+ 
+         return $instance->with($relations)
+             ->orderBy($this->getOrderBy(), $this->getOrderDirection())
+-            ->paginate($paginate);
++            ->paginate(\App\Support\TablePageSize::forRequest($paginate));
+     }
+ 
+     /**
+--- a/vendor/mettle/sendportal-core/src/Repositories/Messages/BaseMessageTenantRepository.php
++++ b/vendor/mettle/sendportal-core/src/Repositories/Messages/BaseMessageTenantRepository.php
+@@ -45,7 +45,7 @@
+ 
+         return $instance
+             ->orderBy($this->getOrderBy(), $this->getOrderDirection())
+-            ->paginate($paginate);
++            ->paginate(\App\Support\TablePageSize::forRequest($paginate));
+     }
+ 
+     /**
+@@ -60,7 +60,7 @@
+             ->where('source_id', $sourceId)
+             ->whereNotNull('sent_at')
+             ->orderBy('recipient_email')
+-            ->paginate(50);
++            ->paginate(\App\Support\TablePageSize::forRequest(50));
+     }
+ 
+     /**
+@@ -75,7 +75,7 @@
+             ->where('source_id', $sourceId)
+             ->whereNotNull('opened_at')
+             ->orderBy('opened_at')
+-            ->paginate(50);
++            ->paginate(\App\Support\TablePageSize::forRequest(50));
+     }
+ 
+     /**
+@@ -90,7 +90,7 @@
+             ->where('source_id', $sourceId)
+             ->whereNotNull('clicked_at')
+             ->orderBy('clicked_at')
+-            ->paginate(50);
++            ->paginate(\App\Support\TablePageSize::forRequest(50));
+     }
+ 
+     /**
+@@ -106,7 +106,7 @@
+             ->where('source_id', $sourceId)
+             ->whereNotNull('bounced_at')
+             ->orderBy('bounced_at')
+-            ->paginate(50);
++            ->paginate(\App\Support\TablePageSize::forRequest(50));
+     }
+ 
+     /**
+@@ -121,7 +121,7 @@
+             ->where('source_id', $sourceId)
+             ->whereNotNull('unsubscribed_at')
+             ->orderBy('unsubscribed_at')
+-            ->paginate(50);
++            ->paginate(\App\Support\TablePageSize::forRequest(50));
+     }
+ 
+     /**

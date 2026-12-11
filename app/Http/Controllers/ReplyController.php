@@ -26,7 +26,7 @@ final class ReplyController extends Controller
     private function listing(int $workspace): array
     {
         $replies = $this->replies($workspace)->orderByDesc('e.occurred_at')->orderByDesc('e.id')
-            ->paginate(25)->withPath(route('replies.index'));
+            ->paginate(\App\Support\TablePageSize::forRequest(25))->withPath(route('replies.index'));
         return compact('replies', 'workspace');
     }
 

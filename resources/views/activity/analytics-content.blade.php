@@ -24,7 +24,7 @@
 
     <div class="analytics-chart-pair">
         <section class="analytics-panel analytics-trend-chart" aria-labelledby="analytics-trend-title">
-            <div class="analytics-panel-heading"><div><h3 id="analytics-trend-title">Delivery and engagement trend</h3><p>Daily event counts from {{ $dailyRows->first()['label'] ?? 'the period start' }} to {{ $dailyRows->last()['label'] ?? 'today' }}</p></div><details class="analytics-range wb-menu">
+            <div class="analytics-panel-heading"><div><h3 id="analytics-trend-title">Daily email activity</h3><p>From {{ $dailyRows->first()['label'] ?? 'the period start' }} to {{ $dailyRows->last()['label'] ?? 'today' }}</p></div><details class="analytics-range wb-menu">
                     <summary id="analytics-filter" class="btn btn-primary" aria-label="Filter date range, last {{ $days }} days"><i class="fas fa-filter" aria-hidden="true"></i> Filter &middot; {{ $days }} days</summary>
                     <form class="wb-popover" action="{{ route('activity.show') }}" method="get" aria-label="Date range">
                         @if ($recipient !== '')<input type="hidden" name="recipient" value="{{ $recipient }}">@endif

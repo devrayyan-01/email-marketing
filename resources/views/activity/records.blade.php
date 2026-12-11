@@ -1,8 +1,8 @@
 @extends('sendportal::layouts.app')
 @section('title', 'Records')
-@section('heading', 'Records')
+@section('heading'){{ $combined ? 'Records' : $title }} <small class="wb-heading-count" aria-label="{{ $records->total() }} matching records">{{ number_format($records->total()) }}</small>@endsection
 @section('content')
-    @php $recordsUrl = route(request()->route()->getName()); @endphp
+    @php $recordsUrl = route('dashboard.records'); @endphp
     <form action="{{ $recordsUrl }}" method="get" class="d-flex flex-wrap align-items-end mb-3">
         @foreach(Arr::except($filters, ['performance', 'q']) as $key => $value)
             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
@@ -23,10 +23,14 @@
         @if($type !== 'all' || $filters)<a class="btn btn-light mb-2" href="{{ $recordsUrl }}">Clear filters</a>@endif
     </form>
     <section class="wb-table-section">
-        <header class="wb-table-heading">
-            <h2>{{ number_format($records->total()) }} {{ Str::plural($combined ? 'record' : ($messages ? 'message' : 'contact'), $records->total()) }}</h2>
-            <p>{{ $start ? ($dateField === 'sent_at' ? 'Sent ' : '').$start->format('j M Y').(isset($filters['day']) ? '' : ' – '.$end->format('j M Y')) : 'All time' }}@if(isset($filters['recipient'])) · {{ $filters['recipient'] }}@elseif(isset($filters['q']) && $filters['q'] !== '') · Search: {{ $filters['q'] }}@endif</p>
-        </header>
+        @if($start || isset($filters['recipient']))
+            <header class="wb-table-heading">
+                <p>
+                    @if($start){{ $dateField === 'sent_at' ? 'Sent ' : '' }}{{ $start->format('j M Y') }}@unless(isset($filters['day'])) &ndash; {{ $end->format('j M Y') }}@endunless @endif
+                    @if(isset($filters['recipient'])){{ $filters['recipient'] }}@endif
+                </p>
+            </header>
+        @endif
         <div class="wb-records" tabindex="0" aria-label="{{ $title }}">
             <table class="table mb-0"><thead><tr><th>Email address</th>@if($combined)<th>Type</th>@endif @if($messages || $combined)<th>Subject</th>@endif<th>{{ $combined ? 'Created' : ($showPerformance ? 'Sent' : 'Event time') }}</th>
                 @if($showPerformance) @foreach(['Delivered','Opened','Clicked','Unsubscribed','Complained'] as $label)<th>{{ $label }}</th>@endforeach @endif
@@ -42,6 +46,6 @@
                 @endforelse</tbody>
             </table>
         </div>
-        {{ $records->links() }}
+        @include('workbench.record-pages', ['pages' => $records])
     </section>
 @endsection

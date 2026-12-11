@@ -34,10 +34,12 @@ COPY --from=preview /mailpit /usr/local/bin/mailpit
 RUN pg_dump --version && mailpit version
 COPY . .
 COPY infra/supervisord.conf /etc/supervisor/supervisord.conf
-RUN composer dump-autoload --no-dev --optimize \
+RUN git apply infra/sendportal-table-size.patch \
+    && composer dump-autoload --no-dev --optimize \
     && php artisan vendor:publish --provider='Sendportal\Base\SendportalBaseServiceProvider' --force \
     && sed -i 's|https://cdn.jsdelivr.net/npm/summernote@0.8.16/dist/|/vendor/email-editor/|g' resources/views/vendor/sendportal/layouts/partials/summernote.blade.php \
     && chown -R www-data:www-data storage bootstrap/cache
+COPY resources/views/vendor/sendportal/layouts/partials/pagination.blade.php resources/views/vendor/sendportal/layouts/partials/pagination.blade.php
 COPY resources/views/vendor/sendportal/messages/ resources/views/vendor/sendportal/messages/
 COPY resources/views/vendor/sendportal/layouts/app.blade.php resources/views/vendor/sendportal/layouts/app.blade.php
 COPY resources/views/vendor/sendportal/dashboard/index.blade.php resources/views/vendor/sendportal/dashboard/index.blade.php

@@ -47,7 +47,7 @@ final class CampaignWorkbench
             }));
 
         $campaigns = (clone $base)->with('status')->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate(25)->withPath($path)->appends([
+            ->paginate(\App\Support\TablePageSize::forRequest(25))->withPath($path)->appends([
                 'q' => $search,
                 'days' => $days,
                 'status' => request()->query('status', 'all'),

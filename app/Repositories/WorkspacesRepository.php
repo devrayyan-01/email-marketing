@@ -26,6 +26,6 @@ class WorkspacesRepository extends BaseEloquentRepository
             ->select('workspaces.*')
             ->leftJoin('workspace_users', 'workspace_users.workspace_id', '=', 'workspaces.id')
             ->where('workspace_users.user_id', $user->id)
-            ->paginate(25);
+            ->paginate(\App\Support\TablePageSize::forRequest(25));
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Workspace;
 use App\Services\WorkspaceActivity;
 use App\Services\WorkspaceAnalytics;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class WorkspaceActivityController extends Controller
@@ -56,7 +57,12 @@ class WorkspaceActivityController extends Controller
 
         $days = $request->integer('days', 30);
         if ($request->routeIs('activity.trend')) {
-            return view('activity.trend', $analytics->data($workspace->id, $days));
+            $data = $analytics->data($workspace->id, $days);
+            $rows = collect($data['daily'])->reverse()->values();
+            $size = \App\Support\TablePageSize::forRequest();
+            $page = max(1, $request->integer('page', 1));
+            $pages = new LengthAwarePaginator($rows->forPage($page, $size), $rows->count(), $size, $page, ['path' => $request->url()]);
+            return view('activity.trend', $data + ['pages' => $pages->withQueryString()]);
         }
         if ($request->routeIs('activity.forms', 'activity.campaigns')) {
             return view('activity.detail', $analytics->data($workspace->id, $days) + ['isForms' => $request->routeIs('activity.forms')]);

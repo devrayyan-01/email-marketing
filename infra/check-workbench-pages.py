@@ -135,8 +135,9 @@ def verify_records(panel, label, expect_rows=False):
 
     assert_unboxed(records)
     assert records.evaluate("el => el.scrollHeight <= el.clientHeight + 2"), f"{label}: rows are clipped"
-    rows.last.scroll_into_view_if_needed()
-    expect(rows.last).to_be_in_viewport()
+    visible_rows = table.locator("tbody tr:visible")
+    visible_rows.last.scroll_into_view_if_needed()
+    expect(visible_rows.last).to_be_in_viewport()
     assert records.evaluate("el => el.scrollTop === 0"), f"{label}: records scroll vertically inside the page"
 
 
@@ -219,14 +220,14 @@ def assert_report_navigation(page, section, label=None):
     expect(primary).to_have_count(1)
     expect(primary).to_have_attribute("aria-label", section)
     expect(secondary).to_have_count(1)
-    expect(secondary).to_have_text(label or page.locator(".wb-header h1").inner_text())
+    expect(secondary).to_have_text(label or ("Records" if "/dashboard/records" in page.url else page.locator(".wb-header h1").inner_text()))
     current = urlparse(page.url)
     target = urlparse(secondary.get_attribute("href"))
     if secondary.inner_text() == "Records":
         assert target.path == "/dashboard/records" and current.path.startswith(target.path)
         return
     assert target.path.rstrip("/") == current.path.rstrip("/"), (target.path, current.path)
-    assert parse_qs(target.query) == parse_qs(current.query), (target.query, current.query)
+    assert parse_qs(target.query) == {k:v for k,v in parse_qs(current.query).items() if k not in ("per_page","page")}, (target.query, current.query)
 
 
 def verify_recipient_picker(page):
@@ -270,15 +271,12 @@ def verify_dashboard_actions(page, base_url):
         assert_report_navigation(page, "Dashboard", "Overview")
     page.locator(".wb-secondary-nav").get_by_role("link", name="Records", exact=True).click()
     section = page.locator(".wb-table-section")
+    expect(section.locator(".wb-record-pages")).to_have_attribute("data-fitted", "true")
     assert_unboxed(section)
-    heading = section.locator("header")
     grid = section.locator(".wb-records")
-    expect(heading.get_by_role("heading")).to_be_visible()
-    expect(heading.locator("p")).to_be_visible()
+    expect(page.locator(".wb-heading-count")).to_be_visible()
+    expect(section.get_by_text("All time", exact=True)).to_have_count(0)
     assert_unboxed(grid)
-    assert grid.evaluate("el => el.scrollHeight <= el.clientHeight + 2")
-    assert heading.evaluate("(el) => el.getBoundingClientRect().bottom <= el.nextElementSibling.getBoundingClientRect().top + 1")
-    assert abs(heading.bounding_box()["x"] - grid.bounding_box()["x"]) < 1
     cells = grid.locator("thead th")
     expect(cells.first).to_have_css("border-right-width", "0px")
     tools = section.locator(".wb-grid-tools")
@@ -299,12 +297,8 @@ def verify_dashboard_actions(page, base_url):
     expect(page.get_by_label("Record type")).to_be_hidden()
     open_filters(page)
     expect(page.get_by_label("Record type")).to_have_value("all")
-    column = page.get_by_role("searchbox", name="Filter Email address on this page")
-    column.fill("no-match-column-filter@example.invalid")
-    expect(page.get_by_text("No matching rows on this page.", exact=False)).to_be_visible()
-    page.get_by_role("button", name="Clear column filters").click()
-    expect(column).to_have_value("")
-    open_filters(page)
+    expect(page.get_by_label("Email address", exact=True)).to_have_count(1)
+    expect(grid.locator(".wb-column-filters")).to_have_count(0)
     page.get_by_label("Record type").select_option("subscribed")
     page.wait_for_url("**/dashboard/records?type=subscribed**")
     expect(page.get_by_label("Record type")).to_have_value("subscribed")
@@ -377,6 +371,15 @@ def verify_reports(page, base_url):
         expect(panel).to_be_visible()
         expect(panel.get_by_role("heading", name=label)).to_be_visible()
         verify_records(panel, label)
+
+    actions = page.locator(".overview-row-actions a:visible")
+    if actions.count():
+        geometry = actions.evaluate_all("""buttons => buttons.map(button => {
+            const css = getComputedStyle(button);
+            return [button.getBoundingClientRect().height, css.display, css.alignItems, css.justifyContent];
+        })""")
+        assert len({tuple(row) for row in geometry}) == 1, geometry
+        assert geometry[0][0] <= 40 and geometry[0][1:] == ["inline-flex", "center", "center"], geometry
 
 
 def verify_record_row_colors(page):
@@ -498,7 +501,22 @@ def verify_analytics(page, base_url, filters=False):
             expect(card).to_be_visible()
         content.locator(".analytics-chart-scroll").click()
         assert_report_navigation(page, "Analytics")
-        expect(page.locator("main tbody tr")).to_have_count(30)
+        pager = page.locator(".wb-record-pages")
+        expect(pager).to_have_attribute("data-fitted", "true")
+        expect(pager).to_have_attribute("data-total", "30")
+        expect(page.locator("main .wb-filter-menu > summary")).to_have_count(1)
+        expect(pager.get_by_role("link", name="2", exact=True)).to_be_visible()
+        initial_size = int(pager.get_attribute("data-page-size"))
+        viewport = page.viewport_size
+        page.set_viewport_size({"width":viewport["width"], "height":viewport["height"] - 200})
+        page.wait_for_function("old => Number(document.querySelector('.wb-record-pages').dataset.pageSize) < old", arg=initial_size)
+        assert page.locator("main tbody tr").last.bounding_box()["y"] < page.viewport_size["height"]
+        page.set_viewport_size(viewport)
+        expect(pager).to_have_attribute("data-page-size", str(initial_size))
+        first_date = page.locator("main tbody th").first.inner_text()
+        pager.get_by_role("link", name="2", exact=True).click()
+        expect(page.locator("main tbody th").first).not_to_have_text(first_date)
+        page.go_back(wait_until="domcontentloaded")
         verify_record_row_colors(page)
         first_row = page.locator("main tbody tr").first
         day = first_row.locator("th").inner_text()
@@ -506,7 +524,7 @@ def verify_analytics(page, base_url, filters=False):
         count = sent.inner_text()
         sent.get_by_role("link").click()
         assert parse_qs(urlparse(page.url).query) == {"days": ["30"], "day": [day]}
-        expect(page.locator("main h2")).to_have_text(count + (" message" if count == "1" else " messages"))
+        expect(page.locator(".wb-heading-count")).to_have_text(count)
         assert_report_navigation(page, "Dashboard", "Records")
         page.go_back(wait_until="domcontentloaded")
         page.go_back(wait_until="domcontentloaded")
@@ -570,6 +588,14 @@ def verify_campaigns(page, base_url, filters=False):
         expect(dest).to_have_count(1)
         if filters:
             assert page.request.get(dest.get_attribute("href")).ok
+    report_branch = secondary.locator("li").filter(has=page.locator(':scope > a[data-secondary-link]')).locator(
+        ':scope > a:text-is("Campaign report") + details')
+    expect(report_branch.locator("a")).to_have_count(5)
+    if filters:
+        report_branch.locator("summary").click()
+        expect(report_branch.get_by_role("link", name="Recipients")).to_be_hidden()
+        report_branch.locator("summary").click()
+        expect(report_branch.get_by_role("link", name="Recipients")).to_be_visible()
     for line in page.locator(".campaign-trend-line").all():
         expect(line).to_have_css("stroke-dasharray", "none")
     for label in ("Draft campaigns", "Sent campaigns"):

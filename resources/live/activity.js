@@ -151,12 +151,14 @@ if (context) {
         const tab = campaignTab(url);
         if (!tab) return null;
         return [tab, url.searchParams.get('q') || '', url.searchParams.get('status') || 'all',
-            url.searchParams.get('days') || '30', url.searchParams.get('page') || '1'].join('\u001f');
+            url.searchParams.get('days') || '30', url.searchParams.get('page') || '1', url.searchParams.get('per_page') || '25'].join('\u001f');
     }
 
     function campaignSnapshotUrl(url) {
         const snapshot = new URL(campaigns.dataset.snapshot, location.href);
         snapshot.searchParams.set('tab', campaignTab(url));
+        if (url.searchParams.has('per_page')) snapshot.searchParams.set('per_page', url.searchParams.get('per_page'));
+        else snapshot.searchParams.delete('per_page');
         snapshot.searchParams.set('q', url.searchParams.get('q') || '');
         snapshot.searchParams.set('status', url.searchParams.get('status') || 'all');
         snapshot.searchParams.set('days', url.searchParams.get('days') || '30');

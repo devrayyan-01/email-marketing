@@ -63,3 +63,11 @@ Dashboard geography supports panning, country selection, and zoom over a theme-c
 Campaign status, campaign reports, and record details open the latest eligible workspace record directly. Filters on the detail page switch records. An empty workspace shows an empty state. Creation and editing continue to use their parent-page dialogs.
 
 Campaign status stays on the selected campaign for sent records and shows its current state and submitted message count. The campaign report remains a separate sidebar destination. Verified both destinations and browser Back on a local sent campaign.
+
+## Table pages and navigation, December 11
+
+The embedded table layout now uses numbered pages sized to the available viewport. This supersedes displaying every loaded row at once. Records shows the matching count beside its heading and a date range only for a dated report. Report, Duplicate, and Edit share compact row controls. Native lists with page filters omit duplicate column inputs. Daily email activity names the same daily counts in Analytics, the report and the sidebar.
+
+Secondary navigation lists report and detail pages under their owning list or overview. The campaign report is under Sent campaigns and contains Recipients, Unsubscribes, Opens, Clicks and Bounces. Campaign status also applies to drafts and stays at the campaign section level. Page actions open from their existing controls.
+
+Local browser checks covered desktop and phone layouts, light and dark themes, resizing and paging the daily report, and expanding the campaign report branch. The analytics and campaign backend acceptance scripts passed. Verification used the existing local Docker stack and read-only browser interactions.

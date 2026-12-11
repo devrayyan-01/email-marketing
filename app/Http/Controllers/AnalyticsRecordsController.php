@@ -88,7 +88,7 @@ final class AnalyticsRecordsController extends Controller
         if ($start) $query->whereBetween($dateField, [$start, $end->format('Y-m-d H:i:s.u')]);
         $query->addSelect($event.' as occurred_at')->orderByDesc($event)->orderByDesc('id');
         if ($combined) $query->orderBy('kind');
-        $records = $query->paginate(25)->withQueryString();
+        $records = $query->paginate(\App\Support\TablePageSize::forRequest())->withQueryString();
 
         return view('activity.records', compact('records', 'title', 'messages', 'combined', 'types', 'type', 'start', 'end', 'dateField', 'filters', 'showPerformance'));
     }

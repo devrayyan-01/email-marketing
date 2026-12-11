@@ -16,7 +16,5 @@
             </tbody>
         </table>
     </div>
-    @if($replies->hasPages() || $replies->currentPage() > 1)
-        <div class="card-footer">{{ $replies->links() }}</div>
-    @endif
+    {{ $replies->links() }}
 </div>

@@ -128,11 +128,11 @@
     @push('js')
         <script>
             $(function () {
-                $('#select-all').click(function () {
+                $('#workspace-main').on('click', '#select-all', function () {
                     $('.message-select').prop('checked', true);
                 });
 
-                $('.delete-message').submit(function (event) {
+                $('#workspace-main').on('submit', '.delete-message', function (event) {
                     event.preventDefault();
 
                     let confirmDelete = confirm('Are you sure you want to delete this message?');

@@ -4,3 +4,5 @@
 *.scss linguist-vendored
 *.js linguist-vendored
 CHANGELOG.md export-ignore
+
+infra/sendportal-table-size.patch text eol=lf whitespace=-blank-at-eol

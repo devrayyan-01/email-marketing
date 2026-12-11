@@ -245,3 +245,12 @@ html[data-secondary=closed] .mail-secondary {display:none}
         .mail-secondary {background:color-mix(in srgb,var(--ui-surface) 91%,transparent);backdrop-filter:blur(14px)}
     }
 }
+
+.wb-page-tree {margin:0;padding:0;list-style:none}
+.wb-page-tree li {position:relative}
+.wb-page-tree .wb-page-tree {margin-inline-start:.85rem;padding-inline-start:.55rem;border-inline-start:1px solid var(--ui-line)}
+.wb-page-tree > li > .wb-secondary-link::before {display:none}
+.wb-page-tree .wb-page-tree > li > .wb-secondary-link::before {display:block;left:-.55rem;width:.45rem}
+.wb-page-tree li:has(> .wb-tree-branch) > a {padding-inline-end:2.4rem}
+.wb-secondary-nav .wb-tree-branch > summary {position:absolute;inset:.15rem .1rem auto auto;justify-content:center;min-height:2rem;width:2rem}
+.wb-secondary-nav .wb-tree-branch:not([open]) > summary::before {transform:rotate(-45deg)}

@@ -22,7 +22,7 @@
     $engagementLabels = ['clicked' => 'Clicked', 'opened_only' => 'Opened only', 'delivered_only' => 'Delivered only', 'sent_only' => 'Sent only'];
 @endphp
 
-<div id="campaign-list-content" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}" data-tab="{{ $tab ?? (request()->routeIs('sendportal.campaigns.sent') ? 'sent' : 'draft') }}" data-search="{{ $search ?? '' }}" data-status="{{ $statusFilter ?? 'all' }}" data-days="{{ $days }}" data-page="{{ $campaigns->currentPage() }}" data-status-options='@json($statusOptions ?? [])' data-snapshot-url="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab ?? 'draft', 'q' => $search ?? '', 'status' => $statusFilter ?? 'all', 'days' => $days, 'page' => $campaigns->currentPage()]) }}">
+<div id="campaign-list-content" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}" data-tab="{{ $tab ?? (request()->routeIs('sendportal.campaigns.sent') ? 'sent' : 'draft') }}" data-search="{{ $search ?? '' }}" data-status="{{ $statusFilter ?? 'all' }}" data-days="{{ $days }}" data-page="{{ $campaigns->currentPage() }}" data-status-options='@json($statusOptions ?? [])' data-snapshot-url="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab ?? 'draft', 'q' => $search ?? '', 'status' => $statusFilter ?? 'all', 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}">
     <div class="campaign-health-grid">
         <article class="campaign-health-card"><span><i class="fas fa-layer-group" aria-hidden="true"></i> Campaigns</span><strong>{{ number_format((int) ($summary['campaigns'] ?? 0)) }}</strong><small>{{ $days === 'all' ? 'Across all dates' : 'In the selected period' }}</small></article>
         <article class="campaign-health-card"><span><i class="fas fa-paper-plane" aria-hidden="true"></i> Emails sent</span><strong>{{ number_format((int) ($summary['sent'] ?? 0)) }}</strong><small>Across matching campaigns</small></article>
@@ -32,7 +32,7 @@
 
     <div class="campaign-chart-grid">
         <section class="campaign-panel campaign-trend-chart" aria-labelledby="campaign-trend-title">
-            <div class="campaign-panel-heading"><div><span class="campaign-kicker">Overview</span><h3 id="campaign-trend-title">Campaign activity trend</h3><p>Daily activity in the last {{ $campaignWorkbench['chartDays'] }} days{{ $days === 'all' ? ' across all matching campaigns' : '' }}</p></div><span class="campaign-date-pill">{{ $campaignWorkbench['chartDays'] }} days</span></div>
+            <div class="campaign-panel-heading"><div><h3 id="campaign-trend-title">Campaign activity trend</h3></div><span class="campaign-date-pill">{{ $campaignWorkbench['chartDays'] }} days</span></div>
             <div class="campaign-chart-scroll"><svg viewBox="0 0 800 260" role="img" aria-label="Daily sent, opened, clicked and created campaign activity with date and count axes" aria-describedby="campaign-chart-values">
                 <defs><linearGradient id="campaign-area-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".2"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
                 @for($tick=0;$tick<=4;$tick++)@php $y=215-$tick*44.75; @endphp<line class="campaign-axis-grid" x1="48" y1="{{ $y }}" x2="760" y2="{{ $y }}"/><text class="campaign-axis-label" x="37" y="{{ $y+4 }}" text-anchor="end">{{ number_format($axisTop*$tick/4) }}</text>@endfor
@@ -44,7 +44,7 @@
             <p id="campaign-chart-values" class="campaign-chart-values">@foreach($trend as $row){{ $row['date'] }}: @foreach($trendKeys as $key => $label){{ $label }} {{ number_format((int) ($row[$key] ?? 0)) }}{{ $loop->last ? '.' : ',' }} @endforeach @endforeach</p>
         </section>
         <section class="campaign-panel campaign-engagement-chart" aria-labelledby="campaign-engagement-title">
-            <div class="campaign-panel-heading"><div><span class="campaign-kicker">Audience response</span><h3 id="campaign-engagement-title">Engagement distribution</h3><p>Distinct message outcomes</p></div></div>
+            <div class="campaign-panel-heading"><div><h3 id="campaign-engagement-title">Engagement distribution</h3></div></div>
             <div class="campaign-bubbles" role="img" aria-label="{{ collect($engagementLabels)->map(fn ($label, $key) => $label.': '.number_format((int) ($engagement[$key] ?? 0)))->implode(', ') }}">
                 @foreach($engagementLabels as $key => $label)
                     @php $size = 2.4 + sqrt(max(0, (int) ($engagement[$key] ?? 0)) / $engagementTotal) * 5.2; @endphp
@@ -56,7 +56,7 @@
     </div>
 
     <section class="campaign-panel campaign-list-panel wb-table-section" aria-labelledby="campaign-list-title">
-        <div class="campaign-panel-heading"><div><span class="campaign-kicker">All campaigns</span><h3 id="campaign-list-title">{{ ($tab ?? 'draft') === 'sent' ? 'Sent campaigns' : 'Draft campaigns' }}</h3><p>{{ number_format($campaigns->total()) }} matching campaigns</p></div></div>
+        <div class="campaign-panel-heading"><div><h3 id="campaign-list-title">{{ ($tab ?? 'draft') === 'sent' ? 'Sent campaigns' : 'Draft campaigns' }}</h3><p>{{ number_format($campaigns->total()) }} matching campaigns</p></div></div>
         <div class="campaign-list-scroll wb-records" tabindex="0" aria-label="Campaign list, scroll for more rows"><table class="campaign-table"><thead><tr><th scope="col">Campaign</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Delivery</th><th scope="col">Open rate</th><th scope="col">Click rate</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead><tbody>
             @forelse($campaigns as $campaign)
                 @php
@@ -71,6 +71,6 @@
                 <tr><td class="campaign-empty" colspan="9">No {{ ($tab ?? 'draft') === 'sent' ? 'sent' : 'draft' }} campaigns match these filters.</td></tr>
             @endforelse
         </tbody></table></div>
-        <div class="campaign-pagination"><div>{{ $campaigns->withPath(($tab ?? 'draft') === 'sent' ? route('sendportal.campaigns.sent') : route('sendportal.campaigns.index'))->appends(['q' => $search ?? '', 'status' => $statusFilter ?? 'all', 'days' => $days])->links() }}</div><span>Showing {{ $campaigns->count() }} of {{ number_format($campaigns->total()) }} campaigns</span></div>
+        <div class="campaign-pagination"><div>{{ $campaigns->withPath(($tab ?? 'draft') === 'sent' ? route('sendportal.campaigns.sent') : route('sendportal.campaigns.index'))->appends(['q' => $search ?? '', 'status' => $statusFilter ?? 'all', 'days' => $days])->links() }}</div></div>
     </section>
 </div>

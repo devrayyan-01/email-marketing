@@ -20,7 +20,7 @@ final class CampaignEditorController extends Controller
         $workspaceId = $request->user()->currentWorkspaceId();
         $campaigns = Campaign::query()->where('workspace_id', $workspaceId)
             ->where('status_id', CampaignStatus::STATUS_DRAFT)
-            ->orderByDesc('id')->paginate(25);
+            ->orderByDesc('id')->paginate(\App\Support\TablePageSize::forRequest(25));
         $reviews = DB::table('campaign_review_requests')
             ->where('workspace_id', $workspaceId)
             ->whereIn('status', ['requested', 'approved', 'rejected'])

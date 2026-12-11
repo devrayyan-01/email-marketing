@@ -10,7 +10,7 @@
     let editingFilter;
     let lastOpenAction = null;
 
-    function prepareGrid(table, index) {
+    function prepareGrid(table, index, hasPageFilters) {
         const headers = table.tHead?.rows[0];
         if (!headers || !table.tBodies.length || table.closest('form, [aria-hidden=true], .sr-only')) return;
         if ([...headers.cells].some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1)) return;
@@ -90,14 +90,15 @@
                         values.length = 0;
                         state.search = '';
                         toolbar.querySelector('input[type=search]').value = '';
-                        for (const input of filters.querySelectorAll('input')) input.value = '';
+                        for (const input of filters?.querySelectorAll('input') || []) input.value = '';
                         apply();
                     };
                     cell.append(clear);
                 }
             }
+            fitLocalRows(table, state);
         }
-        if (!filters) {
+        if (!filters && !hasPageFilters) {
             filters = table.tHead.insertRow();
             filters.className = 'wb-column-filters';
             [...headers.cells].forEach((header, i) => {
@@ -118,6 +119,50 @@
             });
         }
         apply();
+    }
+
+    function fitLocalRows(table, state) {
+        const panel = table.parentElement;
+        const server = main.querySelector('.wb-record-pages');
+        if (server && serverTable(server) === table) return;
+        const body = table.tBodies[0];
+        if (!body || table.tBodies.length !== 1) return;
+        const records = [...body.rows].filter(row => !row.matches('.wb-row-filtered,[data-column-empty]'));
+        for (const row of body.rows) row.classList.remove('wb-page-hidden');
+        const size = pageCapacity(table);
+        let pager = panel.nextElementSibling;
+        if (!pager?.matches('.wb-local-pages')) pager = null;
+        if (!size || records.length <= size) {
+            pager?.remove();
+            state.page = 1;
+            return;
+        }
+        const total = Math.ceil(records.length / size);
+        state.page = Math.min(state.page || 1, total);
+        const first = (state.page - 1) * size;
+        records.forEach((row, i) => row.classList.toggle('wb-page-hidden', i < first || i >= first + size));
+        if (!pager) {
+            pager = document.createElement('nav');
+            pager.className = 'wb-local-pages';
+            pager.setAttribute('aria-label', (panel.getAttribute('aria-label') || 'Table') + ' pages');
+            panel.after(pager);
+        }
+        pager.replaceChildren();
+        const numbers = [...new Set([1, state.page - 1, state.page, state.page + 1, total])].filter(n => n > 0 && n <= total).sort((a,b) => a-b);
+        numbers.forEach((number, i) => {
+            if (i && number > numbers[i-1] + 1) pager.append('\u2026');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = number;
+            button.setAttribute('aria-label', 'Page ' + number);
+            if (number === state.page) button.setAttribute('aria-current', 'page');
+            button.onclick = () => {
+                state.page = number;
+                fitLocalRows(table, state);
+                pager.querySelector('[aria-current]').focus({preventScroll:true});
+            };
+            pager.append(button);
+        });
     }
 
     function positionRowMenu(menu) {
@@ -222,7 +267,7 @@
             !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') && table.getClientRects().length);
         // Campaign snapshots replace the list. Keep the form with its navigation listener.
         campaignFilterMenu ??= main.querySelector('.campaign-filters')?.closest('.wb-filter-menu');
-        const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter])');
+        const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter], nav.wb-filters), [data-record-picker]');
         const pageMenu = campaignFilterMenu || editingFilter?.menu || renderedMenu;
         if (renderedMenu && renderedMenu !== pageMenu) renderedMenu.remove();
         for (const [index, table] of tables.entries()) {
@@ -232,7 +277,7 @@
                 table.before(panel);
                 panel.append(table);
             }
-            prepareGrid(table, index);
+            prepareGrid(table, index, index === 0 && Boolean(pageMenu));
             prepareRowMenus(table);
             const toolbar = table.parentElement.previousElementSibling;
             if (!toolbar?.classList.contains('wb-grid-tools')) continue;
@@ -248,6 +293,9 @@
                 menu.innerHTML = '<summary><i class="fas fa-filter" aria-hidden="true"></i> Filters</summary>';
             }
             if (search.nextElementSibling !== menu) search.after(menu);
+        }
+        for (const orphan of main.querySelectorAll('.wb-grid-toggle')) {
+            if (!orphan.parentElement.classList.contains('wb-grid-tools')) orphan.remove();
         }
         if (editingFilter) {
             if (editingFilter.focus?.isConnected) editingFilter.focus.focus({preventScroll:true});
@@ -278,8 +326,84 @@
         }
     });
 
+    function pageCapacity(table) {
+        const first = table.tBodies[0]?.querySelector('tr:not(.wb-row-filtered):not([data-column-empty])');
+        if (!first || first.cells.length < 2) return 0;
+        const rowHeight = first.getBoundingClientRect().height;
+        if (!rowHeight) return 0;
+        const top = table.getBoundingClientRect().top + window.scrollY + table.tHead.offsetHeight;
+        // A table below charts fills a screen once the reader scrolls down to it.
+        const header = top > innerHeight * .65 ? 150 : top;
+        return Math.max(1, Math.min(100, Math.floor((innerHeight - header - 60) / rowHeight)));
+    }
+
+    function serverTable(pager) {
+        const tables = [...pager.closest('main').querySelectorAll('table:has(thead)')];
+        return tables.filter(table => table.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+    }
+
+    let sizingRequest;
+    async function fitPage() {
+        const pager = main.querySelector('.wb-record-pages');
+        const table = pager && serverTable(pager);
+        if (!table) return;
+        const size = pageCapacity(table);
+        const previous = Number(pager.dataset.pageSize);
+        const total = Number(pager.dataset.total);
+        if (!size || size === previous || total <= Math.min(previous, size)) {
+            sizingRequest?.controller.abort();
+            pager.dataset.fitted = 'true';
+            return;
+        }
+        const url = new URL(location.href);
+        url.searchParams.set('per_page', size);
+        const first = Math.min(total - 1, (Number(pager.dataset.page) - 1) * previous);
+        const page = Math.floor(first / size) + 1;
+        if (page > 1) url.searchParams.set('page', page);
+        else url.searchParams.delete('page');
+        if (sizingRequest?.url === url.href) return;
+        sizingRequest?.controller.abort();
+        const controller = new AbortController();
+        const initialUrl = location.href;
+        sizingRequest = {url: url.href, controller};
+        try {
+            const response = await fetch(url, {signal: controller.signal, cache: 'no-store', headers: {Accept:'text/html'}});
+            if (!response.ok || response.redirected) return;
+            const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const nextPager = next.querySelector('main .wb-record-pages');
+            const nextTable = nextPager && serverTable(nextPager);
+            if (!nextTable || controller.signal.aborted || location.href !== initialUrl || !pager.isConnected ||
+                main.dataset.liveWorkspace !== next.querySelector('main')?.dataset.liveWorkspace ||
+                Number(nextPager.dataset.pageSize) !== size) return;
+            table.tBodies[0].replaceChildren(...Array.from(nextTable.tBodies[0].rows));
+            pager.replaceWith(nextPager);
+            nextPager.dataset.fitted = 'true';
+            history.replaceState(history.state, '', url);
+            for (const owner of main.querySelectorAll('#campaigns-live, #replies-live')) {
+                if (!owner.dataset.snapshot) continue;
+                const target = new URL(owner.dataset.snapshot);
+                target.searchParams.set('per_page', size);
+                target.searchParams.set('page', page);
+                owner.dataset.snapshot = target.href;
+            }
+            refresh();
+        } catch (error) {
+            if (error.name !== 'AbortError') pager.dataset.fitted = 'fallback';
+        } finally {
+            if (sizingRequest?.controller === controller) sizingRequest = null;
+            // A live update can replace the original table while a resize is in flight.
+            if (!pager.isConnected && !main.querySelector('.wb-record-pages[data-fitted]')) fitPage();
+        }
+    }
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { refresh(); fitPage(); }, 180);
+    });
     refresh();
-    document.addEventListener('workspace:overview-updated', () => queueMicrotask(refresh));
+    document.fonts.ready.then(() => { refresh(); fitPage(); });
+    document.addEventListener('workspace:overview-updated', () => queueMicrotask(() => { refresh(); fitPage(); }));
     document.addEventListener('workspace:prepare-snapshot', () => {
         const menu = main.querySelector('.wb-grid-tools > .wb-filter-menu[open]:has(form[data-auto-filter])');
         if (menu) {
@@ -287,5 +411,8 @@
             menu.remove();
         }
     });
-    document.addEventListener('workspace:records-updated', refresh);
+    document.addEventListener('workspace:records-updated', () => {
+        refresh();
+        if (document.fonts.status === 'loaded') fitPage();
+    });
 })();

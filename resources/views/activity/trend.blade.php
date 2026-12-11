@@ -1,14 +1,14 @@
 @extends('sendportal::layouts.app')
-@section('title', 'Delivery and engagement trend')
-@section('heading', 'Delivery and engagement trend')
+@section('title', 'Daily email activity')
+@section('heading', 'Daily email activity')
 @section('content')
     <section class="wb-table-section">
         <header class="wb-table-heading">
-            <h2>Daily events · Last {{ $days }} days</h2>
+            <h2>Last {{ $days }} days</h2>
         </header>
-        <div class="wb-records" tabindex="0" aria-label="Daily events"><table class="table mb-0">
+        <div class="wb-records" tabindex="0" aria-label="Daily email activity"><table class="table mb-0">
             <thead><tr><th>Date</th>@foreach(['Sent','Delivered','Opened','Clicked'] as $label)<th class="text-right">{{ $label }}</th>@endforeach</tr></thead>
-            <tbody>@foreach(array_reverse($daily) as $row)
+            <tbody>@foreach($pages as $row)
                 <tr>
                     <th scope="row">{{ $row['date'] }}</th>
                     @foreach(['sent', 'delivered', 'opened', 'clicked'] as $key)
@@ -17,5 +17,6 @@
                 </tr>
             @endforeach</tbody>
         </table></div>
+        @include('workbench.record-pages')
     </section>
 @endsection

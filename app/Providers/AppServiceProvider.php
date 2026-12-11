@@ -59,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(90)->by('write:'.($request->user()?->id ?? $ip));
         });
         Paginator::useBootstrap();
+        Paginator::defaultView('workbench.record-pages');
         MailAdapterFactory::$adapterMap[EmailServiceType::SMTP] = SmtpAdapter::class;
 
         Sendportal::setCurrentWorkspaceIdResolver(

@@ -27,7 +27,7 @@
         </nav>
         <span id="campaigns-live" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
             data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
-            data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage()]) }}"
+            data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}"
             data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">
             <small id="campaigns-status" role="status">Connecting&hellip;</small>
         </span>

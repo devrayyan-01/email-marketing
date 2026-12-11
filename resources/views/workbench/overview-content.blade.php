@@ -115,7 +115,6 @@
         <div class="overview-panel-heading">
             <div>
                 <h3 id="campaigns-title">Completed campaigns</h3>
-                <p>Delivery and engagement for completed sends · {{ number_format($campaignCount) }} records</p>
             </div>
             <a class="btn btn-sm btn-light" aria-label="All campaigns" href="{{ route('sendportal.campaigns.index') }}"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
@@ -125,8 +124,8 @@
                     <tr>
                         <th scope="col">Campaign</th>
                         <th scope="col">Sent</th>
-                        <th scope="col">Opened</th>
-                        <th scope="col">Clicked</th>
+                        <th scope="col">Open rate</th>
+                        <th scope="col">Click rate</th>
                         <th scope="col">Created</th>
                         <th scope="col">Status</th>
                         <th scope="col">Actions</th>
@@ -177,7 +176,6 @@
         <div class="overview-panel-heading">
             <div>
                 <h3 id="subscribers-title">Recent subscribers</h3>
-                <p>Latest contacts in this workspace · {{ number_format($recentSubscribers->count()) }} contacts</p>
             </div>
             <a class="btn btn-sm btn-light" aria-label="All subscribers" href="{{ route('sendportal.subscribers.index') }}"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
@@ -207,8 +205,8 @@
                                     <span class="badge badge-success">Subscribed</span>
                                 @endif
                             </td>
-                            <td>
-                                <a class="btn btn-sm btn-light" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}">Edit</a>
+                            <td class="overview-row-actions">
+                                <a href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}">Edit</a>
                             </td>
                         </tr>
                     @empty

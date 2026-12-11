@@ -10,7 +10,6 @@
     data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">
     <div class="analytics-heading">
         <div>
-            <span class="analytics-eyebrow">{{ $workspace->name }} / Reports</span>
             <h2>Performance overview</h2>
         </div>
         <div class="analytics-heading-controls">

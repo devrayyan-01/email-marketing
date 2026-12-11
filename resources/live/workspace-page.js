@@ -40,7 +40,7 @@ export function liveWorkspacePage(main) {
                 return !current.isEqualNode(incoming);
             },
             onBeforeNodeDiscarded(node) {
-                if (node.matches?.('.wb-column-filters, .wb-grid-toggle')) return false;
+                if (node.matches?.('.wb-column-filters')) return false;
                 return node.nodeName !== 'SCRIPT' || node.type === 'application/json';
             },
         });
