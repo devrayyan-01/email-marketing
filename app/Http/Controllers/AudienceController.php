@@ -39,6 +39,15 @@ final class AudienceController extends Controller
         ]);
     }
 
+    public function createForm(Request $request): View
+    {
+        $workspace = $this->workspaceId($request);
+        return view('workbench.signup-builder', [
+            'tags' => Tag::where('workspace_id', $workspace)->orderBy('name')->get(),
+            'services' => EmailService::where('workspace_id', $workspace)->orderBy('name')->get(),
+        ]);
+    }
+
     public function storeForm(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -61,7 +70,7 @@ final class AudienceController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]));
-        return back()->with('success', 'Signup form created.');
+        return redirect()->route('sendportal.templates.index')->with('success', 'Signup form created.');
     }
 
     public function storeStep(Request $request, int $form): RedirectResponse

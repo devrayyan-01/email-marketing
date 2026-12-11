@@ -282,7 +282,7 @@ def verify_dashboard_actions(page, base_url):
     tools = section.locator(".wb-grid-tools")
     controls = tools.locator(":scope > .wb-grid-search, :scope > .wb-filter-menu, :scope > .wb-view")
     assert controls.evaluate_all("els => els.length === 3 && els[0].matches('.wb-grid-search') && els[1].matches('.wb-filter-menu') && els[2].matches('.wb-view')")
-    search = tools.get_by_role("searchbox", name="Search rows on this page")
+    search = tools.locator(".wb-grid-search input")
     search.fill("no-quick-match@example.invalid")
     grid.get_by_role("button", name="Clear search and filters").click()
     expect(search).to_have_value("")
@@ -603,7 +603,7 @@ def verify_record_selectors(page, base_url):
         if not records:
             expect(page.locator("main [data-record-picker]")).to_have_count(0)
             continue
-        picker = open_filters(page, "main > [data-record-picker]")
+        picker = open_filters(page, "main [data-record-picker]")
         expect(picker.locator(".wb-picker-label")).to_have_text(label)
         expect(picker.locator("summary strong")).to_have_text(records[0]["label"])
         expect(picker.locator("[aria-current=page]")).to_have_attribute("href", records[0]["url"])
@@ -716,7 +716,7 @@ def verify_campaigns(page, base_url, filters=False):
 
         query = "no-such-campaign-for-workbench-check"
         open_filters(page)
-        page.locator("#campaign-search").fill(query)
+        page.locator(".wb-grid-search input").first.fill(query)
         page.locator("#campaign-days-filter").select_option("7")
         page.wait_for_function("q => new URL(location.href).searchParams.get('q') === q", arg=query)
         assert_in_place("Draft filters")
@@ -759,7 +759,7 @@ def verify_campaigns(page, base_url, filters=False):
         expect(secondary.locator('[data-secondary-link="sendportal.campaigns.sent"]')).to_have_attribute("aria-current", "page")
 
         open_filters(page)
-        page.locator("#campaign-search").fill("")
+        page.locator(".wb-grid-search input").first.fill("")
         page.locator("#campaign-status-filter").select_option("4")
         page.locator("#campaign-days-filter").select_option("90")
         page.wait_for_function("new URL(location.href).searchParams.get('days') === '90'")
@@ -849,6 +849,7 @@ def verify_forms(page, base_url, nav):
     if "Audience tools" in nav:
         open_page(page, urljoin(base_url, nav["Audience tools"]))
         for title, field in (("Create signup form", "Internal name"), ("Create segment", "Segment name")):
+            open_page(page, urljoin(base_url, nav["Templates"] if title == "Create signup form" else nav["Audience tools"]))
             trigger = page.get_by_role("link", name=title, exact=True)
             form = open_form(trigger, title)
             expect(form.get_by_label(field)).to_be_visible()

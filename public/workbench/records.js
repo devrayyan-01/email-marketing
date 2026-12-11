@@ -12,7 +12,7 @@
     let openRowMenu;
     let menuFrame;
 
-    function prepareGrid(table, index, hasPageFilters) {
+    function prepareGrid(table, index, pageMenu) {
         const headers = table.tHead?.rows[0];
         if (!headers || !table.tBodies.length || table.closest('form, [aria-hidden=true], .sr-only')) return;
         if ([...headers.cells].some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1)) return;
@@ -37,11 +37,70 @@
             panel.before(toolbar);
             toolbarTables.set(toolbar, table);
             const search = toolbar.querySelector('input');
+            const original = pageMenu?.querySelector('form input:is([name=q],[name=search],[name=name]):not([type=hidden])');
+            const searchForm = original?.form;
+            if (original) {
+                const group = original.closest('.campaign-search-control,.mr-3,.form-group,.input-group');
+                if (group && group !== searchForm && !group.querySelector('select')) group.hidden = true;
+                original.hidden = true;
+                for (const label of original.labels || []) label.hidden = true;
+                search.placeholder = original.placeholder || 'Search ' + (original.labels?.[0]?.textContent.trim().toLowerCase() || 'records');
+                state.search = original.value;
+            }
             search.value = state.search;
+            const suggestions = document.createElement('datalist');
+            suggestions.id = 'wb-grid-suggestions-' + index;
+            toolbar.append(suggestions);
+            search.setAttribute('list',suggestions.id);
+            let request;
+            let delay;
+            function suggest(rows, term) {
+                const matches = new Set();
+                for (const row of rows) {
+                    if (row.cells.length < 2) continue;
+                    for (const cell of row.cells) {
+                        const heading = headers.cells[cell.cellIndex]?.textContent.trim() || '';
+                        if (/actions?|select/i.test(heading) || !heading) continue;
+                        if (original?.id === 'records-search' && cell.cellIndex !== 0) continue;
+                        const identity = cell.querySelector('.wb-row-identity span:last-child,.campaign-name-link');
+                        const value = (identity || cell).textContent.trim().replace(/\s+/g,' ');
+                        if (value && value !== '—' && value.toLowerCase().includes(term)) matches.add(value);
+                    }
+                }
+                suggestions.replaceChildren(...Array.from(matches,value => new Option(value,value)));
+            }
             search.addEventListener('input', () => {
                 state.search = search.value;
+                if (original) original.value = search.value;
                 apply();
+                clearTimeout(delay);
+                request?.abort();
+                const term = search.value.trim().toLowerCase();
+                if (!term) { suggestions.replaceChildren(); return; }
+                suggest(table.tBodies[0].rows,term);
+                if (searchForm) delay = setTimeout(async () => {
+                    const url = new URL(searchForm.action);
+                    url.search = new URLSearchParams(new FormData(searchForm));
+                    url.searchParams.set('per_page','100');
+                    request = new AbortController();
+                    try {
+                        const result = await fetch(url,{headers:{Accept:'text/html'},signal:request.signal});
+                        if (!result.ok || !search.isConnected || search.value.trim().toLowerCase() !== term) return;
+                        const doc = new DOMParser().parseFromString(await result.text(),'text/html');
+                        const remote = [...doc.querySelectorAll('main table')].find(t=>t.tHead?.rows[0].textContent.trim()===headers.textContent.trim());
+                        if (remote?.tBodies.length && search.value.trim().toLowerCase()===term) suggest(remote.tBodies[0].rows,term);
+                    } catch { /* Local matches remain available when the request is interrupted. */ }
+                },220);
             });
+            if (searchForm) {
+                const commit = () => {original.value = search.value; searchForm.requestSubmit();};
+                search.addEventListener('keydown',event => {
+                    if (event.key === 'Enter' && !event.isComposing) {event.preventDefault();commit();}
+                });
+                search.addEventListener('change',() => {
+                    if ([...suggestions.options].some(option => option.value === search.value) || !search.value && new URL(location.href).searchParams.has(original.name)) commit();
+                });
+            }
             const view = document.createElement('details');
             view.className = 'wb-view';
             view.innerHTML = '<summary><i class="fas fa-columns" aria-hidden="true"></i> View</summary><div class="wb-view-options"></div>';
@@ -77,6 +136,7 @@
                 body.querySelector('[data-column-empty]')?.remove();
                 const rows = [...body.rows];
                 for (const row of rows) {
+                    if (row.cells.length === 1 && row.cells[0].colSpan > 1) continue;
                     row.classList.toggle('wb-row-filtered', (query && ![...row.cells].some(cell => cell.textContent.toLocaleLowerCase().includes(query))) || values.some((text, i) =>
                         text && !(row.cells[i]?.textContent || '').toLocaleLowerCase().includes(text)));
                 }
@@ -95,6 +155,14 @@
                         values.length = 0;
                         state.search = '';
                         toolbar.querySelector('input[type=search]').value = '';
+                        const source = pageMenu?.querySelector('form input[hidden]:is([name=q],[name=name],[name=search])');
+                        if (source) {
+                            source.value = '';
+                            if (new URL(location.href).searchParams.has(source.name)) {
+                                source.form.requestSubmit();
+                                return;
+                            }
+                        }
                         for (const input of filters?.querySelectorAll('input') || []) input.value = '';
                         apply();
                     };
@@ -103,7 +171,7 @@
             }
             fitLocalRows(table, state);
         }
-        if (!filters && !hasPageFilters) {
+        if (!filters && !pageMenu) {
             filters = table.tHead.insertRow();
             filters.className = 'wb-column-filters';
             [...headers.cells].forEach((header, i) => {
@@ -112,7 +180,8 @@
                 const label = header.textContent.trim();
                 if (!label || /^(actions?|select)$/i.test(label) || header.querySelector('input,button')) return;
                 const input = document.createElement('input');
-                input.type = 'search';
+                input.type = 'text';
+                input.placeholder = 'Filter ' + label.toLowerCase();
                 input.setAttribute('aria-label', 'Filter ' + label + ' on this page');
                 input.title = input.getAttribute('aria-label');
                 input.value = values[i] || '';
@@ -282,7 +351,7 @@
         // SendPortal supplies several record lists from its installed Blade package.
         // Detail tables (one entity, no column headings) keep their normal layout.
         for (const table of main.querySelectorAll('.card-table > table:has(> thead)')) prepareTable(table);
-        const tables = [...main.querySelectorAll('table:has(> thead)')].filter(table =>
+        const tables = [...main.querySelectorAll('table:not([data-detail-summary]):has(> thead)')].filter(table =>
             !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') && table.getClientRects().length);
         // Campaign snapshots replace the list. Keep the form with its navigation listener.
         campaignFilterMenu ??= main.querySelector('.campaign-filters')?.closest('.wb-filter-menu');
@@ -296,7 +365,7 @@
                 table.before(panel);
                 panel.append(table);
             }
-            prepareGrid(table, index, index === 0 && Boolean(pageMenu));
+            prepareGrid(table, index, index === 0 ? pageMenu : null);
             prepareRowMenus(table);
             const toolbar = table.parentElement.previousElementSibling;
             if (!toolbar?.classList.contains('wb-grid-tools')) continue;

@@ -2,10 +2,11 @@
 
 @section('heading', 'Outreach')
 @section('content')
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <span class="badge badge-light">Shared sends today: {{ $dailySent }} / {{ $dailyLimit }}</span>
-    </div>
+<div class="wb-outreach">
+    <header class="wb-section-heading">
+        <h2>Outreach overview</h2>
+        <span class="wb-usage">Sent today <strong>{{ number_format($dailySent) }} / {{ number_format($dailyLimit) }}</strong></span>
+    </header>
 
     @php
         $status = request()->query('status');
@@ -13,10 +14,10 @@
         $visibleSequences = $status === 'all' ? $sequences : $sequences->where('active', $status === 'active');
     @endphp
 
-    <div class="row">
-        <div class="col-lg-5">
+    <div class="wb-outreach-grid">
+        <div>
             <div class="card mb-4" id="outreach-senders">
-                <div class="card-header">Sender identity</div>
+                <div class="card-header">Sender profiles</div>
                 <div class="card-body">
                     <a class="btn btn-primary wb-form-launch" href="#sender-create" data-form-title="Add sender profile" aria-haspopup="dialog">Add sender profile</a>
                     <details id="sender-create" data-form-section class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
@@ -24,7 +25,7 @@
                     <form method="post" action="{{ route('outreach.senders.store') }}">@csrf
                         <div class="form-group"><label for="sender-name">From name</label><input id="sender-name" class="form-control" name="name" required maxlength="120" value="{{ old('name') }}"></div>
                         <div class="form-group"><label for="sender-email">From email</label><input id="sender-email" type="email" class="form-control" name="email" required value="{{ old('email') }}"></div>
-                        <div class="form-group"><label for="sender-reply">Monitored reply mailbox</label><input id="sender-reply" type="email" class="form-control" name="reply_to" required value="{{ old('reply_to') }}"></div>
+                        <div class="form-group"><label for="sender-reply">Reply-to mailbox</label><input id="sender-reply" type="email" class="form-control" name="reply_to" required value="{{ old('reply_to') }}"></div>
                         <div class="form-group"><label for="dkim-selector">DKIM selector</label><input id="dkim-selector" class="form-control" name="dkim_selector" value="{{ old('dkim_selector') }}" placeholder="selector1"><small class="form-text text-muted">Your provider's selector, before ._domainkey.</small></div>
                         <button class="btn btn-primary" type="submit">Save sender profile</button>
                     </form>
@@ -39,11 +40,11 @@
                         <form class="mt-2" method="post" action="{{ route('outreach.senders.check-dns', $sender->id) }}">@csrf<button class="btn btn-sm btn-outline-secondary" type="submit">Check DNS records</button></form>
                     </li>
                 @empty
-                    <li class="list-group-item">@include('workbench.empty', ['message' => 'No sender profiles yet.'])</li>
+                    <li class="list-group-item"><small class="wb-demo-label">Example sender &middot; Demo</small><strong class="d-block">Alex Morgan</strong><span>alex@example.test</span><small class="d-block">Reply to hello@example.test</small></li>
                 @endforelse</ul>
             </div>
         </div>
-        <div class="col-lg-7">
+        <div>
             <div class="card mb-4" id="outreach-sequences">
                 <div class="card-header">Follow-up sequences</div>
                 <div class="card-body">
@@ -53,7 +54,7 @@
                     <form class="form-inline mb-3" method="post" action="{{ route('outreach.campaign-senders.store') }}">@csrf
                         <label for="bind-campaign" class="mr-2">Campaign</label><select id="bind-campaign" class="form-control mr-2" name="campaign_id" required><option value="">Campaign</option>@foreach ($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}@if ($campaignSenders->has($campaign->id)) · bound @endif</option>@endforeach</select>
                         <label for="bind-sender" class="mr-2">Sender profile</label><select id="bind-sender" class="form-control mr-2" name="sender_id" required><option value="">Sender profile</option>@foreach ($senders as $sender)<option value="{{ $sender->id }}">{{ $sender->email }}</option>@endforeach</select>
-                        <button class="btn btn-outline-primary" type="submit">Bind sender</button>
+                        <button class="btn btn-outline-primary" type="submit">Assign sender</button>
                     </form>
                     </details>
                     <a class="btn btn-primary wb-form-launch" href="#sequence-create" data-form-title="Create sequence" aria-haspopup="dialog">Create sequence</a>
@@ -102,14 +103,20 @@
                         <small class="text-muted">@foreach ($enrollments->get($sequence->id, collect()) as $state){{ $state->status }}: {{ $state->total }} · @endforeach</small>
                         </details>
                     </div>
-                    @empty <p class="text-muted mb-0">@include('workbench.empty', ['message' => $status === 'all' ? 'No sequences yet.' : 'No ' . $status . ' sequences.'])</p> @endforelse
+                    @empty @if($sequences->isEmpty())<div class="wb-demo-row"><small class="wb-demo-label">Example sequence &middot; Demo</small><strong>Product introduction</strong><span>Introduction &rarr; Follow-up after 3 days</span></div>@else<p>No {{ $status }} sequences.</p>@endif @endforelse
                     </div>
                 </div>
             </div>
-            <div class="card mb-4" id="outreach-feedback"><div class="card-header">Recent delivery feedback ({{ $recentEvents->count() }})</div><div class="card-body">
+            <div class="card mb-4" id="outreach-feedback"><div class="card-header">Delivery and reply activity</div><div class="card-body">
                 <div class="wb-records" tabindex="0" aria-label="Recent delivery feedback">
-                @forelse ($recentEvents as $event)<div class="py-1 border-bottom"><strong>{{ ucfirst($event->event_type) }}</strong> · {{ $event->recipient_email }} <small class="text-muted">{{ $event->occurred_at }}</small></div>
-                @empty <p class="text-muted mb-0">@include('workbench.empty', ['message' => 'No signed delivery or reply events have been received.'])</p> @endforelse
+                <table class="table" @if($recentEvents->isEmpty()) data-detail-summary @endif>
+                    <thead><tr><th>Event</th><th>Recipient</th><th>Received (UTC)</th></tr></thead>
+                    <tbody>@forelse ($recentEvents as $event)
+                        <tr><th scope="row">{{ ucfirst($event->event_type) }}</th><td>{{ $event->recipient_email }}</td><td>{{ $event->occurred_at }}</td></tr>
+                    @empty
+                        <tr><th scope="row">Reply <small class="wb-demo-label">Demo</small></th><td>alex@example.test</td><td>10 Jun 2026, 14:30</td></tr>
+                    @endforelse</tbody>
+                </table>
                 </div>
             </div></div>
         </div>

@@ -74,3 +74,15 @@ html[data-form-frame] .wb-editor-actions {gap:.6rem}
     .wb-form-body iframe {max-height:calc(100dvh - 5.25rem)}
 }
 @media (prefers-reduced-motion:reduce) {#wb-form-dialog[open] {animation:none}}
+html[data-form-frame],html[data-form-frame] :is(.wb-page,#workspace-main) {background:transparent!important}
+html[data-form-frame] #workspace-main > [data-form-section],
+html[data-form-frame] #workspace-main > [data-form-section] > form {background:transparent!important;box-shadow:none;padding-inline:0}
+.wb-form-body > iframe {background:transparent;color:var(--ui-text)}
+@supports (backdrop-filter:blur(1px)) {
+    #wb-form-dialog {background:color-mix(in srgb,var(--ui-surface) 79%,transparent);backdrop-filter:blur(18px) saturate(115%)}
+    #wb-form-dialog::backdrop {background:rgb(17 13 27 / .32);backdrop-filter:blur(3px)}
+    html[data-form-frame] .main-content :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select).form-control {
+        background-color:color-mix(in srgb,var(--ui-raised) 66%,transparent)!important;color:var(--ui-text);
+    }
+}
+@media(prefers-reduced-transparency:reduce) {#wb-form-dialog {background:var(--ui-surface);backdrop-filter:none}}

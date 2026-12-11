@@ -36,6 +36,7 @@ resources/views/vendor/sendportal/campaigns/reports/*
 !resources/views/vendor/sendportal/campaigns/reports/index.blade.php
 !resources/views/vendor/sendportal/templates/
 resources/views/vendor/sendportal/templates/*
+!resources/views/vendor/sendportal/templates/index.blade.php
 !resources/views/vendor/sendportal/templates/partials/
 resources/views/vendor/sendportal/templates/partials/*
 !resources/views/vendor/sendportal/templates/partials/grid.blade.php

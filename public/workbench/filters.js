@@ -5,6 +5,26 @@
     const timers = new WeakMap();
     const searches = new WeakMap();
     const stateKey = 'workbench:pending-filter';
+    const recipientSearch = document.querySelector('[data-recipient-search]');
+    recipientSearch?.addEventListener('input', () => {
+        clearTimeout(timers.get(recipientSearch));
+        searches.get(recipientSearch)?.abort();
+        const options = recipientSearch.list;
+        options.replaceChildren();
+        if (!recipientSearch.value.trim()) return;
+        const controller = new AbortController();
+        searches.set(recipientSearch,controller);
+        timers.set(recipientSearch,setTimeout(async () => {
+            const url = new URL(recipientSearch.dataset.recipientSearch);
+            url.searchParams.set('q',recipientSearch.value.trim());
+            try {
+                const result = await fetch(url,{signal:controller.signal});
+                if (!result.ok) return;
+                const {addresses} = await result.json();
+                if (!controller.signal.aborted) options.replaceChildren(...addresses.map(value => new Option(value,value)));
+            } catch { /* The search form can still be submitted. */ }
+        },180));
+    });
 
     function menuBefore(element) {
         const menu = document.createElement('details');
@@ -19,7 +39,7 @@
     function prepare(scope = main) {
         for (const form of scope.querySelectorAll('form')) {
             if (form.method !== 'get' || form.closest('.wb-filter-menu, [data-dashboard], dialog') ||
-                !form.querySelector('[name=q],[name=search],[name=status],[name=type],[name=tag_id]')) continue;
+                !form.querySelector('[name=q],[name=search],[name=status],[name=type],[name=tag_id],input[name=name]')) continue;
             const menu = menuBefore(form);
             form.classList.add('wb-filter-body');
             form.dataset.autoFilter = '';

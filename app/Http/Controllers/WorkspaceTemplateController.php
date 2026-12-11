@@ -11,10 +11,23 @@ use Sendportal\Base\Models\Template;
 
 final class WorkspaceTemplateController extends TemplatesController
 {
+    public function create(): View
+    {
+        return view('workbench.template-builder', ['template' => null]);
+    }
+
+    public function edit(int $id): View
+    {
+        return view('workbench.template-builder', ['template' => $this->workspaceTemplate($id)]);
+    }
+
     public function show(int $id): View
     {
-        $template = Template::where('workspace_id', Sendportal::currentWorkspaceId())->findOrFail($id);
+        return view('workbench.template-details', ['template' => $this->workspaceTemplate($id)]);
+    }
 
-        return view('workbench.template-details', compact('template'));
+    private function workspaceTemplate(int $id): Template
+    {
+        return Template::where('workspace_id', Sendportal::currentWorkspaceId())->findOrFail($id);
     }
 }

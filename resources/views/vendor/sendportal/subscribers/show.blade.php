@@ -6,61 +6,30 @@
     {{ __('Subscribers') }}
 @stop
 
+@section('record-actions')
+    <a class="btn btn-light" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}"><i class="fa fa-edit" aria-hidden="true"></i> Edit subscriber</a>
+@endsection
+
 @section('content')
-
-    @component('sendportal::layouts.partials.actions')
-        @slot('right')
-            <a class="btn btn-light btn-md btn-flat" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}">
-                <i class="fa fa-edit mr-1"></i> {{ __('Edit Subscriber') }}
-            </a>
-        @endslot
-    @endcomponent
-
-    <div class="row">
-        <div class="col-sm-6">
-            <div class="card">
-                <div class="card-table">
-                    <div class="table">
-                        <table class="table">
-                            <tr>
-                                <td><b>{{ __('Email') }}</b></td>
-                                <td>{{ $subscriber->email }}</td>
-                            </tr>
-                            <tr>
-                                <td><b>{{ __('First Name') }}</b></td>
-                                <td>{{ $subscriber->first_name }}</td>
-                            </tr>
-                            <tr>
-                                <td><b>{{ __('Last Name') }}</b></td>
-                                <td>{{ $subscriber->last_name }}</td>
-                            </tr>
-                            <tr>
-                                <td><b>{{ __('Status') }}</b></td>
-                                <td>
-                                    @if($subscriber->unsubscribed_at)
-                                        <span class="badge badge-danger">{{ __('Unsubscribed') }}</span>
-                                        <span class="text-muted">{{ \Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id] ?? '' }}
-                                            {{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at)->format('d M Y') }}
-                                        </span>
-                                    @else
-                                        <span class="badge badge-success">{{ __('Subscribed') }}</span> <span class="text-muted">{{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->created_at) }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><b>{{ __('Tags') }}</b></td>
-                                <td>
-                                    @foreach($subscriber->tags as $tag)
-                                        <span class="badge badge-light">{{ $tag->name }}</span>
-                                    @endforeach
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
-            </div>
+    <section class="wb-table-section" aria-labelledby="subscriber-profile-title">
+        <h2 class="wb-detail-title" id="subscriber-profile-title">Subscriber details</h2>
+        <div class="wb-records" tabindex="0" role="region" aria-label="Subscriber details">
+            <table class="table" data-detail-summary>
+                <thead><tr>@foreach(['Email address','First name','Last name','Status','Status date','Tags'] as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead>
+                <tbody><tr>
+                    <th scope="row">{{ $subscriber->email }}</th>
+                    <td>{{ $subscriber->first_name ?: '—' }}</td><td>{{ $subscriber->last_name ?: '—' }}</td>
+                    <td>{{ $subscriber->unsubscribed_at ? __('Unsubscribed') : __('Subscribed') }}
+                        @if($subscriber->unsubscribed_at && isset(\Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id]))
+                            <small>{{ \Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id] }}</small>
+                        @endif
+                    </td>
+                    <td>{{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}</td>
+                    <td>{{ $subscriber->tags->pluck('name')->join(', ') ?: '—' }}</td>
+                </tr></tbody>
+            </table>
         </div>
-    </div>
+    </section>
 
     <div class="card">
         <div class="card-header">

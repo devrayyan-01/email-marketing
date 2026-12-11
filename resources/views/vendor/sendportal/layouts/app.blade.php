@@ -100,7 +100,8 @@
                 <div class="dashboard-heading"><h1>Dashboard</h1></div>
                 <form action="{{ route('dashboard.records', 'sent') }}" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">
                     <input type="hidden" name="months" value="{{ $period }}"><input type="hidden" name="performance" value="1">
-                    <input name="q" type="search" value="{{ $search }}" maxlength="255" aria-label="Search email performance" placeholder="Search emails">
+                    <input name="q" type="search" value="{{ $search }}" maxlength="255" aria-label="Search email performance" placeholder="Search emails" list="wb-recipient-suggestions" data-recipient-search="{{ route('performance.recipients', $workspace->id) }}">
+                    <datalist id="wb-recipient-suggestions"></datalist>
                     <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
                 </form>
                 <a class="dashboard-header-activity" href="{{ route('activity.show') }}" aria-label="Open Analytics" title="Open Analytics"><i class="fas fa-chart-line" aria-hidden="true"></i></a>
@@ -130,7 +131,11 @@
             @include('sendportal::layouts.partials.success')
             @include('sendportal::layouts.partials.warning')
             @include('sendportal::layouts.partials.error')
-            @include('workbench.record-filter')
+            @hasSection('record-actions')
+                <div class="wb-detail-toolbar">@include('workbench.record-filter') @yield('record-actions')</div>
+            @else
+                @include('workbench.record-filter')
+            @endif
             @yield('content')
         </main>
     </div>

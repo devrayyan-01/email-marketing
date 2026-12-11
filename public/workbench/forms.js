@@ -64,6 +64,7 @@
         dirty = submitted = saved = false;
         frame = document.createElement('iframe');
         frame.dataset.workbenchFormFrame = '';
+        frame.style.colorScheme = getComputedStyle(root).colorScheme;
         setTask({...action, path:url.pathname});
         body.setAttribute('aria-busy', 'true');
         frame.addEventListener('load', () => body.setAttribute('aria-busy', 'false'));
@@ -106,6 +107,7 @@
     function attach(child) {
         if (!dialog.open || child !== frame.contentWindow) return;
         const doc = child.document;
+        if (root.dataset.theme) doc.documentElement.dataset.theme = root.dataset.theme;
         const main = doc.getElementById('workspace-main');
         if (!main) return;
         const url = new URL(child.location.href);

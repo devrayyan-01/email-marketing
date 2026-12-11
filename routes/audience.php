@@ -7,6 +7,9 @@ use App\Http\Controllers\Auth\InvitationSignupController;
 use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware(['auth', 'verified', RequireWorkspace::class])->get('/templates/signup-forms/create', [AudienceController::class, 'createForm'])
+    ->name('sendportal.templates.signup');
+
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('audience')->name('audience.')->group(function () {
     Route::get('/', [AudienceController::class, 'index'])->name('index');
     Route::post('/forms', [AudienceController::class, 'storeForm'])->name('forms.store');
