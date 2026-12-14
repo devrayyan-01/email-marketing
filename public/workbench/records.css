@@ -375,3 +375,20 @@
 @media (pointer:coarse) {
     .mail-workbench #workspace-main .wb-records td :is(.btn,button.btn) {min-height:2.25rem}
 }
+
+/* Keep list identity distinct from subscription and workflow status. */
+.wb-tags {display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle;max-width:min(100%,250px)}
+.wb-tag {
+    display:inline-flex;align-items:center;gap:5px;max-width:min(100%,200px);
+    padding:2px 6px;border:1px solid var(--ui-line);border-radius:5px;
+    background:color-mix(in srgb,var(--ui-raised) 35%,transparent);color:var(--ui-text);
+    font:500 .8rem/1.45 var(--wb-font);letter-spacing:normal;vertical-align:middle;
+    white-space:normal;overflow-wrap:anywhere;
+}
+.wb-tag::before {content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--tag-dot,#8b5cf6)}
+.wb-tag[data-tone="1"] {--tag-dot:#db2777}
+.wb-tag[data-tone="2"] {--tag-dot:#0ea5e9}
+.wb-tag[data-tone="3"] {--tag-dot:#10b981}
+.wb-tag[data-tone="4"] {--tag-dot:#f59e0b}
+.wb-tag[data-tone="5"] {--tag-dot:#f43f5e}
+a:hover .wb-tag {background:var(--ui-raised);border-color:var(--ui-muted)}

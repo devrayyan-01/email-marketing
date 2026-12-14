@@ -94,11 +94,7 @@
                         </td>
                         <td>{{ $subscriber->full_name }}</td>
                         <td>
-                            @forelse($subscriber->tags as $tag)
-                                <span class="badge badge-light">{{ $tag->name }}</span>
-                            @empty
-                                -
-                            @endforelse
+                            @include('workbench.lead-tags')
                         </td>
                         <td><span
                                 title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span>

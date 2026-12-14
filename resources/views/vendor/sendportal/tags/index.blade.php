@@ -34,7 +34,7 @@
                     <tr>
                         <td>
                             <a href="{{ route('sendportal.tags.edit', $tag->id) }}">
-                                {{ $tag->name }}
+                                @include('workbench.tag')
                             </a>
                         </td>
                         <td>{{ $tag->subscribers_count }}</td>

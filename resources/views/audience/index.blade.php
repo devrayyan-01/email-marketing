@@ -34,7 +34,7 @@
         <thead><tr><th>List</th><th>Members</th><th>Actions</th></tr></thead>
         <tbody>
         @forelse($tags->except($segments->pluck('target_tag_id')->all()) as $tag)
-            <tr><th scope="row">{{ $tag->name }}</th><td>{{ number_format($tag->subscribers_count) }}</td>
+            <tr><th scope="row">@include('workbench.tag')</th><td>{{ number_format($tag->subscribers_count) }}</td>
                 <td><div class="wb-inline-actions">
                     <a class="btn btn-sm btn-light" href="{{ route('sendportal.campaigns.create', ['target_list' => $tag->id]) }}">Target list</a>
                     <a class="btn btn-sm btn-light wb-form-launch" href="{{ route('audience.index', ['source_list' => $tag->id]) }}#segment-create" data-form-title="Create segment" aria-haspopup="dialog">Create segment</a>

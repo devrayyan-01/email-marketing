@@ -26,7 +26,7 @@
                         @endif
                     </td>
                     <td>{{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}</td>
-                    <td>{{ $subscriber->tags->pluck('name')->join(', ') ?: '—' }}</td>
+                    <td>@include('workbench.lead-tags')</td>
                     <td>@include('workbench.status-select', ['scope' => 'contact', 'record' => $subscriber])</td>
                 </tr></tbody>
             </table>

@@ -99,7 +99,7 @@
                                 <label>
                                     <input name="tags[]" type="checkbox" value="{{ $tag->id }}"
                                         @checked(session()->hasOldInput('recipients') ? in_array($tag->id, old('tags', [])) : $campaign->tags->contains($tag->id))>
-                                    {{ $tag->name }} ({{ $tag->activeSubscribers()->count() }} {{ __('subscribers') }})
+                                    @include('workbench.tag') ({{ $tag->activeSubscribers()->count() }} {{ __('subscribers') }})
                                 </label>
                             </div>
                         @empty
