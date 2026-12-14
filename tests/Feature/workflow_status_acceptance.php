@@ -47,7 +47,9 @@ try {
                 fn ($sql) => str_contains($sql, 'pivot_subscriber_id') && str_contains($sql, 'sendportal_tags')
             );
             check($tagLoads->isNotEmpty(), 'Missing eager-loaded lead tags');
-            check(!$tagLoads->contains(fn ($sql) => str_contains($sql, 'subscribers_count')),
+            check(!collect(DB::getQueryLog())->pluck('query')->contains(
+                fn ($sql) => str_contains($sql, 'sendportal_tags') && str_contains($sql, 'subscribers_count')
+            ),
                 'Lead rows recounted all subscribers for every attached tag');
         }
         check($res->getStatusCode()===200 && str_contains($res->getContent(),$label),"Page missing expected label on ".$url." HTTP ".$res->getStatusCode());

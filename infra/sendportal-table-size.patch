@@ -78,7 +78,7 @@
      /**
 --- a/vendor/mettle/sendportal-core/src/Http/Controllers/Subscribers/SubscribersController.php
 +++ b/vendor/mettle/sendportal-core/src/Http/Controllers/Subscribers/SubscribersController.php
-@@ -43,7 +43,7 @@
+@@ -43,11 +43,14 @@
          $subscribers = $this->subscriberRepo->paginate(
              Sendportal::currentWorkspaceId(),
              'email',
@@ -87,3 +87,11 @@
              50,
              request()->all()
          )->withQueryString();
+-        $tags = $this->tagRepo->pluck(Sendportal::currentWorkspaceId(), 'name', 'id');
++        // The filter only needs labels. Explicit columns skip Tag's default subscriber counts.
++        $tags = \Sendportal\Base\Models\Tag::query()->select(['id', 'name'])
++            ->where('workspace_id', Sendportal::currentWorkspaceId())
++            ->orderBy('name')->pluck('name', 'id')->all();
+ 
+         return view('sendportal::subscribers.index', compact('subscribers', 'tags'));
+     }
