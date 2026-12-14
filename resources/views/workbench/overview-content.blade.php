@@ -86,7 +86,7 @@
                 <ul id="growthChart-values" class="sr-only">@foreach($growthLabels as $index => $label)<li>{{ $label }}: Subscribers {{ number_format((int) ($growthValues[$index] ?? 0)) }}</li>@endforeach</ul>
             @else
                 <div class="overview-empty-chart">
-                    @include('workbench.empty', ['message' => 'No subscriber activity yet'])
+                    @include('workbench.empty', ['message' => 'No lead activity yet'])
                 </div>
             @endif
         </section>
@@ -143,9 +143,9 @@
                                     <a href="{{ route('sendportal.campaigns.status', $campaign->id) }}">{{ $campaign->name }}</a>
                                 @endif
                             </td>
-                            <td>@if (isset($campaignStats[$campaign->id]['counts']['sent'])){{ number_format($campaignStats[$campaign->id]['counts']['sent']) }}@else @include('workbench.empty', ['message' => 'Sent count unavailable']) @endif</td>
-                            <td>@if (isset($campaignStats[$campaign->id]['ratios']['open'])){{ number_format($campaignStats[$campaign->id]['ratios']['open'] * 100, 1) }}%@else @include('workbench.empty', ['message' => 'Open rate unavailable']) @endif</td>
-                            <td>@if (isset($campaignStats[$campaign->id]['ratios']['click'])){{ number_format($campaignStats[$campaign->id]['ratios']['click'] * 100, 1) }}%@else @include('workbench.empty', ['message' => 'Click rate unavailable']) @endif</td>
+                            <td>@if (isset($campaignStats[$campaign->id]['counts']['sent'])){{ number_format($campaignStats[$campaign->id]['counts']['sent']) }}@else @include('workbench.empty', ['missingValue' => true, 'message' => 'Sent count unavailable']) @endif</td>
+                            <td>@if (isset($campaignStats[$campaign->id]['ratios']['open'])){{ number_format($campaignStats[$campaign->id]['ratios']['open'] * 100, 1) }}%@else @include('workbench.empty', ['missingValue' => true, 'message' => 'Open rate unavailable']) @endif</td>
+                            <td>@if (isset($campaignStats[$campaign->id]['ratios']['click'])){{ number_format($campaignStats[$campaign->id]['ratios']['click'] * 100, 1) }}%@else @include('workbench.empty', ['missingValue' => true, 'message' => 'Click rate unavailable']) @endif</td>
                             <td><span title="{{ $campaign->created_at }}">{{ $campaign->created_at->diffForHumans() }}</span></td>
                             <td>@include('sendportal::campaigns.partials.status')</td>
                             <td class="overview-row-actions">
@@ -196,7 +196,7 @@
                             <td class="overview-table-name">
                                 <a href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">{{ $subscriber->email }}</a>
                             </td>
-                            <td>@if (filled($subscriber->full_name)){{ $subscriber->full_name }}@else @include('workbench.empty', ['message' => 'Lead name unavailable']) @endif</td>
+                            <td>@if (filled($subscriber->full_name)){{ $subscriber->full_name }}@else @include('workbench.empty', ['missingValue' => true, 'message' => 'Lead name unavailable']) @endif</td>
                             <td><span title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span></td>
                             <td>
                                 @if ($subscriber->unsubscribed_at)
@@ -212,7 +212,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="overview-empty-row">
-                                @include('workbench.empty', ['message' => 'No recent subscribers'])
+                                @include('workbench.empty', ['message' => 'No recent leads'])
                             </td>
                         </tr>
                     @endforelse

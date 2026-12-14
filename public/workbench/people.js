@@ -1,0 +1,215 @@
+// Shared by Create list, sequence enrollment and campaign review access.
+(() => {
+    const number = n => n.toLocaleString();
+    function init(root) {
+        const get = selector => root.querySelector(selector);
+        const input = get('input[type=search]');
+        const form = input.form;
+        const team = root.dataset.people === 'team';
+        const single = root.dataset.people === 'single';
+        const people = team ? JSON.parse(form.querySelector('[data-team]').textContent) : [];
+        const panel = get('.wb-people-panel');
+        const options = get('.wb-people-options');
+        const summary = get('.wb-people-summary');
+        const values = get('.wb-people-values');
+        const all = get('[data-all]');
+        const more = get('[data-more]');
+        const selected = new Map();
+        const excluded = new Set();
+        let results = [], total = 0, page = 1, bulk = null, pending, timer;
+        const label = p => p.name || p.email;
+        const checked = p => bulk ? !excluded.has(p.id) : selected.has(p.id);
+        function field(name, value) {
+            const node = document.createElement('input');
+            node.type = 'hidden';
+            node.name = name;
+            node.value = value;
+            values.append(node);
+        }
+        function sync() {
+            if (single) return;
+            values.replaceChildren();
+            summary.replaceChildren();
+            if (team) field('selection_present', 1);
+            input.readOnly = !!bulk;
+            get('[data-clear]').hidden = !!bulk || selected.size > 0;
+            if (bulk) {
+                field('all_matches', 1);
+                field('match_query', bulk.query);
+                excluded.forEach(id => field('except_ids[]', id));
+                summary.textContent = number(bulk.count - excluded.size) + (bulk.query ? ' matching leads selected' : ' leads selected');
+            } else {
+                for (const p of selected.values()) field(team ? 'reviewers[]' : 'lead_ids[]', p.id);
+                for (const p of [...selected.values()].slice(0, 4)) {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.textContent = label(p) + ' \u00d7';
+                    chip.title = p.email;
+                    chip.setAttribute('aria-label', 'Remove ' + p.email);
+                    chip.onclick = () => { selected.delete(p.id); sync(); draw(); };
+                    summary.append(chip);
+                }
+                if (selected.size > 4) summary.append('+' + number(selected.size - 4));
+            }
+            if (bulk && selected.size) {
+                selected.forEach(p => field('lead_ids[]', p.id));
+                summary.append(' plus previous picks');
+            }
+            if (selected.size || bulk) {
+                const reset = document.createElement('button');
+                reset.type = 'button';
+                reset.textContent = 'Clear all';
+                reset.onclick = clear;
+                summary.append(reset);
+            }
+        }
+        function close() {
+            clearTimeout(timer);
+            pending?.abort();
+            if (team) input.value = '';
+            panel.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        }
+        function clear() {
+            bulk = null;
+            selected.clear();
+            excluded.clear();
+            input.value = '';
+            sync();
+            if (!panel.hidden) load();
+        }
+        function draw() {
+            options.replaceChildren();
+            all.hidden = single || !total || !!bulk;
+            all.textContent = 'Select all ' + number(total) + (input.value.trim() ? ' matches' : '');
+            if (!results.length) options.textContent = team ? 'No matching teammates' : 'No matching leads';
+            for (const p of results) {
+                const row = document.createElement('label');
+                const control = document.createElement('input');
+                control.type = single ? 'radio' : 'checkbox';
+                control.checked = single ? input.value === p.email : checked(p);
+                control.disabled = single && p.inactive;
+                control.setAttribute('aria-label', p.email);
+                const text = document.createElement('span');
+                text.textContent = label(p);
+                const sub = document.createElement('small');
+                sub.textContent = [p.name && p.email, p.inactive && 'Unsubscribed'].filter(Boolean).join(' \u00b7 ');
+                if (sub.textContent) text.append(sub);
+                row.append(control, text);
+                options.append(row);
+                control.onchange = () => {
+                    if (single) {
+                        input.value = p.email;
+                        close();
+                    } else {
+                        if (bulk) control.checked ? excluded.delete(p.id) : excluded.add(p.id);
+                        else control.checked ? selected.set(p.id, p) : selected.delete(p.id);
+                        sync();
+                    }
+                    input.dispatchEvent(new Event('change', {bubbles:true}));
+                };
+            }
+        }
+        async function load(next = false) {
+            clearTimeout(timer);
+            pending?.abort();
+            const request = pending = new AbortController();
+            panel.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            more.hidden = all.hidden = true;
+            const q = input.value.trim();
+            if (!next) {
+                options.textContent = 'Searching\u2026';
+                page = 1;
+            }
+            try {
+                if (team) {
+                    results = people.filter(p => (p.name + ' ' + p.email).toLowerCase().includes(q.toLowerCase()));
+                    total = results.length;
+                } else {
+                    const url = new URL(root.dataset.url);
+                    url.searchParams.set('q', q);
+                    url.searchParams.set('page', next ? page + 1 : 1);
+                    const headers = {Accept:'application/json'};
+                    if (form.elements.list_workspace) headers['X-Workspace-Snapshot'] = form.elements.list_workspace.value;
+                    const response = await fetch(url, {headers, signal:request.signal});
+                    if (!response.ok) throw Error();
+                    const data = await response.json();
+                    if (request.signal.aborted) return;
+                    results = next ? results.concat(data.items) : data.items;
+                    if (next) page++;
+                    total = data.total;
+                    more.hidden = !data.more;
+                }
+                draw();
+                if (!next) options.scrollTop = 0;
+            } catch {
+                if (!request.signal.aborted) options.textContent = 'Could not load suggestions. Reopen to retry.';
+            }
+        }
+        input.onfocus = () => { if (panel.hidden) load(); };
+        input.onclick = () => { if (panel.hidden) load(); };
+        input.oninput = () => {
+            pending?.abort();
+            clearTimeout(timer);
+            options.textContent = 'Searching\u2026';
+            more.hidden = all.hidden = true;
+            timer = setTimeout(load, 180);
+        };
+        root.onkeydown = event => {
+            if (event.key === 'Escape' && !panel.hidden) {
+                event.preventDefault();
+                event.stopPropagation();
+                close();
+            } else if (event.target === input && ['Enter','ArrowDown'].includes(event.key)) {
+                event.preventDefault();
+                if (panel.hidden) load();
+                else options.querySelector('input:enabled')?.focus();
+            }
+        };
+        get('.wb-people-toggle').onclick = () => {
+            if (!panel.hidden) return close();
+            input.focus();
+            if (panel.hidden) load();
+        };
+        get('[data-close]').onclick = close;
+        get('[data-clear]').onclick = clear;
+        more.onclick = () => load(true);
+        all.onclick = () => {
+            if (team) results.forEach(p => selected.set(p.id, p));
+            else {
+                // Keep explicit picks from earlier searches, deduplicated by SQL UNION.
+                selected.forEach((p, id) => {
+                    if ((p.name + ' ' + p.email).toLowerCase().includes(input.value.trim().toLowerCase())) selected.delete(id);
+                });
+                bulk = {query:input.value.trim(), count:total};
+            }
+            sync();
+            draw();
+            input.dispatchEvent(new Event('change', {bubbles:true}));
+        };
+        document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) close(); });
+        if (team) {
+            const campaign = form.elements.campaign_id;
+            const change = () => {
+                close();
+                clear();
+                const ids = JSON.parse(campaign.selectedOptions[0].dataset.selected);
+                people.filter(p => ids.includes(p.id)).forEach(p => selected.set(p.id, p));
+                sync();
+            };
+            campaign.onchange = change;
+            change();
+            form.querySelector('[type=submit]').disabled = false;
+        }
+    }
+    document.querySelectorAll('[data-people]').forEach(init);
+    document.querySelectorAll('[data-role-update]').forEach(form => {
+        const person = form.querySelector('[data-person]');
+        person.onchange = () => {
+            form.action = person.value;
+            form.elements.role.value = person.selectedOptions[0].dataset.role || 'member';
+            form.querySelector('button').disabled = !person.value;
+        };
+    });
+})();

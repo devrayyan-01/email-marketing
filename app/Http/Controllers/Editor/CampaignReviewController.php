@@ -53,14 +53,17 @@ final class CampaignReviewController extends Controller
     private function decide(Request $request, int $id, string $decision): RedirectResponse
     {
         $workspaceId = $request->user()->currentWorkspaceId();
-        $role = DB::table('workspace_users')->where('workspace_id', $workspaceId)
-            ->where('user_id', $request->user()->id)->value('role');
-        abort_unless(in_array($role, ['owner', 'reviewer'], true), 403);
         abort_unless(in_array($decision, ['approved', 'rejected'], true), 404);
         $data = $request->validate(['note' => ['nullable', 'string', 'max:1000']]);
 
         DB::transaction(function () use ($workspaceId, $id, $request, $decision, $data): void {
             $campaign = Campaign::query()->where('workspace_id', $workspaceId)->lockForUpdate()->findOrFail($id);
+            $actor = $request->user()->id;
+            $role = DB::table('workspace_users')->where('workspace_id', $workspaceId)
+                ->where('user_id', $actor)->value('role');
+            $assigned = $role === 'member' && DB::table('campaign_reviewers')->where('workspace_id', $workspaceId)
+                ->where('campaign_id', $id)->where('user_id', $actor)->exists();
+            abort_unless(in_array($role, ['owner', 'reviewer'], true) || $assigned, 403);
             $review = DB::table('campaign_review_requests')->where('workspace_id', $workspaceId)
                 ->where('campaign_id', $id)->orderByDesc('id')->first();
             $version = DB::table('campaign_design_versions')->where('workspace_id', $workspaceId)
@@ -70,7 +73,7 @@ final class CampaignReviewController extends Controller
                 || ! hash_equals($version->content_sha256, hash('sha256', (string) $campaign->content))) {
                 throw ValidationException::withMessages(['campaign' => 'The review is stale. Request review of the current design.']);
             }
-            if ((int) $review->requested_by === (int) $request->user()->id) {
+            if ((int) $review->requested_by === (int) $actor || (int) $version->created_by === (int) $actor) {
                 throw ValidationException::withMessages(['campaign' => 'A different teammate must review this campaign.']);
             }
             DB::table('campaign_review_requests')->where('id', $review->id)->update([

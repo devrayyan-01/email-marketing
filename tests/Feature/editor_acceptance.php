@@ -25,6 +25,10 @@ $assert = static function (bool $ok, string $reason): void {
     }
 };
 
+set_exception_handler(static function (Throwable $e): void {
+    fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+});
 DB::beginTransaction();
 try {
     $workspace = Workspace::query()->firstOrFail();
@@ -200,9 +204,49 @@ try {
         $assert(substr_count($html, 'id="editor-drafts"') === 1, 'Expected one draft picker');
         $assert(str_contains($html, 'href="'.route('editor.campaigns.edit', $draft->id).'"'), 'Draft link missing');
         $assert(str_contains($html, 'name="campaign_review_required"') === ($actor === $owner), 'Review settings visibility');
-        $assert(str_contains($html, 'action="'.route('editor.team.role', $reviewerId).'"') === ($actor === $owner), 'Team access visibility');
+        $assert((str_contains($html, 'data-role-update') && !str_contains($html, '<ul class="wb-review-team"')) === ($actor === $owner), 'Team access visibility');
         $assert(str_contains($html, 'href="'.route('sendportal.campaigns.create').'"') === ($actor === $owner), 'Creation access');
     }
+
+    $memberIds = [];
+    foreach ([1, 2] as $i) {
+        $memberIds[] = $memberId = DB::table('users')->insertGetId([
+            'name' => 'Member '.$i, 'email' => bin2hex(random_bytes(6)).'@example.invalid',
+            'password' => Illuminate\Support\Facades\Hash::make(bin2hex(random_bytes(20))), 'email_verified_at' => now(),
+        ]);
+        DB::table('workspace_users')->insert(['workspace_id'=>$workspaceId, 'user_id'=>$memberId, 'role'=>'member']);
+    }
+    $member = User::findOrFail($memberId);
+    $member->current_workspace_id = $workspaceId;
+    $requestFor = static function ($user, $data = []) {
+        $request = Illuminate\Http\Request::create('/editor/reviewers', 'POST', $data);
+        $request->setUserResolver(static fn () => $user);
+        return $request;
+    };
+    $settings = app(App\Http\Controllers\Editor\EditorSettingsController::class);
+    $reviews = app(App\Http\Controllers\Editor\CampaignReviewController::class);
+    $assign = ['campaign_id'=>$draft->id, 'selection_present'=>1];
+    $settings->reviewers($requestFor($owner, $assign + ['reviewers'=>$memberIds]));
+    $scope = DB::table('campaign_reviewers')->where('campaign_id',$draft->id);
+    $assert($scope->count() === 2, 'Expected two additional reviewers');
+    try {
+        $settings->reviewers($requestFor($owner, $assign + ['reviewers'=>[$ownerId]]));
+        throw new RuntimeException('Invalid member accepted');
+    } catch (ValidationException $expected) {}
+    $assert($scope->count() === 2, 'Invalid assignment cleared existing reviewers');
+    $reviews->request($requestFor($owner), $draft->id);
+    try {
+        $reviews->approve($requestFor($member), $campaign->id);
+        throw new RuntimeException('Member could review a different campaign');
+    } catch (Symfony\Component\HttpKernel\Exception\HttpException $expected) {
+        $assert($expected->getStatusCode() === 403, 'Wrong review permission');
+    }
+    $reviews->approve($requestFor($member), $draft->id);
+    $assert($gate->isApproved($draft->fresh()), 'Assigned reviewer approval not recognized');
+    $settings->reviewers($requestFor($owner, $assign));
+    $assert(!$scope->exists(), 'Removing campaign reviewers failed');
+    $assert(DB::table('workspace_users')->where('workspace_id',$workspaceId)
+        ->whereIn('user_id',$memberIds)->where('role','member')->count() === 2, 'Changed workspace roles');
 
     echo "editor acceptance passed\n";
 } finally {

@@ -157,6 +157,7 @@
 @include('workbench.form-dialog')
 <script defer src="{{ asset('workbench/filters.js') }}"></script>
 <script defer src="{{ asset('workbench/forms.js') }}"></script>
+<script defer src="{{ asset('workbench/people.js') }}"></script>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
 <script defer src="{{ asset('workbench/scroll.js') }}"></script>

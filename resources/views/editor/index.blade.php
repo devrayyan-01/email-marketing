@@ -62,32 +62,56 @@
 
                 <section aria-labelledby="editor-team">
                     <h2 id="editor-team">Team review access</h2>
-                    <ul class="wb-review-team">
-                        @forelse ($team as $member)
-                            <li>
-                                <div class="wb-row-identity">
-                                    <span class="wb-row-avatar" aria-hidden="true">{{ Str::upper(Str::substr($member->name, 0, 1)) }}</span>
-                                    <span>{{ $member->name }}<small>{{ $member->email }}</small></span>
-                                </div>
-                                @if ($member->id !== auth()->id() && $member->pivot->role !== 'owner')
-                                    <form method="post" action="{{ route('editor.team.role', $member->id) }}" class="wb-action-group">
-                                        @csrf
-                                        <select name="role" class="form-control" aria-label="Role for {{ $member->name }}">
-                                            <option value="member" @selected($member->pivot->role === 'member')>Member</option>
-                                            <option value="reviewer" @selected($member->pivot->role === 'reviewer')>Reviewer</option>
-                                        </select>
-                                        <button class="btn btn-light" type="submit">Update</button>
-                                    </form>
-                                @else
-                                    <span class="wb-usage">{{ ucfirst($member->pivot->role) }}</span>
-                                @endif
-                            </li>
-                        @empty
-                            <li>No teammates yet</li>
-                        @endforelse
-                    </ul>
+                    @php
+                        $members = $team->filter(fn ($person) => $person->pivot->role === 'member')
+                            ->map(fn ($person) => $person->only('id', 'name', 'email'))->values();
+                    @endphp
+                    @if ($reviewDrafts->isNotEmpty() && $members->isNotEmpty())
+                        <form method="post" action="{{ route('editor.reviewers') }}" data-review-assignments>
+                            @csrf
+                            <label>Campaign
+                                <select class="form-control" name="campaign_id" required>
+                                    @foreach ($reviewDrafts as $draft)
+                                        <option value="{{ $draft->id }}" @selected(session('review_campaign') == $draft->id) data-selected="{{ json_encode($assignments->get($draft->id, [])) }}">{{ $draft->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <script type="application/json" data-team>@json($members)</script>
+                            @include('workbench.people-picker', ['kind' => 'team'])
+                            <p>Additional reviewers for this draft. Workspace owners and reviewers already have access.</p>
+                            <button class="btn btn-primary" type="submit" disabled>Save reviewers</button>
+                        </form>
+                    @elseif ($members->isEmpty())
+                        <p>No additional members in this workspace.</p>
+                        <a class="btn btn-light" href="{{ route('users.index') }}">Manage members</a>
+                    @else
+                        <p>No draft campaigns yet.</p>
+                    @endif
                     @if ($team->count() > 1)
-                        <p>Reviewers can approve or reject designs. They can&rsquo;t edit or send campaigns. Adding a reviewer disables API tokens without an assigned user.</p>
+                        <details class="wb-team-role">
+                            <summary>Workspace roles</summary>
+                            <form method="post" data-role-update>
+                                @csrf
+                                <label>Teammate
+                                    <select class="form-control" data-person required>
+                                        <option value="">Select a teammate</option>
+                                        @foreach ($team as $member)
+                                            @if ($member->id !== auth()->id() && $member->pivot->role !== 'owner')
+                                                <option value="{{ route('editor.team.role', $member->id) }}" data-role="{{ $member->pivot->role }}">{{ $member->name }} ({{ $member->email }})</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                </label>
+                                <label>Workspace role
+                                    <select class="form-control" name="role">
+                                        <option value="member">Member</option>
+                                        <option value="reviewer">Reviewer</option>
+                                    </select>
+                                </label>
+                                <p>Workspace reviewers cannot edit or send. Adding one disables API tokens without an assigned user.</p>
+                                <button class="btn btn-light" type="submit" disabled>Update role</button>
+                            </form>
+                        </details>
                     @endif
                 </section>
             </aside>

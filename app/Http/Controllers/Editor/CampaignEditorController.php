@@ -30,9 +30,14 @@ final class CampaignEditorController extends Controller
             ->whereIn('campaign_id', $campaigns->pluck('id'))
             ->orderByDesc('version')->get()->unique('campaign_id')->keyBy('campaign_id');
         $workspace = $request->user()->currentWorkspace();
-        $team = $workspace->users;
+        $team = $request->user()->ownsCurrentWorkspace() ? $workspace->users : collect();
+        $reviewDrafts = $team->isEmpty() ? collect() : Campaign::where('workspace_id', $workspaceId)
+            ->where('status_id', CampaignStatus::STATUS_DRAFT)->orderByDesc('id')->get(['id', 'name']);
+        $assignments = $team->isEmpty() ? collect() : DB::table('campaign_reviewers')
+            ->where('workspace_id', $workspaceId)->whereIn('campaign_id', $reviewDrafts->pluck('id'))
+            ->get()->groupBy('campaign_id')->map(fn ($rows) => $rows->pluck('user_id'));
 
-        return view('editor.index', compact('campaigns', 'reviews', 'versions', 'workspace', 'team'));
+        return view('editor.index', compact('campaigns', 'reviews', 'versions', 'workspace', 'team', 'assignments', 'reviewDrafts'));
     }
 
     public function edit(Request $request, int $id)
@@ -46,12 +51,15 @@ final class CampaignEditorController extends Controller
         $reviewRequired = (bool) DB::table('workspaces')->where('id', $workspaceId)->value('campaign_review_required');
         $role = DB::table('workspace_users')->where('workspace_id', $workspaceId)
             ->where('user_id', $request->user()->id)->value('role');
+        $canReview = in_array($role, ['owner', 'reviewer'], true) || ($role === 'member' &&
+            DB::table('campaign_reviewers')->where('workspace_id', $workspaceId)
+                ->where('campaign_id', $id)->where('user_id', $request->user()->id)->exists());
         $reviewCurrent = $review && $version
             && (int) $review->design_version_id === (int) $version->id
             && hash_equals($version->content_sha256, hash('sha256', (string) $campaign->content))
             && $campaign->template_id === null;
 
-        return view('editor.edit', compact('campaign', 'version', 'review', 'reviewCurrent', 'reviewRequired', 'role'));
+        return view('editor.edit', compact('campaign', 'version', 'review', 'reviewCurrent', 'reviewRequired', 'role', 'canReview'));
     }
 
     public function save(Request $request, RenderCampaignHtml $renderer, int $id): RedirectResponse

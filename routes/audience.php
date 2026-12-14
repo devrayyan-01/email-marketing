@@ -22,6 +22,7 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('audien
     Route::post('/forms', [AudienceController::class, 'storeForm'])->name('forms.store');
     Route::post('/forms/{form}/steps', [AudienceController::class, 'storeStep'])->name('steps.store');
     Route::post('/segments', [AudienceController::class, 'storeSegment'])->name('segments.store');
+    Route::get('/leads', [AudienceController::class, 'leads'])->name('leads');
     Route::post('/lists', [AudienceController::class, 'storeList'])->name('lists.store');
     Route::post('/segments/{segment}/refresh', [AudienceController::class, 'refreshSegment'])->name('segments.refresh');
 });

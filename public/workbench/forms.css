@@ -99,16 +99,36 @@ html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit]
     display:flex;align-items:center;gap:.6rem;cursor:pointer;margin:0;font:550 .9rem/1.4 var(--wb-font);
 }
 .wb-review-choice input {flex:none;margin:0;accent-color:var(--ui-accent);width:1rem;height:1rem}
-.wb-editor-settings p,.wb-review-team small {color:var(--ui-muted);font:400 .8125rem/1.5 var(--wb-font);margin:0}
+.wb-editor-settings p {color:var(--ui-muted);font:400 .8125rem/1.5 var(--wb-font);margin:0}
 .wb-editor-settings .wb-action-group {margin-top:.35rem}
 .wb-editor-settings > section {border-top:1px solid var(--ui-line);margin-top:1.25rem;padding-top:1.25rem}
-.wb-review-team {margin:.8rem 0 0;padding:0;list-style:none}
-.wb-review-team li {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-.wb-review-team li + li,.wb-review-team + p {margin-top:1rem}
-.wb-review-team .wb-row-identity {min-width:0;flex:1}
-.wb-review-team small {display:block}
-.wb-review-team .wb-action-group {width:100%;margin:0}
-.wb-review-team .wb-action-group .form-control {flex:1;min-width:7rem;height:2.4rem;font-size:.875rem}
+.wb-editor-settings section form {display:grid;gap:.8rem;margin-top:.85rem;min-width:0}
+.wb-editor-settings section form > label {display:grid;gap:.4rem;min-width:0;margin:0}
+.wb-editor-settings section form > button {justify-self:start}
+.wb-team-role {margin-top:1rem}
+.wb-team-role summary,#list-create .form-group summary {font-size:.875rem;cursor:pointer;color:var(--ui-muted)}
+#list-members {margin-top:.55rem}
+.mail-workbench .wb-records .empty-table-text {border:0;background:transparent;box-shadow:none;padding-block:1rem;text-transform:none;letter-spacing:normal}
+.wb-empty-label {font:400 .875rem/1.5 var(--wb-font);color:var(--ui-muted);text-transform:none;letter-spacing:normal}
+.wb-people {min-width:0;margin-top:.35rem;font:400 .875rem/1.45 var(--wb-font)}
+.wb-people-input {position:relative}
+.mail-workbench .wb-people-input input.form-control {width:100%;padding-right:2.5rem;font-size:.875rem}
+.wb-people .wb-people-toggle {position:absolute;inset:0 0 0 auto;width:2.4rem}
+.wb-people button {border:0;background:transparent;color:var(--ui-ink);padding:.35rem .5rem;font:550 .8125rem/1.4 var(--wb-font);cursor:pointer;border-radius:.45rem}
+.wb-people button:hover,.wb-people-options label:hover {background:var(--ui-soft)}
+.wb-people-panel {margin-top:.5rem;padding:.45rem;border:1px solid var(--ui-line);border-radius:.8rem;background:var(--ui-surface)}
+.wb-people [hidden] {display:none!important}
+.wb-people-tools,.wb-people-summary {display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.wb-people-tools [data-close] {margin-left:auto}
+.wb-people-options {max-height:min(14rem,31dvh);overflow:auto;overscroll-behavior:contain;color:var(--ui-muted);padding:.25rem}
+.mail-workbench .wb-people-options label {display:flex;align-items:center;gap:.65rem;cursor:pointer;margin:0;padding:.48rem;border-radius:.55rem;color:var(--ui-ink);font:500 .875rem/1.35 var(--wb-font)}
+.wb-people-options label:has(:checked) {background:color-mix(in srgb,var(--ui-accent) 10%,transparent)}
+.wb-people-options label:has(:disabled) {opacity:.65;cursor:default}
+.mail-workbench .wb-people-options input {width:1rem;height:1rem;flex:none;margin:0;accent-color:var(--ui-accent)}
+.wb-people-options span,.wb-people-summary button {min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.wb-people-options small {display:block;font-size:.78rem;color:var(--ui-muted)}
+.wb-people-summary:not(:empty) {margin-top:.55rem}
+.wb-people-summary button:not(:last-child) {background:var(--ui-soft)}
 @media(min-width:52rem) {
     .wb-editor-home:has(.wb-editor-settings) {grid-template-columns:minmax(0,1fr) minmax(19rem,36%)}
     .wb-editor-home .wb-editor-canvas {display:flex;flex-direction:column}

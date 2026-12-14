@@ -324,16 +324,6 @@
                 || document.querySelector('.wb-header h1')?.textContent.trim();
             panel.setAttribute('aria-label', title || 'Records');
         }
-        for (const empty of table.querySelectorAll('.empty-table-text')) {
-            if (empty.querySelector('a, button, .sr-only')) continue;
-            const message = document.createElement('span');
-            message.className = 'sr-only';
-            message.textContent = empty.textContent.trim();
-            const dash = document.createElement('span');
-            dash.setAttribute('aria-hidden', 'true');
-            dash.textContent = '—';
-            empty.replaceChildren(dash, message);
-        }
         for (const cell of table.querySelectorAll('tbody td')) {
             if (!cell.children.length && !cell.textContent.trim()) {
                 cell.textContent = '—';

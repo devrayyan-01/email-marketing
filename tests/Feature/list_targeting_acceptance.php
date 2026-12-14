@@ -27,6 +27,25 @@ try {
     $run = bin2hex(random_bytes(6));
     $active = Subscriber::forceCreate(['workspace_id'=>$workspace, 'email'=>"active-$run@example.test"]);
     $off = Subscriber::forceCreate(['workspace_id'=>$workspace, 'email'=>"off-$run@example.test", 'unsubscribed_at'=>now()]);
+    $active->forceFill(['first_name'=>'Lara','last_name'=>$run])->save();
+    $results=$aud->leads($request(['q'=>"Lara $run"]))->getData(true);
+    if ($results['total']!==1 || $results['items'][0]['email']!==$active->email) throw new Exception('Missing name suggestions');
+    $aud->storeList($request(['name'=>"Search $run",'all_matches'=>1,'match_query'=>$run,'except_ids'=>[$off->id]]));
+    $picked=Tag::where('workspace_id',$workspace)->where('name',"Search $run")->firstOrFail();
+    if ($picked->subscribers()->get()->modelKeys()!==[$active->id]) throw new Exception('Select matching leads except one');
+    $aud->storeList($request(['name'=>"Picker $run",'lead_ids'=>[$active->id,$off->id],'members'=>$active->email]));
+    if (Tag::where('name',"Picker $run")->firstOrFail()->subscribers()->count()!==2) throw new Exception('Picked and pasted duplicates');
+    try {
+        $aud->storeList($request(['name'=>"Missing $run",'lead_ids'=>[2147483647]]));
+        throw new Exception('Missing lead accepted');
+    } catch (Illuminate\Validation\ValidationException $expected) {}
+    $aud->storeList($request(['name'=>"Combined $run",'all_matches'=>1,'match_query'=>"Lara $run",'members'=>$off->email]));
+    if (Tag::where('name',"Combined $run")->firstOrFail()->subscribers()->count()!==2) throw new Exception('Pasted and filtered');
+    $allCount = Subscriber::where('workspace_id',$workspace)->count();
+    $start = microtime(true);
+    $aud->storeList($request(['name'=>"Entire $run",'all_matches'=>1]));
+    if (Tag::where('name',"Entire $run")->firstOrFail()->subscribers()->count()!==$allCount) throw new Exception('Workspace selection');
+    printf("Stored all %d workspace leads in %.3f seconds.\n", $allCount, microtime(true) - $start);
     $name='Audience test '.uniqid();
     $aud->storeList($request(['name'=>$name,'members'=>$active->email."\n".$off->email]));
     $list=Tag::where('workspace_id',$workspace)->where('name',$name)->firstOrFail();

@@ -1,8 +1,9 @@
 @extends('sendportal::layouts.app')
 
-@section('title', __('Messages'))
+@php($isDraft = request()->routeIs('sendportal.messages.draft'))
+@section('title', $isDraft ? __('Draft messages') : __('Messages'))
 
-@section('heading', __('Messages'))
+@section('heading', $isDraft ? __('Draft messages') : __('Messages'))
 
 @section('content')
 
@@ -10,7 +11,7 @@
 
     @component('sendportal::layouts.partials.actions')
         @slot('left')
-            <form action="{{ route('sendportal.messages.index') }}" method="GET" class="form-inline">
+            <form action="{{ url()->current() }}" method="GET" class="form-inline">
                 <div class="mr-2">
                     <input type="text" class="form-control" placeholder="Search..." name="search"
                            value="{{ request('search') }}">
@@ -40,7 +41,7 @@
                 <button type="submit" class="btn btn-light">{{ __('Search') }}</button>
 
                 @if(request()->anyFilled(['search', 'status']))
-                    <a href="{{ route('sendportal.messages.index') }}" class="btn btn-light">{{ __('Clear') }}</a>
+                    <a href="{{ url()->current() }}" class="btn btn-light">{{ __('Clear') }}</a>
                 @endif
             </form>
         @endslot
@@ -59,11 +60,13 @@
                     @if(request()->route()->named('sendportal.messages.draft'))
                         <th>{{ __('Actions') }}</th>
                         <th>
+                            @if($messages->isNotEmpty())
                             <button class="btn btn-xs btn-light" id="select-all">Select All</button>
                             <form action="{{ route('sendportal.messages.send-selected') }}" method="post" id="send-selected-form" style="display: inline-block;">
                                 @csrf
                                 <button type="submit" class="btn btn-xs btn-light">{{ __('Send Selected') }}</button>
                             </form>
+                            @endif
                         </th>
                     @endif
                 </tr>
@@ -113,8 +116,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="100%">
-                                <p class="empty-table-text">@include('workbench.empty', ['message' => __('There are no messages')])</p>
+                            <td colspan="{{ $isDraft ? 7 : 5 }}">
+                                <p class="empty-table-text">@include('workbench.empty', ['message' => request()->filled('search') ? __('No matching messages') : ($isDraft ? __('No draft messages yet') : __('No messages yet'))])</p>
                             </td>
                         </tr>
                     @endforelse

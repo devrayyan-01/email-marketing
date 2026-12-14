@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Jobs\DispatchWelcomeStep;
 use App\Services\Audience\SegmentMembership;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -109,22 +111,70 @@ final class AudienceController extends Controller
         return back()->with('success', 'Welcome step saved for future confirmations.');
     }
 
+    private function matchingLeads(int $workspace, string $search): Builder
+    {
+        $query = Subscriber::query()->where('workspace_id', $workspace);
+        if (trim($search) !== '') {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::lower(trim($search))).'%';
+            $query->whereRaw("lower(concat_ws(' ', first_name, last_name, email)) like ? escape '!'", [$pattern]);
+        }
+
+        return $query;
+    }
+
+    public function leads(Request $request): JsonResponse
+    {
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:255'], 'page' => ['integer', 'min:1', 'max:1000000']]);
+        $query = $this->matchingLeads($this->workspaceId($request), $data['q'] ?? '');
+        $page = $query->orderByDesc('id')->paginate(25, ['id', 'email', 'first_name', 'last_name', 'unsubscribed_at'], 'page', $data['page'] ?? 1);
+
+        return response()->json([
+            'items' => $page->getCollection()->map(fn ($lead) => [
+                'id' => $lead->id, 'name' => trim($lead->first_name.' '.$lead->last_name),
+                'email' => $lead->email, 'inactive' => $lead->unsubscribed_at !== null,
+            ]),
+            'total' => $page->total(), 'more' => $page->hasMorePages(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function storeList(Request $request): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required','string','max:120'], 'members' => ['nullable','string','max:100000']]);
+        $data = $request->validate([
+            'name' => ['required','string','max:120'], 'members' => ['nullable','string','max:100000'],
+            'lead_ids' => ['array'], 'lead_ids.*' => ['integer', 'min:1'],
+            'all_matches' => ['boolean'], 'match_query' => ['nullable', 'string', 'max:255'],
+            'except_ids' => ['array'], 'except_ids.*' => ['integer', 'min:1'],
+        ]);
         $workspace = $this->workspaceId($request);
-        $addresses = preg_split('/[\s,;]+/', strtolower(trim($data['members'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
-        $addresses = array_unique($addresses);
+        if ($request->has('list_workspace') && $request->integer('list_workspace') !== $workspace) {
+            throw ValidationException::withMessages(['members' => 'The workspace changed. Reopen Create list.']);
+        }
+        $addresses = array_unique(preg_split('/[\s,;]+/', strtolower(trim($data['members'] ?? '')), -1, PREG_SPLIT_NO_EMPTY));
         DB::transaction(function () use ($data, $workspace, $addresses) {
-            $members = Subscriber::where('workspace_id', $workspace)
-                ->whereIn(DB::raw('lower(email)'), $addresses)->get(['id','email']);
-            if (array_diff($addresses, $members->pluck('email')->map(fn ($email) => strtolower($email))->all())) {
+            $leads = Subscriber::query()->where('workspace_id', $workspace);
+            $ids = array_unique($data['lead_ids'] ?? []);
+            $pasted = (clone $leads)->whereIn(DB::raw('lower(email)'), $addresses)->get(['id','email']);
+            if (array_diff($addresses, $pasted->pluck('email')->map(fn ($email) => strtolower($email))->all())
+                || ($ids && (clone $leads)->whereKey($ids)->count() !== count($ids))) {
                 throw ValidationException::withMessages(['members' => 'Each address must belong to a lead in this workspace.']);
             }
+            $ids = array_merge($ids, $pasted->modelKeys());
             $tag = new Tag(['name' => $data['name']]);
             $tag->workspace_id = $workspace;
             $tag->save();
-            $tag->subscribers()->sync($members->modelKeys());
+            if ($data['all_matches'] ?? false) {
+                // Keep the entire match set in SQL, including rows beyond the suggestion page.
+                $members = $this->matchingLeads($workspace, $data['match_query'] ?? '')
+                    ->whereNotIn('id', $data['except_ids'] ?? []);
+                if ($ids) {
+                    $members->union((clone $leads)->whereKey($ids)->selectRaw('cast(? as integer) as tag_id, id', [$tag->id]));
+                }
+                $members->selectRaw('cast(? as integer) as tag_id, id', [$tag->id]);
+                $relation = $tag->subscribers();
+                DB::table($relation->getTable())->insertUsing(['tag_id', 'subscriber_id'], $members->toBase());
+            } else {
+                $tag->subscribers()->sync(array_unique($ids));
+            }
         });
         return back()->with('success', 'Audience list created.');
     }
