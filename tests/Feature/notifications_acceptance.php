@@ -19,6 +19,10 @@ $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 function verify($condition, $why) {
     if (!$condition) throw new RuntimeException($why);
 }
+set_exception_handler(static function (Throwable $e): void {
+    fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+});
 DB::beginTransaction();
 try {
     $message = DB::table('sendportal_messages')->where('workspace_id', $workspace)->whereNotNull('sent_at')->first();
@@ -52,6 +56,16 @@ try {
     verify($redirect->getTargetUrl() === route('replies.show', $id), 'Wrong destination');
     verify(!$feed->items('unread')->where('activity.event_key', 'reply:'.$id)->exists(), 'Read did not stick');
     verify((new NotificationFeed($workspace, $user->id+10000))->items('unread')->where('activity.event_key','reply:'.$id)->exists(), 'Read leaked to another user');
+    for ($i = 0; $i < 25; $i++) $reply($workspace);
+    foreach (NotificationFeed::FILTERS as $filter) {
+        $full = $feed->items($filter)->orderByDesc('event_time')->orderByDesc('record_id')
+            ->orderByDesc('activity.event_key')->pluck('activity.event_key');
+        $paged = $feed->page($filter, 2, 15);
+        verify($paged->total() === $full->count(), 'Wrong total for '.$filter);
+        verify($paged->pluck('event_key')->all() === $full->slice(15, 15)->values()->all(), 'Wrong second page for '.$filter);
+        verify($feed->latest($filter, 5)->pluck('activity.event_key')->all() === $full->take(5)->all(),
+            'Wrong recent order for '.$filter);
+    }
     $feed->markAllRead();
     $feed->markAllRead();
     verify(!$feed->items('unread')->exists(), 'Unread after marking all');

@@ -22,7 +22,7 @@ final class NotificationController extends Controller
         $filter = $request->query('filter', 'all');
         $workspaceId = $request->user()->currentWorkspaceId();
         $feed = $this->feed($request, $workspaceId);
-        $items = $feed->latest($filter)->paginate(15)->withQueryString();
+        $items = $feed->page($filter, $request->integer('page', 1), 15)->withQueryString();
         $hasUnread = $feed->items('unread')->exists();
         $filters = NotificationFeed::FILTERS;
         return response()->view('notifications.index', compact('workspaceId', 'items', 'filter', 'filters', 'hasUnread'))
@@ -32,7 +32,7 @@ final class NotificationController extends Controller
     public function recent(Request $request, int $workspace)
     {
         $feed = $this->feed($request, $workspace);
-        $items = $feed->latest()->limit(5)->get();
+        $items = $feed->latest(take: 5)->get();
         $unread = $feed->items('unread')->limit(100)->pluck('activity.event_key')->count();
         return response()->view('notifications.recent', ['workspaceId' => $workspace, 'items' => $items, 'unread' => $unread])
             ->header('Cache-Control', 'private, no-store');
