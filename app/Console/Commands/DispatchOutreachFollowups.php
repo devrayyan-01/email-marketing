@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Outreach\ReplyState;
+use App\Outreach\SequenceSchedule;
 use App\Outreach\EnrollRecipients;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -56,11 +57,7 @@ final class DispatchOutreachFollowups extends Command
                     return;
                 }
 
-                $last = DB::table('outreach_sequence_messages as mapping')
-                    ->join('outreach_sequence_steps as step', 'mapping.step_id', '=', 'step.id')
-                    ->join('sendportal_messages as message', 'mapping.message_id', '=', 'message.id')
-                    ->where('mapping.enrollment_id', $id)->orderByDesc('step.position')
-                    ->first(['step.position', 'message.id', 'message.sent_at', 'message.opened_at', 'message.clicked_at']);
+                $last = SequenceSchedule::latest($enrollment->workspace_id, [$id])->get($id);
                 if ($last && ! $last->sent_at) {
                     return;
                 }
@@ -73,19 +70,11 @@ final class DispatchOutreachFollowups extends Command
                     return;
                 }
 
-                $base = $last ? CarbonImmutable::parse($last->sent_at, 'UTC') : CarbonImmutable::parse($enrollment->started_at, 'UTC');
-                if ($now->lessThan($base->addHours($step->delay_hours))) {
+                if ($now->lessThan(SequenceSchedule::dueAt($enrollment, $step, $last))) {
                     return;
                 }
 
-                $alternate = match ($step->routing) {
-                    'split' => hexdec(substr(hash('sha256', $step->id.':'.$enrollment->subscriber_id), 0, 4)) % 2 === 1,
-                    'opened' => $last && $last->opened_at,
-                    'clicked' => $last && $last->clicked_at,
-                    'converted' => $last && DB::table('outreach_events')->where('workspace_id',$enrollment->workspace_id)
-                        ->where('message_id',$last->id)->where('event_type','conversion')->exists(),
-                    default => false,
-                };
+                $alternate = SequenceSchedule::useAlternate($enrollment, $step, $last);
                 $campaign = Campaign::query()->whereKey($alternate ? $step->alternate_campaign_id : $step->campaign_id)
                     ->where('workspace_id', $enrollment->workspace_id)->whereNotNull('email_service_id')->first();
                 if (! $campaign || ! $campaign->subject || ! $campaign->content || ! $campaign->from_email) {

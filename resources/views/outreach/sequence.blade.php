@@ -24,7 +24,7 @@
                     <td><div class="wb-inline-actions">
                         <a href="#message-{{ $step->id }}" data-form-title="Message preview" class="btn btn-sm btn-light wb-form-launch">Preview</a>
                         <a href="{{ route('sendportal.campaigns.edit',$step->campaign_id) }}" class="btn btn-sm btn-light">Edit email</a>
-                        @if(!$sequence->active && !$results->has($step->id))<a href="#rule-{{ $step->id }}" data-form-title="Delivery rule" class="btn btn-sm btn-light wb-form-launch">Set rule</a>@endif
+                        @if(!$sequence->active && !$results->has($step->id))<a href="#rule-{{ $step->id }}" data-form-title="Timing and delivery" class="btn btn-sm btn-light wb-form-launch">Timing &amp; rule</a>@endif
                     </div></td>
                 </tr>
             @empty <tr><td colspan="5">No messages yet.</td></tr>@endforelse
@@ -33,9 +33,10 @@
     <section class="wb-list-section"><header class="wb-section-heading"><div><h3>Recipients</h3><small>Automatic enrollment &middot; {{ $sourceKey ? ($source->name ?? 'Source removed') : 'Off' }}</small></div><div class="wb-action-group">
         <a href="#auto-audience" data-form-title="Automatic enrollment" class="btn btn-light wb-form-launch">Automatic enrollment</a>
         <a href="#enroll-contacts" data-form-title="Add recipients" class="btn btn-primary wb-form-launch">Add recipients</a></div></header>
-        <div class="wb-records"><table class="table"><thead><tr><th>Email address</th><th>Status</th><th>Enrolled (UTC)</th></tr></thead><tbody>
-            @forelse($recipients as $person)<tr><th scope="row">{{ $person->email }}</th><td>{{ ucfirst($person->status) }}</td><td>{{ $person->started_at }}</td></tr>
-            @empty<tr><td colspan="3">No enrolled recipients.</td></tr>@endforelse
+        <div class="wb-records"><table class="table"><thead><tr><th>Email address</th><th>Status</th><th>Next email</th><th>Due (UTC)</th><th>Enrolled (UTC)</th></tr></thead><tbody>
+            @forelse($recipients as $person)<tr><th scope="row">{{ $person->email }}</th><td>{{ ucfirst($person->status) }}</td><td>{{ $person->next_subject ?? "\u{2014}" }}</td>
+                <td>{{ $person->next_state ?? "\u{2014}" }}</td><td>{{ $person->started_at }}</td></tr>
+            @empty<tr><td colspan="5">No enrolled recipients.</td></tr>@endforelse
         </tbody></table></div>{{ $recipients->withQueryString()->links() }}
     </section>
     <section class="wb-list-section"><header class="wb-section-heading"><h3>Step performance</h3></header>
@@ -91,6 +92,9 @@
     <iframe title="Email body" sandbox referrerpolicy="no-referrer" class="wb-template-preview" srcdoc="&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; style-src 'unsafe-inline'; img-src https: data:;&quot;&gt;{{ $step->content }}"></iframe>
 </details>
 <details id="rule-{{ $step->id }}" data-form-section><summary>Delivery rule</summary><form class="wb-sequence-form" method="post" action="{{ route('outreach.steps.routing',[$sequence->id,$step->id]) }}">@csrf
+    <label>Hours after {{ $step->position == 1 ? 'enrollment' : 'the previous send' }}
+        <input class="form-control" type="number" name="delay_hours" required min="0" max="2160" value="{{ $step->delay_hours }}">
+    </label>
     <label>Delivery rule<select class="form-control" name="routing">@foreach($rules as $key=>$label)@if($step->position>1 || in_array($key,['standard','split']))<option value="{{ $key }}" @selected($step->routing===$key)>{{ $label }}</option>@endif @endforeach</select></label>
     <label>Version B email<select class="form-control" name="alternate_campaign_id"><option value="">Choose an email</option>@foreach($campaigns->where('id','!=',$step->campaign_id) as $campaign)<option value="{{ $campaign->id }}" @selected($step->alternate_campaign_id==$campaign->id)>{{ $campaign->name }}</option>@endforeach</select></label>
     <p>A/B testing splits recipients between versions. An engagement rule sends B when the previous email meets the condition, and A otherwise.</p><button class="btn btn-primary">Save rule</button>

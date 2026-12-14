@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('workflow-statuses')->group(function () {
     Route::post('{scope}', [WorkflowStatusController::class,'store'])->whereIn('scope',['campaign','contact'])->name('workflow-statuses.store');
+    Route::post('{scope}/rename', [WorkflowStatusController::class,'rename'])->whereIn('scope',['campaign','contact'])->name('workflow-statuses.rename');
     Route::post('{scope}/{record}', [WorkflowStatusController::class,'assign'])->whereIn('scope',['campaign','contact'])->whereNumber('record')->name('workflow-statuses.assign');
 });
 

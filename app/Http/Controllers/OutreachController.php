@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Outreach\DnsReadiness;
 use App\Outreach\EnrollRecipients;
+use App\Outreach\SequenceSchedule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -127,11 +128,14 @@ final class OutreachController extends Controller
         $record = DB::table('outreach_sequences')->where('workspace_id', $workspace)->find($sequence);
         abort_unless($record, 404);
         $steps = DB::table('outreach_sequence_steps as s')->join('sendportal_campaigns as c', 'c.id', '=', 's.campaign_id')
+            ->leftJoin('sendportal_campaigns as alt', fn ($join) => $join
+                ->on('alt.id','=','s.alternate_campaign_id')->on('alt.workspace_id','=','c.workspace_id'))
             ->where('s.sequence_id', $sequence)->where('c.workspace_id', $workspace)->orderBy('s.position')
-            ->get(['s.id','s.position','s.delay_hours','s.routing','s.alternate_campaign_id','c.id as campaign_id','c.subject','c.content','c.from_name','c.from_email']);
+            ->get(['s.id','s.position','s.delay_hours','s.routing','s.alternate_campaign_id','c.id as campaign_id','alt.subject as alternate_subject','c.subject','c.content','c.from_name','c.from_email']);
         $recipients = DB::table('outreach_enrollments as e')->join('sendportal_subscribers as s','s.id','=','e.subscriber_id')
             ->where('e.workspace_id',$workspace)->where('s.workspace_id',$workspace)->where('e.sequence_id',$sequence)
-            ->orderBy('s.email')->select('s.email','e.status','e.started_at')->paginate(25, ['*'], 'contacts');
+            ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(25, ['*'], 'contacts');
+        SequenceSchedule::describe($record, $recipients->getCollection(), $steps);
         $replies = DB::table('outreach_sequence_messages as m')->join('outreach_enrollments as e','e.id','=','m.enrollment_id')
             ->join('outreach_events as r','r.message_id','=','m.message_id')->where('r.workspace_id',$workspace)
             ->where('e.workspace_id',$workspace)->where('e.sequence_id',$sequence)->where('r.event_type','reply')
@@ -217,6 +221,7 @@ final class OutreachController extends Controller
     {
         $this->ownSequence($sequence);
         $data = $request->validate([
+            'delay_hours'=>['sometimes','required','integer','min:0','max:2160'],
             'routing'=>['required','in:standard,split,opened,clicked,converted'],
             'alternate_campaign_id'=>['required_unless:routing,standard','nullable','integer'],
         ]);
@@ -238,9 +243,12 @@ final class OutreachController extends Controller
                     ->whereNotNull('subject')->whereNotNull('content')->whereNotNull('from_email')->whereKey($alternate)->exists())) {
                 throw ValidationException::withMessages(['alternate_campaign_id'=>'Choose a different, complete email in this workspace.']);
             }
-            DB::table('outreach_sequence_steps')->where('id',$step)->update(['routing'=>$data['routing'],'alternate_campaign_id'=>$alternate,'updated_at'=>now()]);
+            DB::table('outreach_sequence_steps')->where('id',$step)->update([
+                'routing' => $data['routing'], 'alternate_campaign_id' => $alternate,
+                'delay_hours' => $data['delay_hours'] ?? $row->delay_hours, 'updated_at' => now(),
+            ]);
         });
-        return back()->with('success','Delivery rule saved.');
+        return back()->with('success','Timing and delivery rule saved.');
     }
 
     public function autoAudience(Request $request, int $sequence): RedirectResponse

@@ -1,6 +1,19 @@
 # Email marketing system handoff
 
-Updated 14 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
+Updated 15 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
+
+## Latest 13 requests
+
+| Request | Where to find it and what was checked |
+| --- | --- |
+| 1. Filters | Outreach > Follow-up sequences. Filters aligns with Create sequence at desktop and phone widths. |
+| 2-4. Follow-ups | Open sequence > Write email. Add the first email and repeat for subsequent messages. Choose a sender and delay for each step. Timing & rule changes a paused step before its first use. Add recipients accepts an address, list or segment. |
+| 5. Automation | Automatic enrollment watches the selected list or segment while active. Recipients shows the next subject and UTC due time, queued or paused state. The subject can change until queued if an engagement event arrives. Reply and opt-out stop later sends. |
+| 6. Advanced marketing | Timing & rule supports a deterministic A/B split or a branch based on a previous open, click or conversion. Step performance counts conversions by version. Replies opens the attributed message. |
+| 7. Tables | The account, workspace and membership layouts passed desktop and mobile checks. |
+| 8. Status labels | Leads or Campaigns > Create status. To rename an existing label, select the status in the same dialog, enter a new name and choose Rename status. Assignments are retained. Lead status and Planning status remain separate from consent and delivery. |
+| 9-11. Leads and targeting | Leads > Lists and tags > Create list. Audience tools > Create segment. Target list and Target segment both saved the selected audience on a draft and displayed it on the recipient review screen. |
+| 12-13. Delivery | The full register is below. Local preview only. Launch and production mail remain deferred. |
 
 ## What works today
 
@@ -42,6 +55,8 @@ Updated 14 December 2026. Scope covers the requests in this conversation. Later 
 The Trivio examples use a consistent modal frame, a predictable close position and enough separation between fields and actions. Its split pane fits editing and review. The customer-management reference puts search, filters and view controls on one baseline above an embedded table. Those patterns guided the workbench, together with the existing Space Grotesk and Orbitron fonts. Mailix and the form-performance reference informed analytics, Upmail informed the geography view, and Mailbox and Proline informed the template editor.
 
 ## Verification boundaries
+
+- On December 15 the full read-only browser suite, desktop and phone layout checks and nine backend acceptance checks passed. In a separate isolated database the running scheduler automatically enrolled one eligible lead and delivered the initial email and the follow-up on consecutive one-minute ticks. Both used zero-hour delays. The local inbox confirmed the expected subjects and address, with zero failed jobs.
 
 - The local journey test uses a transaction for the database fixtures. It captures real local SMTP previews, advances timestamps and submits signed synthetic events. Mailpit retains test previews. The test checks the scheduler and message handler directly. External delivery, real provider callbacks and waiting through real 24-hour delays belong to the later launch validation.
 - The scheduler runs follow-ups and campaign dispatch every minute. A/B assignment is deterministic per step and lead. For engagement rules, B goes to leads whose last message meets the condition, and A goes to the others.

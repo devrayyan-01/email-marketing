@@ -77,6 +77,12 @@ try {
     foreach ($steps as $i=>$step) {
         $controller->routing($post(['routing'=>$rules[$i], 'alternate_campaign_id'=>$alternate->id]), $sequence, $step->id);
     }
+    $timing = static fn ($hours) => $controller->routing($post([
+        'routing'=>'split', 'alternate_campaign_id'=>$alternate->id, 'delay_hours'=>$hours,
+    ]), $sequence, $steps[0]->id);
+    $timing(2);
+    checkJourney($controller->sequence($sequence)->steps->first()->delay_hours === 2, 'Edited delay was lost');
+    $timing(0);
     $leads = [];
     foreach (['yes','no','reply','optout','blocked'] as $name) {
         $leads[$name] = Subscriber::forceCreate([
@@ -96,9 +102,17 @@ try {
     checkJourney($messages($steps[0])->count() === 3, 'Initial enrollment or opt-out failed');
     $tag->subscribers()->attach($leads['no']->id);
     $tick();
+    $queued = $controller->sequence($sequence);
+    checkJourney($queued->recipients->count() === 4 && $queued->recipients->every(
+        fn ($lead) => $lead->next_state === 'Queued' && str_starts_with($lead->next_subject, $run)
+    ), 'Queued recipients missing their actual subject');
     $first = $messages($steps[0]);
     checkJourney($first->count() === 4, 'New lead was missed or duplicate was queued');
     $controller->pause($sequence);
+    try {
+        $timing(4);
+        throw new RuntimeException('Running step timing was changed');
+    } catch (Illuminate\Validation\ValidationException $expectedError) {}
     $dispatch = app(DispatchMessage::class);
     $sample = Message::findOrFail($first->first()->id);
     checkJourney($dispatch->handle($sample) === null, 'Paused message sent');
@@ -130,6 +144,14 @@ try {
             checkJourney($event($id, $type) === 'recorded' && $event($id, $type) === 'duplicate', 'Event deduplication failed');
             $tick();
             checkJourney($messages($steps[$index+1])->isEmpty(), 'Follow-up sent too soon');
+            $scheduled = $controller->sequence($sequence)->recipients->keyBy('email');
+            foreach (['yes','no'] as $branch) {
+                $lead = $scheduled[$leads[$branch]->email];
+                $expectedSubject = $branch === 'yes' ? $alternate->subject : "$run ".$rules[$index+1];
+                $sent = Message::findOrFail($batch[$leads[$branch]->id]->id)->sent_at;
+                checkJourney($lead->next_subject === $expectedSubject && $lead->due_at->equalTo($sent->copy()->addHours(24)),
+                    'Next subject or due time does not match the delivery rule');
+            }
             DB::table('sendportal_messages')->whereIn('id', $batch->pluck('id'))->update(['sent_at'=>now('UTC')->subHours(25)]);
         }
         $tick();
@@ -139,6 +161,8 @@ try {
         && $statuses->filter(fn ($status) => $status === 'complete')->count() === 2, 'Wrong final enrollment states');
     $view = $controller->sequence($sequence);
     checkJourney($view->results->flatten()->sum('converted') === 1 && $view->replies->total() === 1, 'Missing attribution');
+    checkJourney($view->recipients->every(fn ($person) => !$person->next_subject && !$person->due_at),
+        'Stopped or finished lead still shows a next email');
     $received = [];
     $items = Http::timeout(5)->get('http://mailpit:8025/preview-inbox/api/v1/search', ['query'=>'subject:'.$run])->throw()->json('messages');
     foreach ($items as $item) $received[] = $item['Subject'].'|'.$item['To'][0]['Address'];

@@ -1,7 +1,7 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # Email Marketing Current State
@@ -85,3 +85,9 @@ Leads is the display name for the existing subscriber records. Leads and Campaig
 Outreach includes a searchable sequence page, message composition, delays, recipients, automatic enrollment, pause/resume, conditional steps, deterministic A/B variants and attributed replies and conversions. Both campaign and follow-up scheduler entries run every minute. A local rollback test directly invoked the scheduler and dispatch service with simulated delays and signed events. Mailpit captured ten expected messages. External sending is deferred.
 
 The desktop and mobile workbench suite passed, including search focus during a live refresh. Additional checks covered account table widths, Outreach filters, dialog spacing and report colors in both themes. Analytics, campaigns, editor, workspace notifications, outreach, bulk enrollment and the journey checks passed. See [[marketing-system-handoff]] for the request register and verification boundaries.
+
+## Follow-up schedule and status labels, December 15
+
+Outreach displays the next subject and UTC due time using the same rules as dispatch. Timing and delivery rules can change on paused steps before first use. Status labels can be renamed in the Leads and Campaigns status dialog without losing assignments.
+
+Nine local acceptance checks and the desktop and phone browser checks passed. In a separate test stack, automatic list enrollment produced the expected initial message and follow-up on consecutive scheduler ticks in Mailpit, with no failed jobs. The four-step test used synthetic engagement events and accelerated delays. External delivery and launch remain deferred. See [[marketing-system-handoff]].

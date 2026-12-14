@@ -16,6 +16,30 @@ final class WorkflowStatusController extends Controller
         return back()->with('success','Status available in this workspace.');
     }
 
+    public function rename(Request $request, string $scope)
+    {
+        $data = $request->validate([
+            'status_id' => ['required','integer','min:1'],
+            'name' => ['required','string','max:64'],
+        ]);
+        $workspace = $request->user()->currentWorkspaceId();
+        $name = trim($data['name']);
+        $normalized = mb_strtolower($name);
+        DB::transaction(function () use ($workspace, $scope, $data, $name, $normalized) {
+            $statuses = DB::table('workflow_statuses')->where('workspace_id', $workspace)->where('scope', $scope);
+            $current = (clone $statuses)->lockForUpdate()->find($data['status_id']);
+            if (!$current) {
+                throw ValidationException::withMessages(['status_id'=>'Choose a status in this workspace.']);
+            }
+            if ($name === '' || (clone $statuses)->where('normalized', $normalized)->where('id', '!=', $current->id)->exists()) {
+                throw ValidationException::withMessages(['name'=>'Enter a unique status name.']);
+            }
+            $statuses->where('id', $current->id)->update(['name'=>$name, 'normalized'=>$normalized]);
+        });
+
+        return back()->with('success', 'Status renamed.');
+    }
+
     public function assign(Request $request, string $scope, int $record)
     {
         $workspace = $request->user()->currentWorkspaceId();
