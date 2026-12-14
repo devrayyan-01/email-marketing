@@ -189,6 +189,21 @@ try {
     $broadcastRequest = $makeRequest('POST', '/broadcasting/auth', 'broadcasting.auth');
     $assert($middleware->handle($broadcastRequest, static fn () => 'allowed') === 'allowed', 'reviewer cannot authenticate Reverb');
 
+    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+    $owner = User::findOrFail($ownerId);
+    $owner->current_workspace_id = $workspaceId;
+    foreach ([$owner, $reviewer] as $actor) {
+        Illuminate\Support\Facades\Auth::setUser($actor);
+        $response = $kernel->handle(Illuminate\Http\Request::create('/editor'));
+        $assert($response->getStatusCode() === 200, 'Campaign picker did not render');
+        $html = $response->getContent();
+        $assert(substr_count($html, 'id="editor-drafts"') === 1, 'Expected one draft picker');
+        $assert(str_contains($html, 'href="'.route('editor.campaigns.edit', $draft->id).'"'), 'Draft link missing');
+        $assert(str_contains($html, 'name="campaign_review_required"') === ($actor === $owner), 'Review settings visibility');
+        $assert(str_contains($html, 'action="'.route('editor.team.role', $reviewerId).'"') === ($actor === $owner), 'Team access visibility');
+        $assert(str_contains($html, 'href="'.route('sendportal.campaigns.create').'"') === ($actor === $owner), 'Creation access');
+    }
+
     echo "editor acceptance passed\n";
 } finally {
     DB::rollBack();

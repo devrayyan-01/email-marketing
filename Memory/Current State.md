@@ -105,3 +105,7 @@ Lead lists share a compact tag with a consistent color per list ID. Notification
 The migration ran locally and the updated files and built browser bundle were copied into the running email container. A future container recreation must use an image built from current source. Docker stayed running during cache cleanup. No production launch or external alert delivery was configured.
 
 Focused desktop and phone checks passed for the bell, filters and tags. A simulated socket event refreshed the real notification endpoint. The notification feed, workspace events, list targeting and status acceptance checks passed. See [[marketing-system-handoff]].
+
+## Campaign editor dialog, December 15
+
+The campaign picker pairs a draft list and a workspace owner review pane inside the shared glass dialog. At phone widths the sections stack and draft actions sit below the name. The editor acceptance test checked draft navigation and owner and reviewer access in a rolled-back transaction. Headless checks covered empty and populated layouts from 320 to 1440 pixels, including a long title, team controls and the transition to New campaign. The running backend received the updated view and stylesheet without a restart.

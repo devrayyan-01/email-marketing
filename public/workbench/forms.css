@@ -76,6 +76,59 @@ html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit]
 @media(min-width:62rem) {
     html[data-form-layout=canvas] .wb-editor-layout {grid-template-columns:minmax(0,1fr) minmax(14rem,22%)}
 }
+/* Campaign picker shares the dialog header and gutters with the design canvas. */
+.wb-editor-home {grid-template-columns:minmax(0,1fr);font:500 .9rem/1.45 var(--wb-font)}
+.wb-editor-home .wb-section-heading {margin-bottom:1rem}
+.wb-editor-home h2 {margin:0;font:650 1.05rem/1.35 var(--wb-font);color:var(--ui-text)}
+.wb-editor-home .wb-section-heading .btn {display:inline-flex;gap:.45rem}
+.wb-editor-home .wb-section-heading i {font-size:.75rem}
+.wb-editor-home .wb-records tbody th {overflow-wrap:anywhere}
+.wb-editor-home .wb-records tr > :last-child {text-align:right}
+.wb-drafts-empty {
+    display:grid;place-content:center;justify-items:center;gap:.75rem;min-height:10rem;
+    color:var(--ui-muted);font-size:.9rem;
+}
+.wb-drafts-empty i {
+    display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:.85rem;
+    background:var(--ui-soft);color:var(--ui-ink);font-size:1.1rem;
+}
+.wb-editor-settings {min-width:0;border-top:1px solid var(--ui-line);padding-top:1.25rem}
+.wb-editor-settings form {margin:0}
+.wb-editor-settings > form {display:grid;gap:.55rem;margin-top:.85rem}
+.wb-editor-settings .wb-review-choice {
+    display:flex;align-items:center;gap:.6rem;cursor:pointer;margin:0;font:550 .9rem/1.4 var(--wb-font);
+}
+.wb-review-choice input {flex:none;margin:0;accent-color:var(--ui-accent);width:1rem;height:1rem}
+.wb-editor-settings p,.wb-review-team small {color:var(--ui-muted);font:400 .8125rem/1.5 var(--wb-font);margin:0}
+.wb-editor-settings .wb-action-group {margin-top:.35rem}
+.wb-editor-settings > section {border-top:1px solid var(--ui-line);margin-top:1.25rem;padding-top:1.25rem}
+.wb-review-team {margin:.8rem 0 0;padding:0;list-style:none}
+.wb-review-team li {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.wb-review-team li + li,.wb-review-team + p {margin-top:1rem}
+.wb-review-team .wb-row-identity {min-width:0;flex:1}
+.wb-review-team small {display:block}
+.wb-review-team .wb-action-group {width:100%;margin:0}
+.wb-review-team .wb-action-group .form-control {flex:1;min-width:7rem;height:2.4rem;font-size:.875rem}
+@media(min-width:52rem) {
+    .wb-editor-home:has(.wb-editor-settings) {grid-template-columns:minmax(0,1fr) minmax(19rem,36%)}
+    .wb-editor-home .wb-editor-canvas {display:flex;flex-direction:column}
+    .wb-drafts-empty {flex:1;padding-bottom:2rem}
+    .wb-editor-settings {border:0;border-left:1px solid var(--ui-line);padding:0 0 0 1.5rem}
+    .wb-editor-settings > h2 {display:flex;align-items:center;min-height:2.4rem}
+}
+@media(max-width:32rem) {
+    .wb-editor-home .wb-section-heading .btn {width:100%}
+    .wb-drafts-empty {min-height:6rem}
+    .wb-editor-home .wb-records table,.wb-editor-home .wb-records tbody {display:block}
+    .mail-workbench .wb-editor-home .wb-records table > thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .wb-editor-home .wb-records table > tbody > tr {
+        display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.55rem;
+        height:auto;padding-block:.85rem;border-top:1px solid var(--ui-line);
+    }
+    .wb-editor-home .wb-records table > tbody > tr > :is(th,td) {padding:0;border:0}
+    .wb-editor-home .wb-records tbody th {grid-column:1/-1}
+    .wb-editor-home .wb-records tbody td:first-of-type {color:var(--ui-muted);font-size:.8125rem}
+}
 @keyframes wb-form-enter {from {opacity:0;transform:scale(.97)} to {opacity:1;transform:scale(1)}}
 @media (max-width:42rem) {
     #wb-form-dialog {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem)}

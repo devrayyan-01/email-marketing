@@ -888,7 +888,17 @@ def verify_forms(page, base_url, nav):
     close_form(campaign)
     editor = page.locator("main .campaign-editor-link")
     picker = open_form(editor, "Campaign editor")
-    picker.get_by_role("link", name="Create campaign").click()
+    drafts = picker.get_by_role("heading", name="Draft campaigns", exact=True)
+    expect(drafts).to_have_count(1)
+    create = picker.get_by_role("link", name="Create campaign")
+    expect(create).to_be_visible()
+    if picker.locator("html").evaluate("el => innerWidth >= 832"):
+        title, action = drafts.bounding_box(), create.bounding_box()
+        assert abs(title["y"] + title["height"]/2 - action["y"] - action["height"]/2) < 2, "Misaligned campaign picker"
+    if picker.locator("#editor-review").count():
+        expect(picker.get_by_role("checkbox", name="Require design approval")).to_be_visible()
+        expect(picker.get_by_role("heading", name="Team review access")).to_be_visible()
+    create.click()
     expect(page.get_by_role("dialog", name="New campaign")).to_be_visible()
     close_form(editor)
 
