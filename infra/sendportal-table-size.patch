@@ -76,3 +76,14 @@
      }
  
      /**
+--- a/vendor/mettle/sendportal-core/src/Http/Controllers/Subscribers/SubscribersController.php
++++ b/vendor/mettle/sendportal-core/src/Http/Controllers/Subscribers/SubscribersController.php
+@@ -43,7 +43,7 @@
+         $subscribers = $this->subscriberRepo->paginate(
+             Sendportal::currentWorkspaceId(),
+             'email',
+-            ['tags'],
++            ['tags:id,name'],
+             50,
+             request()->all()
+         )->withQueryString();

@@ -38,7 +38,18 @@ try {
         check(DB::table($table)->where('id',$row->id)->value('workflow_status_id')===null,'Status not cleared');
     }
     foreach (['/subscribers'=>'Leads','/subscribers/create'=>'Create lead','/tags'=>'Target list','/campaigns'=>'Planning status'] as $url=>$label) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
         $res=$kernel->handle(Request::create($url));
+        DB::disableQueryLog();
+        if ($url === '/subscribers') {
+            $tagLoads = collect(DB::getQueryLog())->pluck('query')->filter(
+                fn ($sql) => str_contains($sql, 'pivot_subscriber_id') && str_contains($sql, 'sendportal_tags')
+            );
+            check($tagLoads->isNotEmpty(), 'Missing eager-loaded lead tags');
+            check(!$tagLoads->contains(fn ($sql) => str_contains($sql, 'subscribers_count')),
+                'Lead rows recounted all subscribers for every attached tag');
+        }
         check($res->getStatusCode()===200 && str_contains($res->getContent(),$label),"Page missing expected label on ".$url." HTTP ".$res->getStatusCode());
     }
     echo "Workspace statuses created, renamed, assigned, cleared, rejected for wrong scope. Leads, Add lead, Lists and tags targeting, and Campaigns pages rendered.\n";
