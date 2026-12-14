@@ -97,3 +97,11 @@ Nine local acceptance checks and the desktop and phone browser checks passed. In
 Spacing belongs to action groups. The popup trigger no longer has a bottom margin. Leads, Lists and tags, lead details and Profile use aligned button groups with two columns on phones. Workspace and API token creation now sit with their table headings. On narrow screens the workspace switcher uses its icon to leave room for the title.
 
 Alignment and overflow checks passed on ten pages from 320 to 1440 pixels and on lead details at 390 and 1440 pixels. Browser checks exercised the import and export menu and the status, list, workspace and token dialogs in light and dark themes. The standard workbench test now checks alignment and section insets.
+
+## Tags and notifications, December 15
+
+Lead lists share a compact tag with a consistent color per list ID. Notifications is a main tab with a five-item header menu. Replies, pending and sent email, delivery outcomes, leads and unsubscribes come from workspace records. Read markers are scoped to workspace, user and event. Existing records start unread. A live workspace event and a reconnect refresh the bell.
+
+The migration ran locally and the updated files and built browser bundle were copied into the running email container. A future container recreation must use an image built from current source. Docker stayed running during cache cleanup. No production launch or external alert delivery was configured.
+
+Focused desktop and phone checks passed for the bell, filters and tags. A simulated socket event refreshed the real notification endpoint. The notification feed, workspace events, list targeting and status acceptance checks passed. See [[marketing-system-handoff]].

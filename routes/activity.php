@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\WorkspaceActivityController;
 use App\Http\Controllers\ReplyController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
@@ -28,6 +29,12 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function
         ->whereNumber('workspace')->where('country', '[A-Z]{2}')->name('dashboard.country-leads');
     Route::get('/campaigns/workbench/live/{workspace}', [\App\Http\Controllers\CampaignWorkbenchController::class, 'live'])->whereNumber('workspace')->name('campaigns.live');
     Route::get('/campaigns/workbench/thumbnail/{campaign}', [\App\Http\Controllers\CampaignThumbnailController::class, 'show'])->whereNumber('campaign')->name('campaigns.thumbnail');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::prefix('notifications/{workspace}')->where(['workspace' => '[0-9]+'])->name('notifications.')->group(function () {
+        Route::get('recent', [NotificationController::class, 'recent'])->name('recent');
+        Route::post('read-all', [NotificationController::class, 'readAll'])->name('read-all');
+        Route::post('open/{key}', [NotificationController::class, 'open'])->name('open');
+    });
     Route::get('/replies', [ReplyController::class, 'index'])->name('replies.index');
     Route::view('/replies/example', 'workbench.record-empty', ['label' => 'Reply details', 'noun' => 'reply'])->name('replies.example');
     Route::get('/replies/snapshot/{workspace}', [ReplyController::class, 'snapshot'])->whereNumber('workspace')->name('replies.snapshot');

@@ -31,7 +31,7 @@ final class ReviewerReadOnly
         }
 
         if (! $request->isMethodSafe()
-            && ! $request->routeIs('logout')
+            && ! $request->routeIs('logout', 'notifications.open', 'notifications.read-all')
             && ! $request->is('broadcasting/auth')
             && ! $request->routeIs('editor.reviews.approve', 'editor.reviews.reject')) {
             abort(403, 'Reviewers can only review campaigns.');

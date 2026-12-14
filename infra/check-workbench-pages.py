@@ -28,7 +28,7 @@ def open_page(page, url, shell=True):
         expect(page.locator(".wb-header h1")).to_be_visible()
         secondary = page.locator(".mail-sidebar #workspace-secondary-navigation")
         if not secondary.count():
-            assert urlparse(page.url).path.rstrip("/") in ("/outreach", "/audience", "/email-services", "/email_services", "/users")
+            assert urlparse(page.url).path.rstrip("/") in ("/notifications", "/outreach", "/audience", "/email-services", "/email_services", "/users")
             expect(page.locator("html")).to_have_attribute("data-secondary", "closed")
             assert_header_geometry(page, url)
             return response
@@ -994,12 +994,22 @@ def verify(base_url, email, password, channel):
             assert_no_visible_overflow(page, "campaign reports desktop")
             nav = {link.get_attribute("aria-label"): link.get_attribute("href") for link in page.locator(".mail-sidebar-nav .wb-nav-link").all()}
             assert "Dashboard" in nav and "Analytics" in nav and "Campaigns" in nav, f"Main navigation incomplete: {nav}"
+            assert "Notifications" in nav
+            bell = page.locator(".wb-bell")
+            bell.locator("summary").click()
+            expect(bell.locator("[data-unread]")).to_be_visible()
+            expect(bell.locator(".wb-notice-all")).to_have_attribute("href", nav["Notifications"])
+            page.keyboard.press("Escape")
+            expect(bell.locator(".wb-popover")).not_to_be_visible()
             assert "Campaign editor" not in nav, "Editor still occupies a sidebar slot"
             menu_links = verify_menus(page)
             for label, href in {**nav, **menu_links}.items():
                 if label == "Dashboard":
                     continue
                 open_page(page, urljoin(base_url, href))
+                if label == "Notifications":
+                    expect(page.locator('.wb-notices nav a[aria-current="page"]')).to_have_text("All")
+                    expect(page.locator('.wb-notices .wb-notice-list')).to_be_visible()
                 verify_font_and_header(page, font)
                 assert_no_visible_overflow(page, f"{label} desktop")
                 if label == "Analytics":

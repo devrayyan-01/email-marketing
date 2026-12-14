@@ -1,0 +1,64 @@
+/* Workspace bell and inbox */
+.wb-header .wb-bell {flex:none;margin-left:auto}
+[data-dashboard-header] .wb-bell,.wb-header .wb-bell + .wb-switcher {margin-left:0}
+.wb-bell summary {
+    position:relative;justify-content:center;width:2.4rem;height:2.4rem;
+    color:var(--ui-text);border-radius:50%;
+}
+.wb-bell summary:hover,.wb-bell[open] summary {background:var(--ui-raised)}
+.wb-bell-count {
+    position:absolute;top:-.05rem;left:1.35rem;min-width:1rem;padding:0 .22rem;border-radius:1rem;
+    font:700 .65rem/1rem var(--wb-font);background:var(--ui-accent);color:var(--ui-on-accent);text-align:center;
+}
+.mail-workbench .wb-bell .wb-popover {
+    background:var(--ui-surface);
+    right:0;top:calc(100% + .8rem);width:24rem;max-width:calc(100vw - 3rem);
+    max-height:min(34rem,75dvh);overscroll-behavior:contain;
+}
+.wb-notices,.wb-bell .wb-popover {font:400 .9rem/1.45 var(--wb-font);color:var(--ui-text)}
+.wb-notice-tools,.wb-notice-tools nav {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.wb-notice-tools {justify-content:space-between;margin-bottom:1rem}
+.wb-notice-tools nav a {
+    padding:.48rem .7rem;border-radius:.55rem;color:var(--ui-muted);font-weight:550;text-decoration:none;
+}
+.wb-notice-tools nav a:is(:hover,[aria-current]) {background:var(--ui-raised);color:var(--ui-text)}
+.wb-bell .wb-notice-tools {margin:0;padding:.6rem .75rem}
+.wb-notice-tools form,.wb-notice-list form {margin:0;border:0}
+.wb-notice-tools [data-read-all] button.btn {font-size:.8rem;min-height:2rem;padding:.3rem .6rem;line-height:1.35}
+.wb-notice-list {list-style:none;padding:0;margin:0}
+.wb-notice-list li {border-top:1px solid color-mix(in srgb,var(--ui-line) 60%,transparent)}
+.wb-notice-list .wb-notice-item {
+    width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.85rem;
+    background:transparent;border:0;padding:.95rem .75rem;border-radius:.55rem;text-align:left;
+    font:inherit;cursor:pointer;color:var(--ui-text);
+}
+.wb-notice-list .wb-notice-item:hover {background:var(--ui-raised)}
+.wb-notice-icon {
+    position:relative;display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.75rem;
+    background:var(--ui-raised);color:var(--ui-muted);
+}
+[data-new] .wb-notice-icon {background:var(--ui-soft);color:var(--ui-ink)}
+[data-new] .wb-notice-icon::after {
+    content:'';position:absolute;top:0;right:0;width:.5rem;height:.5rem;
+    border-radius:50%;background:var(--ui-ink);
+}
+.wb-notice-copy {display:grid;min-width:0;gap:.14rem}
+.wb-notice-copy > span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ui-muted);font-size:.85rem}
+.wb-notice-item time {font-size:.76rem;color:var(--ui-muted);white-space:nowrap}
+.wb-notice-empty {text-align:center;padding:2rem 1rem;color:var(--ui-muted)}
+.wb-bell .wb-notice-all {border-top:1px solid var(--ui-line);font-weight:600;font-size:.84rem}
+.wb-bell .wb-notice-list .wb-notice-item {padding:.72rem .6rem;gap:.6rem;font-size:.84rem}
+.wb-bell .wb-notice-copy > span {font-size:.78rem}
+@media (max-width:64rem) {
+    .wb-header .wb-bell {position:static}
+    .wb-bell .wb-popover {top:calc(100% + .4rem)}
+}
+@media (max-width:32rem) {
+    .wb-notice-list .wb-notice-item {grid-template-columns:auto minmax(0,1fr);gap:.15rem .65rem;padding:.8rem .25rem}
+    .wb-notice-icon {grid-row:span 2}
+    .wb-notice-item time {grid-column:2}
+    .wb-bell .wb-notice-list .wb-notice-item {row-gap:.1rem}
+    [data-dashboard-header].wb-header {gap:.22rem;padding-inline:.35rem}
+    [data-dashboard-header] .wb-switcher summary {padding-inline:.2rem}
+    [data-dashboard-header] .wb-switcher summary i {display:none}
+}

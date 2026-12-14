@@ -18,6 +18,7 @@
         ['Leads', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
         ['Messages', 'sendportal.messages.index', 'sendportal.messages.*', 'envelope'],
         ['Replies', 'replies.index', 'replies.*', 'reply'],
+        ['Notifications', 'notifications.index', 'notifications.*', 'bell'],
     ];
     if ($isOwner) {
         $links[] = ['Outreach', 'outreach.index', 'outreach.*', 'share-alt'];
@@ -111,6 +112,15 @@
                 <h1>@hasSection('heading')@yield('heading')@else{{ request()->routeIs('outreach.*') ? 'Outreach' : $title }}@endif</h1>
             @endif
             @if($workspace)
+            <details class="wb-menu wb-bell" data-recent="{{ route('notifications.recent', $workspace->id) }}">
+                <summary title="Notifications" aria-label="Notifications">
+                    @include('workbench.nav-icon', ['icon' => 'bell'])
+                    <span class="wb-bell-count" hidden></span>
+                </summary>
+                <div class="wb-popover">
+                    <a href="{{ route('notifications.index') }}">All notifications</a>
+                </div>
+            </details>
             <details class="wb-switcher wb-menu">
                 <summary title="Switch workspace" aria-label="Switch workspace">@if($isDashboard)<span class="dashboard-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>@else<i class="fas fa-layer-group" aria-hidden="true"></i><span>{{ $workspace->name }}</span>@endif<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                 <div class="wb-popover">@foreach($user->workspaces as $option)

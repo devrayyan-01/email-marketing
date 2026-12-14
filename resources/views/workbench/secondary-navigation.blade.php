@@ -7,6 +7,7 @@
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
         'subscribers' => ['Leads', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All leads', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
         'messages' => ['Messages', ['sendportal.messages.*'], [['All messages', 'sendportal.messages.index'], ['Draft messages', 'sendportal.messages.draft']]],
+        'notifications' => ['Notifications', ['notifications.*'], [['All notifications', 'notifications.index']]],
         'replies' => ['Replies', ['replies.*'], [['All replies', 'replies.index']]],
         'outreach' => ['Outreach', ['outreach.*'], [['Outreach', 'outreach.index']]],
         'audience' => ['Audience tools', ['audience.*'], [['Audience tools', 'audience.index']]],

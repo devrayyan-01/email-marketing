@@ -2,7 +2,15 @@
 
 Updated 15 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
 
-## Latest 13 requests
+## Notifications and list tags
+
+Open [Notifications](https://localhost:8443/notifications) from the sidebar or the header bell. The bell shows the five latest events and caps the unread badge at 99+. Filter the full list by unread items, replies, messages, delivery or leads. Opening an event marks it read for that user and opens its source. Mark all as read covers the entire current workspace for the signed-in user.
+
+The feed includes existing records. A sent message replaces its pending entry. The app uses its existing workspace event stream and stored message, lead and reply data. Delivery feedback and incoming replies depend on provider ingestion. No additional mailbox connection or outbound alert service is configured.
+
+Lead tags use the Trivio chip shape. Each list has a stable dot color derived from its ID. The same tag appears in lead records, lists, audience tools and campaign recipient review. Status and consent stay separate.
+
+## Original 13 requests
 
 | Request | Where to find it and what was checked |
 | --- | --- |

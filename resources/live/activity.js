@@ -5,6 +5,9 @@ import Pusher from 'pusher-js';
 import {liveWorkspacePage} from './workspace-page';
 import {installRatePicker, preservePicker} from './rate-picker';
 
+import {notificationBar} from './notifications';
+
+const updateNotifications = notificationBar();
 const root = document.getElementById('workspace-activity');
 const status = document.getElementById('activity-status');
 const overview = document.getElementById('overview-live');
@@ -441,6 +444,7 @@ if (context) {
             leaveWorkspace();
         })
         .listen('.workspace.activity', (snapshot) => {
+            updateNotifications();
             pageUpdates?.update(Number(snapshot.revision));
             apply(snapshot);
             if (panel && Number(snapshot.revision) > requestedPanelRevision) {
@@ -449,6 +453,7 @@ if (context) {
             }
         })
         .subscribed(async () => {
+            if (subscription) updateNotifications();
             const generation = ++subscription;
             connected = true;
             pageUpdates?.connect();
