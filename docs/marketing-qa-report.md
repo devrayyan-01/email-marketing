@@ -4,6 +4,20 @@
 
 **The tested marketing journey passed in Edge.** A visitor signed up, confirmed ownership through the local inbox, received a personalized welcome email and opted out. The same address stayed subscribed in the other workspace. Load tests identified latency under concurrent use. These results do not establish production capacity.
 
+## Follow-up records and people pickers
+
+The QA owner starts in Business. [Follow-up sequence](https://localhost:19443/outreach/browse/details), [Audience](https://localhost:19443/audience) and [Campaigns](https://localhost:19443/campaigns) reflect the current workspace.
+
+- Edge checked 32 navigation destinations in each workspace. The earlier outreach tests used rolled-back records. Both workspaces now retain one paused three-step sequence, two recipients with historical activity, a reply, a source list and a segment. Each example report has six recipients, three opens, two clicks, one bounce and one unsubscribe. Both clicked URLs appear in the report.
+- The current Business totals are 50,511 leads and 82,512 messages. Agency has 13 leads and 12 messages. These totals supersede the counts in the original load run below. The historical examples are synthetic. No external delivery occurred.
+- Create list supports name and email search, multiple picks, pasting addresses and choosing every match across pages. Edge saved five distinct leads in **QA example - Product update leads** after excluding one of six matching records. The sequence recipient picker accepts one lead or an existing audience. Creating a list does not change subscription consent.
+- A full-workspace insert originally ran for more than 60 seconds before cancellation. PostgreSQL now updates the workspace once per bulk membership statement. Two rolled-back acceptance runs stored 50,513 memberships in 1.673 s and 4.390 s, including two temporary leads. These timings measure list creation and count verification.
+- In the campaign editor, the workspace owner can assign additional members to a specific draft. Edge confirmed that two assignments persisted after reload and could be removed. No temporary assignments remain. Agency has only the owner, so its editor links to member management. The existing workspace-wide role controls are separate.
+- A shared script replaced empty messages with a dash. Draft messages and pending invitations now retain visible empty states. No unsent messages or invitations were generated to fill these views.
+- Application code and the two migrations were applied to both local installations. A separate read-only Edge pass checked eight main-app destinations, including opening the list picker from Audience and Lists and tags. Example records exist only on port 19443.
+
+After the volume and workspace fixtures, run `php infra/tests/marketing_examples.php` inside the isolated QA backend. The script checks the local QA URL and simulation flag. The owner must be in Business for `py -3 infra/tests/marketing_pickers.py` from the project root.
+
 ## Inspect the saved data
 
 [Open QA](https://localhost:19443) on the host computer. QA is a separate installation from the [main local app](https://localhost:8443). Use the QA owner account and switch workspaces from the header. Each installation keeps its own database. The test certificate may require local trust.
