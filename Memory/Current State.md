@@ -109,3 +109,9 @@ Focused desktop and phone checks passed for the bell, filters and tags. A simula
 ## Campaign editor dialog, December 15
 
 The campaign picker pairs a draft list and a workspace owner review pane inside the shared glass dialog. At phone widths the sections stack and draft actions sit below the name. The editor acceptance test checked draft navigation and owner and reviewer access in a rolled-back transaction. Headless checks covered empty and populated layouts from 320 to 1440 pixels, including a long title, team controls and the transition to New campaign. The running backend received the updated view and stylesheet without a restart.
+
+## Browser and volume testing, December 15
+
+A loopback-only QA installation on port 19443 holds synthetic Business history and the Agency browser examples. The main app remains on 8443. Confirmed signup, local personalized welcome delivery, cross-workspace unsubscribe isolation, signed replies and live reconnection passed. The volume fixture contains 50,000 generated leads, 24 test users and 82,500 historical messages. The final load pass completed 290 authenticated page requests across 1, 4, 8 and 16 concurrent clients. At 16 clients the 95th percentile was 6.55 seconds. Earlier timeout attempts and remaining limitations are recorded in [[marketing-qa-report]].
+
+Lead listing and filter queries skip unused tag counts. Recent notifications limit sorted results per source. Template block insertion waits for the canvas and thumbnails use a scaled viewport. The country selector uses the available header space. Verified changes were copied into running containers. Rebuild from source before recreating them. No external delivery or public launch. The only configured remote remains the third-party upstream.

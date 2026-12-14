@@ -1,0 +1,413 @@
+{
+  "10k baseline": [
+    {
+      "users": 1,
+      "ok": 10,
+      "rps": 4.71,
+      "p50_ms": 106.35,
+      "p95_ms": 1071.01,
+      "max_ms": 1071,
+      "max_bytes": 155081,
+      "path_p95": {
+        "/": 180.15,
+        "/analytics": 121.73,
+        "/dashboard/records": 106.35,
+        "/campaigns/sent": 213.01,
+        "/subscribers": 1071.01,
+        "/messages": 102.89,
+        "/templates": 54.15,
+        "/replies": 65.95,
+        "/notifications": 112.81,
+        "/notifications/1/recent": 88.5
+      }
+    },
+    {
+      "users": 4,
+      "ok": 40,
+      "rps": 6.19,
+      "p50_ms": 324.32,
+      "p95_ms": 2735.02,
+      "max_ms": 3175,
+      "max_bytes": 155081,
+      "path_p95": {
+        "/": 771.92,
+        "/analytics": 501.17,
+        "/dashboard/records": 349.95,
+        "/campaigns/sent": 563.93,
+        "/subscribers": 3175.03,
+        "/messages": 465.63,
+        "/templates": 415.57,
+        "/replies": 536.78,
+        "/notifications": 508.76,
+        "/notifications/1/recent": 628.93
+      }
+    },
+    {
+      "users": 8,
+      "ok": 80,
+      "rps": 6.4,
+      "p50_ms": 683.06,
+      "p95_ms": 5249.81,
+      "max_ms": 7043,
+      "max_bytes": 155081,
+      "path_p95": {
+        "/": 1676.22,
+        "/analytics": 1157.68,
+        "/dashboard/records": 943.42,
+        "/campaigns/sent": 1682.99,
+        "/subscribers": 7042.68,
+        "/messages": 578.25,
+        "/templates": 502.22,
+        "/replies": 914.88,
+        "/notifications": 1705.81,
+        "/notifications/1/recent": 1311.38
+      }
+    }
+  ],
+  "10k lead rows fixed": [
+    {
+      "users": 1,
+      "ok": 10,
+      "rps": 2.6,
+      "p50_ms": 321.87,
+      "p95_ms": 763.79,
+      "max_ms": 764,
+      "max_bytes": 155081,
+      "path_p95": {
+        "/": 228.08,
+        "/analytics": 212.46,
+        "/dashboard/records": 327.34,
+        "/campaigns/sent": 525.98,
+        "/subscribers": 763.79,
+        "/messages": 321.87,
+        "/templates": 211.6,
+        "/replies": 261.44,
+        "/notifications": 573.32,
+        "/notifications/1/recent": 407.55
+      }
+    },
+    {
+      "users": 4,
+      "ok": 40,
+      "rps": 7.08,
+      "p50_ms": 542.35,
+      "p95_ms": 911.84,
+      "max_ms": 1083,
+      "max_bytes": 155081,
+      "path_p95": {
+        "/": 606.52,
+        "/analytics": 575.68,
+        "/dashboard/records": 733.46,
+        "/campaigns/sent": 1032.93,
+        "/subscribers": 1082.72,
+        "/messages": 561.76,
+        "/templates": 610.04,
+        "/replies": 383.64,
+        "/notifications": 824.93,
+        "/notifications/1/recent": 581.7
+      }
+    },
+    {
+      "users": 8,
+      "ok": 80,
+      "rps": 15.29,
+      "p50_ms": 484.06,
+      "p95_ms": 901.53,
+      "max_ms": 973,
+      "max_bytes": 155081,
+      "path_p95": {
+        "/": 720.58,
+        "/analytics": 578.13,
+        "/dashboard/records": 618.35,
+        "/campaigns/sent": 858.68,
+        "/subscribers": 916.42,
+        "/messages": 473.41,
+        "/templates": 429.98,
+        "/replies": 494.98,
+        "/notifications": 973.21,
+        "/notifications/1/recent": 707.1
+      }
+    }
+  ],
+  "50k partial run": [
+    {
+      "users": 1,
+      "ok": 10,
+      "rps": 1.86,
+      "p50_ms": 401.0,
+      "p95_ms": 1341.63,
+      "max_ms": 1342,
+      "max_bytes": 166953,
+      "path_p95": {
+        "/": 401.0,
+        "/analytics": 238.99,
+        "/dashboard/records": 252.49,
+        "/campaigns/sent": 442.45,
+        "/subscribers": 993.97,
+        "/messages": 403.8,
+        "/templates": 324.53,
+        "/replies": 220.94,
+        "/notifications": 1341.63,
+        "/notifications/1/recent": 759.84
+      }
+    },
+    {
+      "users": 4,
+      "ok": 40,
+      "rps": 6.36,
+      "p50_ms": 490.46,
+      "p95_ms": 1292.14,
+      "max_ms": 1885,
+      "max_bytes": 166953,
+      "path_p95": {
+        "/": 1292.14,
+        "/analytics": 704.57,
+        "/dashboard/records": 474.32,
+        "/campaigns/sent": 1184.19,
+        "/subscribers": 693.44,
+        "/messages": 226.49,
+        "/templates": 149.59,
+        "/replies": 195.96,
+        "/notifications": 1884.95,
+        "/notifications/1/recent": 1284.44
+      }
+    }
+  ],
+  "50k notifications fixed": [
+    {
+      "users": 1,
+      "ok": 10,
+      "rps": 3.27,
+      "p50_ms": 205.69,
+      "p95_ms": 585.38,
+      "max_ms": 585,
+      "max_bytes": 149434,
+      "path_p95": {
+        "/": 368.93,
+        "/analytics": 186.53,
+        "/dashboard/records": 181.46,
+        "/campaigns/sent": 435.16,
+        "/subscribers": 466.03,
+        "/messages": 205.69,
+        "/templates": 196.12,
+        "/replies": 217.53,
+        "/notifications": 585.38,
+        "/notifications/1/recent": 202.49
+      }
+    },
+    {
+      "users": 4,
+      "ok": 40,
+      "rps": 8.21,
+      "p50_ms": 416.34,
+      "p95_ms": 1035.11,
+      "max_ms": 1282,
+      "max_bytes": 149434,
+      "path_p95": {
+        "/": 1282.42,
+        "/analytics": 740.62,
+        "/dashboard/records": 538.85,
+        "/campaigns/sent": 1050.59,
+        "/subscribers": 945.66,
+        "/messages": 459.15,
+        "/templates": 212.03,
+        "/replies": 212.01,
+        "/notifications": 606.09,
+        "/notifications/1/recent": 169.86
+      }
+    },
+    {
+      "users": 8,
+      "ok": 80,
+      "rps": 8.05,
+      "p50_ms": 814.79,
+      "p95_ms": 2013.19,
+      "max_ms": 2750,
+      "max_bytes": 149434,
+      "path_p95": {
+        "/": 2749.76,
+        "/analytics": 1291.02,
+        "/dashboard/records": 1231.84,
+        "/campaigns/sent": 2254.23,
+        "/subscribers": 1832.23,
+        "/messages": 642.27,
+        "/templates": 523.77,
+        "/replies": 602.18,
+        "/notifications": 1872.94,
+        "/notifications/1/recent": 583.55
+      }
+    }
+  ],
+  "50k extended": [
+    {
+      "users": 1,
+      "ok": 10,
+      "rps": 5.13,
+      "p50_ms": 185.26,
+      "p95_ms": 354.97,
+      "max_ms": 355,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 354.97,
+        "/analytics": 219.45,
+        "/dashboard/records": 307.83,
+        "/campaigns/sent": 257.49,
+        "/subscribers": 314.19,
+        "/messages": 92.35,
+        "/templates": 81.47,
+        "/replies": 69.09,
+        "/notifications": 185.26,
+        "/notifications/1/recent": 64.12
+      }
+    },
+    {
+      "users": 4,
+      "ok": 40,
+      "rps": 5.65,
+      "p50_ms": 610.55,
+      "p95_ms": 1469.81,
+      "max_ms": 1712,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 1591.25,
+        "/analytics": 801.94,
+        "/dashboard/records": 657.15,
+        "/campaigns/sent": 1146.47,
+        "/subscribers": 1712.37,
+        "/messages": 383.5,
+        "/templates": 271.04,
+        "/replies": 306.54,
+        "/notifications": 1145.81,
+        "/notifications/1/recent": 503.13
+      }
+    },
+    {
+      "users": 8,
+      "ok": 80,
+      "rps": 6.13,
+      "p50_ms": 1116.04,
+      "p95_ms": 2801.78,
+      "max_ms": 3096,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 3031.22,
+        "/analytics": 1508.72,
+        "/dashboard/records": 1388.77,
+        "/campaigns/sent": 3096.48,
+        "/subscribers": 2994.42,
+        "/messages": 807.81,
+        "/templates": 698.27,
+        "/replies": 498.99,
+        "/notifications": 1911.84,
+        "/notifications/1/recent": 603.07
+      }
+    },
+    {
+      "users": 16,
+      "ok": 160,
+      "rps": 4.32,
+      "p50_ms": 2799.8,
+      "p95_ms": 7814.5,
+      "max_ms": 10660,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 9636.3,
+        "/analytics": 6732.53,
+        "/dashboard/records": 4016.28,
+        "/campaigns/sent": 8298.5,
+        "/subscribers": 10659.69,
+        "/messages": 5163.78,
+        "/templates": 1807.91,
+        "/replies": 2297.97,
+        "/notifications": 5795.54,
+        "/notifications/1/recent": 2318.85
+      }
+    }
+  ],
+  "50k final lead filter": [
+    {
+      "users": 1,
+      "ok": 10,
+      "rps": 5.03,
+      "p50_ms": 198.64,
+      "p95_ms": 460.33,
+      "max_ms": 460,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 460.33,
+        "/analytics": 231.67,
+        "/dashboard/records": 200.24,
+        "/campaigns/sent": 243.88,
+        "/subscribers": 198.64,
+        "/messages": 112.91,
+        "/templates": 93.16,
+        "/replies": 78.21,
+        "/notifications": 267.88,
+        "/notifications/1/recent": 87.81
+      }
+    },
+    {
+      "users": 4,
+      "ok": 40,
+      "rps": 4.35,
+      "p50_ms": 730.87,
+      "p95_ms": 1886.56,
+      "max_ms": 1952,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 1952.04,
+        "/analytics": 1381.48,
+        "/dashboard/records": 1062.84,
+        "/campaigns/sent": 1468.84,
+        "/subscribers": 865.07,
+        "/messages": 689.38,
+        "/templates": 620.46,
+        "/replies": 504.12,
+        "/notifications": 1603.51,
+        "/notifications/1/recent": 560.3
+      }
+    },
+    {
+      "users": 8,
+      "ok": 80,
+      "rps": 6.9,
+      "p50_ms": 1009.26,
+      "p95_ms": 2488.27,
+      "max_ms": 2884,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 2883.88,
+        "/analytics": 1524.71,
+        "/dashboard/records": 1300.24,
+        "/campaigns/sent": 2191.14,
+        "/subscribers": 1179.74,
+        "/messages": 950.28,
+        "/templates": 685.05,
+        "/replies": 525.87,
+        "/notifications": 2488.27,
+        "/notifications/1/recent": 689.81
+      }
+    },
+    {
+      "users": 16,
+      "ok": 160,
+      "rps": 5.42,
+      "p50_ms": 1991.6,
+      "p95_ms": 6546.49,
+      "max_ms": 8237,
+      "max_bytes": 149483,
+      "path_p95": {
+        "/": 7528.32,
+        "/analytics": 7600.51,
+        "/dashboard/records": 3801.48,
+        "/campaigns/sent": 8190.88,
+        "/subscribers": 3696.55,
+        "/messages": 5205.86,
+        "/templates": 1255.89,
+        "/replies": 1831.33,
+        "/notifications": 8236.86,
+        "/notifications/1/recent": 1740.22
+      }
+    }
+  ]
+}

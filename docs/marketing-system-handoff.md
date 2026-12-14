@@ -2,6 +2,10 @@
 
 Updated 15 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
 
+## Browser and load tests
+
+The [QA report](marketing-qa-report.md) covers the isolated test app, saved templates and signup forms, test results, open limits and screenshots. Production launch remains deferred.
+
 ## Notifications and list tags
 
 Open [Notifications](https://localhost:8443/notifications) from the sidebar or the header bell. The bell shows the five latest events and caps the unread badge at 99+. Filter the full list by unread items, replies, messages, delivery or leads. Opening an event marks it read for that user and opens its source. Mark all as read covers the entire current workspace for the signed-in user.
