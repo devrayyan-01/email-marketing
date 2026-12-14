@@ -102,6 +102,10 @@
     editor.on('component:selected component:deselected',syncInspector);
     editor.on('load',() => {
         ready = true;
+        // The library is rendered before the canvas can accept an insert.
+        const library = form.querySelector('#tb-blocks');
+        library.inert = false;
+        library.setAttribute('aria-busy', 'false');
         for (const block of form.querySelectorAll('.gjs-block')) {
             block.tabIndex = 0;
             block.setAttribute('role','button');

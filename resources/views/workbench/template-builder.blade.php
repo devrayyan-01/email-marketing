@@ -34,7 +34,7 @@
         <aside class="tb-library" aria-label="Block library">
             <label for="tb-search">Elements</label>
             <input id="tb-search" type="search" class="form-control" placeholder="Search blocks">
-            <div id="tb-blocks"></div><p data-no-blocks hidden>No matching blocks.</p>
+            <div id="tb-blocks" inert aria-busy="true"></div><p data-no-blocks hidden>No matching blocks.</p>
         </aside>
         <div class="tb-stage">
             <div id="gjs" aria-label="Email canvas"></div>
