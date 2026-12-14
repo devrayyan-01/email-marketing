@@ -16,6 +16,7 @@ Route::get('/local-preview-access', function (Request $request) {
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function () {
     foreach (array_keys(\App\Http\Controllers\RecordSelectionController::PAGES) as $section) {
+        if ($section === 'outreach') continue;
         $prefix = $section === 'replies' ? 'replies' : 'sendportal.'.$section;
         Route::get('/browse/'.$section.'/{page}', \App\Http\Controllers\RecordSelectionController::class)
             ->defaults('section', $section)->name($prefix.'.choose');
@@ -28,6 +29,7 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function
     Route::get('/campaigns/workbench/live/{workspace}', [\App\Http\Controllers\CampaignWorkbenchController::class, 'live'])->whereNumber('workspace')->name('campaigns.live');
     Route::get('/campaigns/workbench/thumbnail/{campaign}', [\App\Http\Controllers\CampaignThumbnailController::class, 'show'])->whereNumber('campaign')->name('campaigns.thumbnail');
     Route::get('/replies', [ReplyController::class, 'index'])->name('replies.index');
+    Route::view('/replies/example', 'workbench.record-empty', ['label' => 'Reply details', 'noun' => 'reply'])->name('replies.example');
     Route::get('/replies/snapshot/{workspace}', [ReplyController::class, 'snapshot'])->whereNumber('workspace')->name('replies.snapshot');
     Route::get('/replies/{id}', [ReplyController::class, 'show'])->whereNumber('id')->name('replies.show');
     Route::get('/dashboard/overview/{workspace}', [WorkspaceActivityController::class, 'overview'])->whereNumber('workspace')->name('activity.overview');

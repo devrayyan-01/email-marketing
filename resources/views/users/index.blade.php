@@ -6,12 +6,11 @@
 
 @section('content')
 
-    <div class="row">
-        <div class="col-lg-8 offset-lg-2">
-            <div class="card" id="workspace-members">
-                <div class="card-header">
-                    {{ __('Current Users') }}
-                </div>
+    <div class="wb-list-page">
+            <section class="wb-list-section" id="workspace-members">
+                <header class="wb-section-heading"><h2>Current members</h2>
+                    @if(auth()->user()->ownsCurrentWorkspace())<a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog">Invite member</a>@endif
+                </header>
 
                 <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Current users">
                     <table class="table">
@@ -56,13 +55,11 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
 
             @if ( auth()->user()->ownsCurrentWorkspace())
-                <div class="card mt-3" id="workspace-invitations">
-                    <div class="card-header">
-                        {{ __('Invited Users') }}
-                    </div>
+                <section class="wb-list-section" id="workspace-invitations">
+                    <header class="wb-section-heading"><h2>Pending invitations</h2></header>
 
                     <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Invited users">
                         <table class="table">
@@ -96,11 +93,11 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
             @endif
 
             @if ( auth()->user()->ownsCurrentWorkspace())
-                <a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog">Invite member</a>
+
                 <div data-form-section class="card mt-3" id="workspace-invite">
                     <div class="card-header">
                         {{ __('Invite User') }}
@@ -128,7 +125,6 @@
                 </div>
             @endif
 
-        </div>
     </div>
 
 @endsection

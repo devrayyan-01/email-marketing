@@ -124,6 +124,10 @@
         const invalid = main.matches('[data-form-errors]') || !!main.querySelector('.alert-danger,.is-invalid');
         const issuedToken = main.querySelector('[data-issued-token]');
         if (submitted && !invalid) saved = true;
+        if (saved && main.querySelector('[data-open-created-sequence]')) {
+            location.assign(url.href);
+            return;
+        }
         const route = routeFor(url);
         if (issuedToken && submitted) {
             setTask({title:'New API token', size:'compact'});

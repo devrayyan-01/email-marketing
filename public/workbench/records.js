@@ -8,9 +8,18 @@
     const toolbarTables = new WeakMap();
     let campaignFilterMenu;
     let editingFilter;
+    let editingSearch;
     let lastOpenAction = null;
     let openRowMenu;
     let menuFrame;
+
+    function cellText(cell) {
+        if (!cell) return '';
+        if (cell.firstElementChild?.matches('form')) {
+            return cell.querySelector('select option:checked')?.textContent ?? cell.textContent;
+        }
+        return cell.textContent;
+    }
 
     function prepareGrid(table, index, pageMenu) {
         const headers = table.tHead?.rows[0];
@@ -45,7 +54,10 @@
                 original.hidden = true;
                 for (const label of original.labels || []) label.hidden = true;
                 search.placeholder = original.placeholder || 'Search ' + (original.labels?.[0]?.textContent.trim().toLowerCase() || 'records');
-                state.search = original.value;
+                const submitted = new URL(location.href).searchParams.get(original.name);
+                if (state.submitted !== submitted) state.search = original.value;
+                state.submitted = submitted;
+                original.value = state.search;
             }
             search.value = state.search;
             const suggestions = document.createElement('datalist');
@@ -63,7 +75,7 @@
                         if (/actions?|select/i.test(heading) || !heading) continue;
                         if (original?.id === 'records-search' && cell.cellIndex !== 0) continue;
                         const identity = cell.querySelector('.wb-row-identity span:last-child,.campaign-name-link');
-                        const value = (identity || cell).textContent.trim().replace(/\s+/g,' ');
+                        const value = cellText(identity || cell).trim().replace(/\s+/g,' ');
                         if (value && value !== '—' && value.toLowerCase().includes(term)) matches.add(value);
                     }
                 }
@@ -133,14 +145,17 @@
         function apply() {
             const query = state.search.trim().toLocaleLowerCase();
             for (const body of table.tBodies) {
-                body.querySelector('[data-column-empty]')?.remove();
-                const rows = [...body.rows];
+                const previousEmpty = body.querySelector('[data-column-empty]');
+                const rows = [...body.rows].filter(row => row !== previousEmpty);
                 for (const row of rows) {
                     if (row.cells.length === 1 && row.cells[0].colSpan > 1) continue;
-                    row.classList.toggle('wb-row-filtered', (query && ![...row.cells].some(cell => cell.textContent.toLocaleLowerCase().includes(query))) || values.some((text, i) =>
-                        text && !(row.cells[i]?.textContent || '').toLocaleLowerCase().includes(text)));
+                    row.classList.toggle('wb-row-filtered', (query && ![...row.cells].some(cell => cellText(cell).toLocaleLowerCase().includes(query))) || values.some((text, i) =>
+                        text && !cellText(row.cells[i]).toLocaleLowerCase().includes(text)));
                 }
                 if ((query || values.some(Boolean)) && rows.every(row => row.classList.contains('wb-row-filtered'))) {
+                    const label = query ? 'Clear search and filters' : 'Clear column filters';
+                    if (previousEmpty?.querySelector('button')?.textContent === label && previousEmpty.querySelector('button').onclick) continue;
+                    previousEmpty?.remove();
                     const empty = body.insertRow();
                     empty.dataset.columnEmpty = '';
                     const cell = empty.insertCell();
@@ -149,7 +164,7 @@
                     const clear = document.createElement('button');
                     clear.type = 'button';
                     clear.className = 'btn btn-sm btn-light';
-                    clear.textContent = query ? 'Clear search and filters' : 'Clear column filters';
+                    clear.textContent = label;
                     clear.onclick = event => {
                         event.stopPropagation();
                         values.length = 0;
@@ -167,6 +182,8 @@
                         apply();
                     };
                     cell.append(clear);
+                } else {
+                    previousEmpty?.remove();
                 }
             }
             fitLocalRows(table, state);
@@ -495,6 +512,10 @@
     document.fonts.ready.then(() => { refresh(); fitPage(); });
     document.addEventListener('workspace:overview-updated', () => queueMicrotask(() => { refresh(); fitPage(); }));
     document.addEventListener('workspace:prepare-snapshot', () => {
+        const search = document.activeElement;
+        if (search.matches('.wb-grid-search input') && main.contains(search)) {
+            editingSearch = { list: search.getAttribute('list'), start: search.selectionStart, end: search.selectionEnd };
+        }
         const menu = main.querySelector('.wb-grid-tools > .wb-filter-menu[open]:has(form[data-auto-filter])');
         if (menu) {
             editingFilter = {menu, focus:menu.contains(document.activeElement) ? document.activeElement : null};
@@ -503,6 +524,12 @@
     });
     document.addEventListener('workspace:records-updated', () => {
         refresh();
+        if (editingSearch) {
+            const input = main.querySelector(`.wb-grid-search input[list="${editingSearch.list}"]`);
+            input?.focus({preventScroll:true});
+            input?.setSelectionRange(editingSearch.start, editingSearch.end);
+            editingSearch = null;
+        }
         if (document.fonts.status === 'loaded') fitPage();
     });
 })();

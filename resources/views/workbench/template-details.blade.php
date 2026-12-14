@@ -4,8 +4,7 @@
 
 @section('content')
     @if(filled($template->content))
-        <iframe class="wb-template-preview" title="{{ __('Template preview') }}" sandbox referrerpolicy="no-referrer"
-                srcdoc="&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; style-src 'unsafe-inline'; img-src https: data:;&quot;&gt;{{ $template->content }}"></iframe>
+        @include('workbench.template-preview')
     @else
         <p>{{ __('No template content.') }}</p>
     @endif

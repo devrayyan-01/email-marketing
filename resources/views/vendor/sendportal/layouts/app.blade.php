@@ -15,7 +15,7 @@
         ['Analytics', 'activity.show', 'activity.*', 'signal'],
         ['Campaigns', 'sendportal.campaigns.index', 'sendportal.campaigns.*', 'paper-plane'],
         ['Templates', 'sendportal.templates.index', 'sendportal.templates.*', 'clone'],
-        ['Subscribers', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
+        ['Leads', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
         ['Messages', 'sendportal.messages.index', 'sendportal.messages.*', 'envelope'],
         ['Replies', 'replies.index', 'replies.*', 'reply'],
     ];

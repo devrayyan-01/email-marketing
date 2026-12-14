@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Sendportal\Base\Facades\Sendportal;
 use Sendportal\Base\Models\EmailServiceType;
+use Sendportal\Base\Models\Campaign;
+use Sendportal\Base\Models\CampaignStatus;
 
 final class OutreachController extends Controller
 {
@@ -36,8 +38,8 @@ final class OutreachController extends Controller
             'tags' => DB::table('sendportal_tags')->where('workspace_id', $workspaceId)->orderBy('name')->get(['id', 'name']),
             'segments' => DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderBy('name')->get(['id', 'name']),
             'recentEvents' => DB::table('outreach_events as event')->join('sendportal_messages as message', 'message.id', '=', 'event.message_id')
-                ->where('event.workspace_id', $workspaceId)->orderByDesc('event.id')->limit(30)
-                ->get(['event.event_type', 'event.occurred_at', 'message.recipient_email']),
+                ->where('event.workspace_id', $workspaceId)->where('message.workspace_id', $workspaceId)->orderByDesc('event.id')->limit(30)
+                ->get(['event.id', 'event.message_id', 'event.event_type', 'event.occurred_at', 'message.recipient_email']),
             'dailySent' => (int) DB::table('outreach_daily_usage')->where('usage_date', now('UTC')->format('Y-m-d'))->value('sent_count'),
             'dailyLimit' => (int) config('outreach.daily_limit'),
         ]);
@@ -111,28 +113,83 @@ final class OutreachController extends Controller
     public function storeSequence(Request $request): RedirectResponse
     {
         $input = $request->validate(['name' => ['required', 'string', 'max:120']]);
-        DB::table('outreach_sequences')->insert([
+        $id = DB::table('outreach_sequences')->insertGetId([
             'workspace_id' => Sendportal::currentWorkspaceId(), 'name' => $input['name'],
             'active' => false, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return back()->with('success', 'Sequence created. Add campaign steps, then activate it.');
+        return redirect()->route('outreach.sequences.show', $id)->with('open_sequence', true);
+    }
+
+    public function sequence(int $sequence): View
+    {
+        $workspace = Sendportal::currentWorkspaceId();
+        $record = DB::table('outreach_sequences')->where('workspace_id', $workspace)->find($sequence);
+        abort_unless($record, 404);
+        $steps = DB::table('outreach_sequence_steps as s')->join('sendportal_campaigns as c', 'c.id', '=', 's.campaign_id')
+            ->where('s.sequence_id', $sequence)->where('c.workspace_id', $workspace)->orderBy('s.position')
+            ->get(['s.id','s.position','s.delay_hours','s.routing','s.alternate_campaign_id','c.id as campaign_id','c.subject','c.content','c.from_name','c.from_email']);
+        $recipients = DB::table('outreach_enrollments as e')->join('sendportal_subscribers as s','s.id','=','e.subscriber_id')
+            ->where('e.workspace_id',$workspace)->where('s.workspace_id',$workspace)->where('e.sequence_id',$sequence)
+            ->orderBy('s.email')->select('s.email','e.status','e.started_at')->paginate(25, ['*'], 'contacts');
+        $replies = DB::table('outreach_sequence_messages as m')->join('outreach_enrollments as e','e.id','=','m.enrollment_id')
+            ->join('outreach_events as r','r.message_id','=','m.message_id')->where('r.workspace_id',$workspace)
+            ->where('e.workspace_id',$workspace)->where('e.sequence_id',$sequence)->where('r.event_type','reply')
+            ->orderByDesc('r.occurred_at')->select('r.id','r.reply_from','r.reply_subject','r.occurred_at')->paginate(25, ['*'], 'responses');
+        return view('outreach.sequence', [
+            'sequence' => $record, 'steps' => $steps, 'recipients' => $recipients, 'replies' => $replies,
+            'results' => DB::table('outreach_sequence_messages as x')
+                ->join('outreach_enrollments as e','e.id','=','x.enrollment_id')
+                ->join('sendportal_messages as m','m.id','=','x.message_id')
+                ->where('e.sequence_id',$sequence)->where('e.workspace_id',$workspace)->where('m.workspace_id',$workspace)
+                ->groupBy('x.step_id','x.variant')->select('x.step_id','x.variant')
+                ->selectRaw("count(m.sent_at) as sent, count(m.delivered_at) as delivered, count(m.opened_at) as opened, count(m.clicked_at) as clicked,
+                    count(case when exists (select 1 from outreach_events v where v.workspace_id=m.workspace_id and v.message_id=m.id and v.event_type='conversion') then 1 end) as converted")
+                ->get()->groupBy('step_id'),
+            'campaigns' => DB::table('sendportal_campaigns')->where('workspace_id',$workspace)->whereNotNull('email_service_id')->orderBy('name')->get(['id','name']),
+            'services' => DB::table('sendportal_email_services')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']),
+            'tags' => DB::table('sendportal_tags')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']),
+            'segments' => DB::table('audience_segments')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']),
+        ]);
     }
 
     public function storeStep(Request $request, int $sequence): RedirectResponse
     {
         $this->ownSequence($sequence);
+        $compose = $request->input('mode') === 'compose';
         $input = $request->validate([
-            'campaign_id' => ['required', 'integer'],
+            'campaign_id' => [$compose ? 'nullable' : 'required', 'integer'],
             'delay_hours' => ['required', 'integer', 'min:0', 'max:2160'],
-        ]);
-        if (! DB::table('sendportal_campaigns')->where('id', $input['campaign_id'])
+        ] + ($compose ? [
+            'subject'=>['required','string','max:255'], 'body'=>['required','string','max:100000'],
+            'link_url'=>['nullable','url:http,https','max:2048'], 'link_label'=>['nullable','required_with:link_url','string','max:150'],
+            'from_name'=>['required','string','max:120'], 'from_email'=>['required','email','max:254'],
+            'email_service_id'=>['required','integer'],
+        ] : []));
+        if ($compose && !DB::table('sendportal_email_services')->where('workspace_id',Sendportal::currentWorkspaceId())->where('id',$input['email_service_id'])->exists()) {
+            throw ValidationException::withMessages(['email_service_id' => 'Choose an email service in this workspace.']);
+        }
+        if (!$compose && ! DB::table('sendportal_campaigns')->where('id', $input['campaign_id'])
             ->where('workspace_id', Sendportal::currentWorkspaceId())->whereNotNull('email_service_id')->exists()) {
             throw ValidationException::withMessages(['campaign_id' => 'Choose a campaign with an email service in this workspace.']);
         }
-        DB::transaction(function () use ($sequence, $input): void {
+        DB::transaction(function () use ($sequence, $input, $compose): void {
             DB::table('outreach_sequences')->where('id', $sequence)->lockForUpdate()->first();
             $position = (int) DB::table('outreach_sequence_steps')->where('sequence_id', $sequence)->max('position') + 1;
+            if ($compose) {
+                $cta = empty($input['link_url']) ? '' : '<p><a href="'.e($input['link_url']).'">'.e($input['link_label']).'</a></p>';
+                $tracking = (int) DB::table('sendportal_email_services')->where('id',$input['email_service_id'])->value('type_id') !== EmailServiceType::SMTP;
+                $campaign = new Campaign();
+                $campaign->fill([
+                    'workspace_id'=>Sendportal::currentWorkspaceId(), 'name'=>$input['subject'], 'subject'=>$input['subject'],
+                    'content'=>'<p>'.nl2br(e($input['body'])).'</p>'.$cta.'<p><a href="{{unsubscribe_url}}">Unsubscribe</a></p>',
+                    'from_name'=>$input['from_name'], 'from_email'=>$input['from_email'], 'email_service_id'=>$input['email_service_id'],
+                    'status_id'=>CampaignStatus::STATUS_DRAFT, 'send_to_all'=>false, 'save_as_draft'=>true,
+                    'is_open_tracking'=>$tracking, 'is_click_tracking'=>$tracking,
+                ]);
+                $campaign->save();
+                $input['campaign_id'] = $campaign->id;
+            }
             DB::table('outreach_sequence_steps')->insert([
                 'sequence_id' => $sequence, 'campaign_id' => $input['campaign_id'], 'position' => $position,
                 'delay_hours' => $input['delay_hours'], 'created_at' => now(), 'updated_at' => now(),
@@ -156,15 +213,85 @@ final class OutreachController extends Controller
         return back()->with('success', $count.' eligible contact'.($count === 1 ? '' : 's').' enrolled. The scheduler will queue due steps.');
     }
 
+    public function routing(Request $request, int $sequence, int $step): RedirectResponse
+    {
+        $this->ownSequence($sequence);
+        $data = $request->validate([
+            'routing'=>['required','in:standard,split,opened,clicked,converted'],
+            'alternate_campaign_id'=>['required_unless:routing,standard','nullable','integer'],
+        ]);
+        DB::transaction(function () use ($sequence,$step,$data) {
+            $parent = DB::table('outreach_sequences')->where('workspace_id', Sendportal::currentWorkspaceId())
+                ->lockForUpdate()->find($sequence);
+            abort_unless($parent, 404);
+            $row = DB::table('outreach_sequence_steps')->where('sequence_id',$sequence)->lockForUpdate()->find($step);
+            abort_unless($row, 404);
+            if ($parent->active || DB::table('outreach_sequence_messages')->where('step_id',$step)->exists()) {
+                throw ValidationException::withMessages(['routing'=>'Configure routing before this step runs, while the sequence is paused.']);
+            }
+            if ($row->position == 1 && !in_array($data['routing'],['standard','split'],true)) {
+                throw ValidationException::withMessages(['routing'=>'Engagement rules need a previous message.']);
+            }
+            $alternate = $data['routing'] === 'standard' ? null : $data['alternate_campaign_id'];
+            if ($alternate !== null && ((int)$alternate === (int)$row->campaign_id ||
+                !Campaign::where('workspace_id',Sendportal::currentWorkspaceId())->whereNotNull('email_service_id')
+                    ->whereNotNull('subject')->whereNotNull('content')->whereNotNull('from_email')->whereKey($alternate)->exists())) {
+                throw ValidationException::withMessages(['alternate_campaign_id'=>'Choose a different, complete email in this workspace.']);
+            }
+            DB::table('outreach_sequence_steps')->where('id',$step)->update(['routing'=>$data['routing'],'alternate_campaign_id'=>$alternate,'updated_at'=>now()]);
+        });
+        return back()->with('success','Delivery rule saved.');
+    }
+
+    public function autoAudience(Request $request, int $sequence): RedirectResponse
+    {
+        $this->ownSequence($sequence);
+        $source = $request->validate(['source'=>['nullable','regex:/^(tag_id|segment_id):[1-9][0-9]*$/']])['source'] ?? '';
+        [$type,$id] = $source ? explode(':',$source) : [null,null];
+        if ($type && !DB::table($type === 'tag_id' ? 'sendportal_tags' : 'audience_segments')
+            ->where('workspace_id',Sendportal::currentWorkspaceId())->where('id',$id)->exists()) {
+            throw ValidationException::withMessages(['source'=>'Choose a list or segment in this workspace.']);
+        }
+        DB::table('outreach_sequences')->where('id',$sequence)->where('workspace_id',Sendportal::currentWorkspaceId())
+            ->update(['audience_source_type'=>$type,'audience_source_id'=>$id,'updated_at'=>now()]);
+        return back()->with('success','Automatic enrollment updated.');
+    }
+
     public function activate(int $sequence): RedirectResponse
     {
         $this->ownSequence($sequence);
         if (! DB::table('outreach_sequence_steps')->where('sequence_id', $sequence)->exists()) {
             throw ValidationException::withMessages(['sequence' => 'Add at least one step before activation.']);
         }
-        DB::table('outreach_sequences')->where('id', $sequence)->update(['active' => true, 'updated_at' => now()]);
+        DB::transaction(function () use ($sequence): void {
+            $workspace = Sendportal::currentWorkspaceId();
+            $changed = DB::table('outreach_sequences')->where('workspace_id', $workspace)
+                ->where('id', $sequence)->where('active', false)->update(['active' => true, 'updated_at' => now()]);
+            if (!$changed) return;
+
+            // A worker may have consumed the original job while this sequence was paused.
+            $pending = DB::table('outreach_sequence_messages as mapping')
+                ->join('outreach_enrollments as enrollment', 'mapping.enrollment_id', '=', 'enrollment.id')
+                ->join('sendportal_messages as message', 'message.id', '=', 'mapping.message_id')
+                ->where('enrollment.workspace_id', $workspace)->where('message.workspace_id', $workspace)
+                ->where('enrollment.sequence_id', $sequence)->where('enrollment.status', 'active')
+                ->whereNull('message.sent_at')->select('message.id');
+            $now = now('UTC');
+            $pending->chunkById(500, static function ($messages) use ($now): void {
+                DB::table('outreach_deferred_messages')->insertOrIgnore($messages->map(static fn ($message) => [
+                    'message_id' => $message->id, 'reason' => 'resumed', 'retry_at' => $now,
+                    'created_at' => $now, 'updated_at' => $now,
+                ])->all());
+            }, 'message.id', 'id');
+        }, 3);
 
         return back()->with('success', 'Sequence activated.');
+    }
+
+    public function status(Request $request, int $sequence): RedirectResponse
+    {
+        $status = $request->validate(['status'=>['required','in:active,paused']])['status'];
+        return $status === 'active' ? $this->activate($sequence) : $this->pause($sequence);
     }
 
     public function pause(int $sequence): RedirectResponse

@@ -8,11 +8,15 @@
 @endpush
 
 @section('content')
+@php
+    $useWelcome = !$template && request('starter') === 'welcome';
+    $welcomeHtml = '<div style="padding:32px;font-family:Arial,sans-serif;color:#232132"><h1>Welcome to our newsletter</h1><p>Thanks for joining us. Here is what is new this month.</p><p>{{content}}</p></div>';
+@endphp
 <form class="template-builder" id="template-builder" method="post" action="{{ $template ? route('sendportal.templates.update', $template->id) : route('sendportal.templates.store') }}" data-upload="{{ route('editor.assets.upload') }}">
     @csrf
     @if($template) @method('PUT') @endif
     <div class="tb-toolbar">
-        <label class="tb-name">Template name<input class="form-control" name="name" required maxlength="255" placeholder="Untitled template" value="{{ old('name', $template->name ?? '') }}"></label>
+        <label class="tb-name">Template name<input class="form-control" name="name" required maxlength="255" placeholder="Untitled template" value="{{ old('name', $template->name ?? ($useWelcome ? 'Welcome email' : '')) }}"></label>
         <div class="tb-group" aria-label="Edit history">
             @foreach(['undo'=>'Undo', 'redo'=>'Redo'] as $icon=>$label)
                 <button type="button" class="tb-icon" data-command="{{ $icon }}" aria-label="{{ $label }}" title="{{ $label }}" disabled><i class="fas fa-{{ $icon }}" aria-hidden="true"></i></button>
@@ -52,7 +56,7 @@
             <p role="status" data-editor-status></p>
         </aside>
     </div>
-    <textarea name="content" id="tb-source" hidden>{{ old('content', $template->content ?? '') }}</textarea>
+    <textarea name="content" id="tb-source" hidden>{{ old('content', $template->content ?? ($useWelcome ? $welcomeHtml : '')) }}</textarea>
 </form>
 @endsection
 @push('js')

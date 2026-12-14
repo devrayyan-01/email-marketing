@@ -2,11 +2,76 @@
 @section('title', __('Templates'))
 @section('heading', __('Templates'))
 @section('content')
+<div class="wb-list-page">
+<section class="wb-list-section">
     <header class="wb-section-heading"><h2>Email templates</h2>
-        <div class="wb-action-group">
-            <a class="btn btn-light" href="{{ route('sendportal.templates.signup') }}">Create signup form</a>
-            <a class="btn btn-primary" href="{{ route('sendportal.templates.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New template</a>
-        </div>
+        <a class="btn btn-primary" href="{{ route('sendportal.templates.create') }}">New template</a>
     </header>
-    @include('sendportal::templates.partials.grid')
+    <div class="wb-records" tabindex="0" aria-label="Email templates"><table class="table">
+        <thead><tr><th>Template</th><th>Preview</th><th>Actions</th></tr></thead><tbody>
+        @foreach($templates as $template)
+            <tr><th scope="row">{{ $template->name }}</th>
+                <td>@include('workbench.template-preview', ['compact' => true])</td>
+                <td><div class="wb-inline-actions">
+                    <a class="btn btn-sm btn-light" href="{{ route('sendportal.templates.show', $template->id) }}">Preview</a>
+                    @unless($template->is_in_use)
+                        <a class="btn btn-sm btn-light" href="{{ route('sendportal.templates.edit', $template->id) }}">Edit</a>
+                        <form method="post" action="{{ route('sendportal.templates.destroy', $template->id) }}">@csrf @method('DELETE')
+                            <button class="btn btn-sm btn-light" type="submit">Delete</button></form>
+                    @endunless
+                </div></td></tr>
+        @endforeach
+        <tr><th scope="row">Welcome email <small class="wb-demo-label">Demo</small></th><td>Welcome to our newsletter</td>
+            <td><a class="btn btn-sm btn-light" href="{{ route('sendportal.templates.create', ['starter'=>'welcome']) }}">Use template</a></td></tr>
+        </tbody></table>
+    </div>
+    {{ $templates->links() }}
+</section>
+<section class="wb-list-section" id="signup-forms">
+    <header class="wb-section-heading"><h2>Signup forms</h2>
+        <a class="btn btn-primary" href="{{ route('sendportal.templates.signup') }}">Create signup form</a>
+    </header>
+    <div class="wb-records" aria-label="Signup forms"><table class="table" @if($forms->isEmpty()) data-detail-summary @endif>
+        <thead><tr><th>Form</th><th>Public headline</th><th>Welcome steps</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach($forms as $form)
+            <tr id="audience-form-{{ $form->id }}"><th scope="row">{{ $form->name }}</th><td>{{ $form->headline }}</td>
+                <td>{{ $steps->get($form->id, collect())->count() }}</td><td><div class="wb-inline-actions">
+                    <a class="btn btn-sm btn-light" href="{{ route('audience.public.show', $form->public_id) }}" target="_blank" rel="noopener">Open signup form</a>
+                    <a class="btn btn-sm btn-light wb-form-launch" href="#welcome-step-{{ $form->id }}" data-form-title="Add welcome step" aria-haspopup="dialog">Add welcome step</a>
+                </div></td></tr>
+        @endforeach
+            <tr><th scope="row">Newsletter signup <small class="wb-demo-label">Demo</small></th><td>Get our monthly newsletter</td><td>&mdash;</td>
+                <td><a class="btn btn-sm btn-light" href="{{ route('sendportal.templates.signup', ['starter'=>'newsletter']) }}">Use signup form</a></td></tr>
+        </tbody>
+    </table></div>
+</section>
+@if($steps->isNotEmpty())
+<section class="wb-list-section"><header class="wb-section-heading"><h2>Welcome sequence steps</h2></header>
+    <div class="wb-records" aria-label="Welcome sequence steps"><table class="table">
+        <thead><tr><th>Signup form</th><th>Step</th><th>Subject</th><th>Delay after confirmation</th><th>Actions</th></tr></thead><tbody>
+        @foreach($forms as $form)
+            @foreach($steps->get($form->id, collect()) as $step)
+                <tr><th scope="row">{{ $form->name }}</th><td>{{ $step->step_number }}</td><td>{{ $step->subject }}</td><td>{{ $step->delay_minutes }} min</td>
+                    <td><a class="btn btn-sm btn-light" href="{{ route('editor.campaigns.edit', $step->campaign_id) }}">Edit and review</a></td></tr>
+            @endforeach
+        @endforeach
+        </tbody></table></div>
+</section>
+@endif
+</div>
+@foreach($forms as $form)
+<details id="welcome-step-{{ $form->id }}" data-form-section class="wb-disclosure" @if($errors->any()) open @endif>
+                <summary>Add welcome step</summary>
+                <form method="post" action="{{ route('audience.steps.store', $form->id) }}">@csrf
+                    <div class="form-row">
+                        <div class="form-group col-md-2"><label for="audience-step_number-{{ $form->id }}">Step number</label><input id="audience-step_number-{{ $form->id }}" class="form-control" type="number" min="1" max="20" name="step_number" required></div>
+                        <div class="form-group col-md-3"><label for="audience-delay_minutes-{{ $form->id }}">Delay in minutes</label><input id="audience-delay_minutes-{{ $form->id }}" class="form-control" type="number" min="0" name="delay_minutes" required></div>
+                        <div class="form-group col-md-7"><label for="audience-subject-{{ $form->id }}">Subject</label><input id="audience-subject-{{ $form->id }}" class="form-control" name="subject" required></div>
+                    </div>
+                    <div class="form-group"><label for="audience-content-{{ $form->id }}">HTML email</label><textarea id="audience-content-{{ $form->id }}" class="form-control" name="content" rows="5" placeholder="&lt;p&gt;Welcome! &lt;a href=&quot;@{{unsubscribe_url}}&quot;&gt;Unsubscribe&lt;/a&gt;&lt;/p&gt;" required></textarea><small>Include @{{unsubscribe_url}} in every marketing email.</small></div>
+                    <button class="btn btn-light" type="submit">Save step</button>
+                </form>
+            </details>
+@endforeach
 @endsection

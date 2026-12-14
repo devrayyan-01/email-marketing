@@ -30,7 +30,7 @@ final class OutreachWebhookController extends Controller
             'event_id' => ['required', 'string', 'max:191'],
             'workspace_id' => ['required', 'integer', 'min:1'],
             'message_id' => ['required', 'integer', 'min:1'],
-            'event_type' => ['required', 'in:delivered,reply,bounce,complaint'],
+            'event_type' => ['required', 'in:delivered,opened,clicked,reply,bounce,complaint,conversion'],
             'occurred_at' => ['required', 'date'],
             'reply_from' => ['exclude_unless:event_type,reply', 'nullable', 'email', 'max:255'],
             'reply_subject' => ['exclude_unless:event_type,reply', 'nullable', 'string', 'max:998'],
@@ -50,6 +50,9 @@ final class OutreachWebhookController extends Controller
             // Same lock order as outbound dispatch: message, then shared gate.
             $locked = Message::query()->whereKey($message->id)->lockForUpdate()->first();
             abort_unless($locked && (int) $locked->workspace_id === (int) $input['workspace_id'], 404);
+            if ($input['event_type'] === 'conversion') {
+                abort_unless($locked->sent_at && $occurredAt->greaterThanOrEqualTo($locked->sent_at), 422, 'Conversion must follow a sent message.');
+            }
             if (in_array($input['event_type'], ['reply', 'bounce', 'complaint'], true)) {
                 DB::table('outreach_quota_lock')->where('id', 1)->lockForUpdate()->first();
             }
@@ -70,8 +73,9 @@ final class OutreachWebhookController extends Controller
             }
 
             $email = strtolower(trim($message->recipient_email));
-            if ($input['event_type'] === 'delivered') {
-                Message::whereKey($message->id)->whereNull('delivered_at')->update(['delivered_at' => $occurredAt]);
+            if (in_array($input['event_type'], ['delivered','opened','clicked'], true)) {
+                $column = $input['event_type'].'_at';
+                Message::whereKey($message->id)->whereNull($column)->update([$column => $occurredAt]);
             } elseif ($input['event_type'] === 'reply') {
                 DB::table('outreach_replies')->updateOrInsert(
                     ['workspace_id' => $message->workspace_id, 'email' => $email],
@@ -80,7 +84,7 @@ final class OutreachWebhookController extends Controller
                 DB::table('outreach_enrollments')->where('workspace_id', $message->workspace_id)
                     ->where('subscriber_id', $message->subscriber_id)
                     ->where('status', 'active')->update(['status' => 'replied', 'updated_at' => now('UTC')]);
-            } else {
+            } elseif (in_array($input['event_type'], ['bounce', 'complaint'], true)) {
                 $column = $input['event_type'] === 'bounce' ? 'bounced_at' : 'complained_at';
                 Message::whereKey($message->id)->whereNull($column)->update([$column => $occurredAt]);
                 DB::table('outreach_suppressions')->updateOrInsert(

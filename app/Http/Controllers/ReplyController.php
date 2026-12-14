@@ -50,7 +50,7 @@ final class ReplyController extends Controller
     public function show(Request $request, int $id)
     {
         $reply = $this->replies($request->user()->currentWorkspaceId())
-            ->addSelect('e.reply_text')->where('e.id', $id)->first();
+            ->addSelect('e.reply_text', 'm.id as original_id')->where('e.id', $id)->first();
         abort_if($reply === null, 404);
         return response()->view('replies.show', ['reply' => $reply])
             ->header('Cache-Control', 'private, no-store');

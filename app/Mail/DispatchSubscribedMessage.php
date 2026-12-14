@@ -25,6 +25,8 @@ final class DispatchSubscribedMessage extends DispatchMessage
             DB::table('outreach_quota_lock')->where('id', 1)->lockForUpdate()->first();
             if (! $fresh || ! $this->isValidMessage($fresh)) {
                 if ($fresh) {
+                    DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)
+                        ->where('reason', 'dispatched')->delete();
                     DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)
                         ->where('workspace_id', $fresh->workspace_id)
                         ->where('status', 'queued')->update(['status' => 'stopped', 'updated_at' => now('UTC')]);
@@ -54,7 +56,9 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
             $now = CarbonImmutable::now('UTC');
             $deferred = DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->first();
-            if ($deferred && $now->lessThan(CarbonImmutable::parse($deferred->retry_at, 'UTC'))) {
+            // For a dispatched retry, retry_at is the scheduler's lease expiry.
+            if ($deferred && $deferred->reason !== 'dispatched'
+                && $now->lessThan(CarbonImmutable::parse($deferred->retry_at, 'UTC'))) {
                 return null;
             }
 

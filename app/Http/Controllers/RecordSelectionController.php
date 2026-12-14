@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 final class RecordSelectionController extends Controller
 {
     public const SOURCES = [
+        'outreach' => ['outreach_sequences', 'name', 'sequence'],
         'campaigns' => ['sendportal_campaigns', 'name', 'campaign'],
         'templates' => ['sendportal_templates', 'name', 'template'],
         'subscribers' => ['sendportal_subscribers', 'email', 'subscriber'],
@@ -17,6 +18,7 @@ final class RecordSelectionController extends Controller
 
     // These are also the stable destinations in the secondary navigation.
     public const PAGES = [
+        'outreach' => ['details' => ['Follow-up sequence', 'outreach.sequences.show']],
         'campaigns' => [
             'status' => ['Campaign status', 'sendportal.campaigns.status'],
             'report' => ['Campaign report', 'sendportal.campaigns.reports.index'],
@@ -27,7 +29,7 @@ final class RecordSelectionController extends Controller
             'unsubscribes' => ['Unsubscribes', 'sendportal.campaigns.reports.unsubscribes'],
         ],
         'templates' => ['details' => ['Template details', 'sendportal.templates.show']],
-        'subscribers' => ['details' => ['Subscriber details', 'sendportal.subscribers.show']],
+        'subscribers' => ['details' => ['Lead details', 'sendportal.subscribers.show']],
         'messages' => ['details' => ['Message details', 'sendportal.messages.show']],
         'replies' => ['details' => ['Reply details', 'replies.show']],
     ];

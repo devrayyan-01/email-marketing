@@ -5,9 +5,12 @@
     @foreach($pages as $page => [$label, $destination])
         @if($destination === $currentRoute)
             @php
-                $prefix = $section === 'replies' ? 'replies' : 'sendportal.'.$section;
+                $prefix = in_array($section, ['replies', 'outreach'], true) ? $section : 'sendportal.'.$section;
                 [, $field, $noun] = \App\Http\Controllers\RecordSelectionController::SOURCES[$section];
                 $record = ${$noun};
+                $searchLabel = match ($section) {
+                    'subscribers' => 'leads', 'outreach' => 'sequences', default => $section,
+                };
             @endphp
             <details class="wb-filter-menu wb-menu wb-record-picker" data-record-picker="{{ route($prefix.'.choose', ['page' => $page]) }}">
                 <summary>
@@ -16,8 +19,8 @@
                     <i class="fas fa-chevron-down" aria-hidden="true"></i>
                 </summary>
                 <div class="wb-filter-body">
-                    <label for="record-filter-search">{{ __('Search :records', ['records' => $section]) }}</label>
-                    <input id="record-filter-search" class="form-control" type="search" placeholder="Search {{ $section }}" autocomplete="off" maxlength="255">
+                    <label for="record-filter-search">{{ __('Search :records', ['records' => $searchLabel]) }}</label>
+                    <input id="record-filter-search" class="form-control" type="search" placeholder="Search {{ $searchLabel }}" autocomplete="off" maxlength="255">
                     <div class="wb-filter-options" aria-live="polite"></div>
                 </div>
             </details>

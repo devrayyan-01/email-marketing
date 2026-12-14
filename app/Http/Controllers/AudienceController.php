@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Sendportal\Base\Models\Campaign;
 use Sendportal\Base\Models\CampaignStatus;
@@ -31,11 +32,8 @@ final class AudienceController extends Controller
     {
         $workspaceId = $this->workspaceId($request);
         return view('audience.index', [
-            'forms' => DB::table('audience_forms')->where('workspace_id', $workspaceId)->orderByDesc('id')->get(),
             'segments' => DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderByDesc('id')->get(),
-            'steps' => DB::table('audience_welcome_steps')->where('workspace_id', $workspaceId)->orderBy('step_number')->get()->groupBy('form_id'),
-            'tags' => Tag::where('workspace_id', $workspaceId)->orderBy('name')->get(),
-            'services' => EmailService::where('workspace_id', $workspaceId)->orderBy('name')->get(),
+            'tags' => Tag::where('workspace_id', $workspaceId)->withCount('subscribers')->orderBy('name')->get()->keyBy('id'),
         ]);
     }
 
@@ -109,6 +107,26 @@ final class AudienceController extends Controller
             array_merge($data, ['workspace_id' => $workspaceId, 'campaign_id' => $campaign->id, 'updated_at' => now(), 'created_at' => now()])
         );
         return back()->with('success', 'Welcome step saved for future confirmations.');
+    }
+
+    public function storeList(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required','string','max:120'], 'members' => ['nullable','string','max:100000']]);
+        $workspace = $this->workspaceId($request);
+        $addresses = preg_split('/[\s,;]+/', strtolower(trim($data['members'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+        $addresses = array_unique($addresses);
+        DB::transaction(function () use ($data, $workspace, $addresses) {
+            $members = Subscriber::where('workspace_id', $workspace)
+                ->whereIn(DB::raw('lower(email)'), $addresses)->get(['id','email']);
+            if (array_diff($addresses, $members->pluck('email')->map(fn ($email) => strtolower($email))->all())) {
+                throw ValidationException::withMessages(['members' => 'Each address must belong to a lead in this workspace.']);
+            }
+            $tag = new Tag(['name' => $data['name']]);
+            $tag->workspace_id = $workspace;
+            $tag->save();
+            $tag->subscribers()->sync($members->modelKeys());
+        });
+        return back()->with('success', 'Audience list created.');
     }
 
     public function storeSegment(Request $request, SegmentMembership $membership): RedirectResponse

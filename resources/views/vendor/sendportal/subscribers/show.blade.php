@@ -7,25 +7,27 @@
 @stop
 
 @section('record-actions')
-    <a class="btn btn-light" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}"><i class="fa fa-edit" aria-hidden="true"></i> Edit subscriber</a>
+    @include('workbench.status-create', ['scope' => 'contact'])
+    <a class="btn btn-light" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}"><i class="fa fa-edit" aria-hidden="true"></i> Edit lead</a>
 @endsection
 
 @section('content')
     <section class="wb-table-section" aria-labelledby="subscriber-profile-title">
-        <h2 class="wb-detail-title" id="subscriber-profile-title">Subscriber details</h2>
-        <div class="wb-records" tabindex="0" role="region" aria-label="Subscriber details">
+        <h2 class="wb-detail-title" id="subscriber-profile-title">Lead details</h2>
+        <div class="wb-records" tabindex="0" role="region" aria-label="Lead details">
             <table class="table" data-detail-summary>
-                <thead><tr>@foreach(['Email address','First name','Last name','Status','Status date','Tags'] as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead>
+                <thead><tr>@foreach(['Email address','First name','Last name','Subscription','Subscription date','Tags','Lead status'] as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead>
                 <tbody><tr>
                     <th scope="row">{{ $subscriber->email }}</th>
-                    <td>{{ $subscriber->first_name ?: '—' }}</td><td>{{ $subscriber->last_name ?: '—' }}</td>
+                    <td>{{ $subscriber->first_name ?: 'â€”' }}</td><td>{{ $subscriber->last_name ?: 'â€”' }}</td>
                     <td>{{ $subscriber->unsubscribed_at ? __('Unsubscribed') : __('Subscribed') }}
                         @if($subscriber->unsubscribed_at && isset(\Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id]))
                             <small>{{ \Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id] }}</small>
                         @endif
                     </td>
                     <td>{{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}</td>
-                    <td>{{ $subscriber->tags->pluck('name')->join(', ') ?: '—' }}</td>
+                    <td>{{ $subscriber->tags->pluck('name')->join(', ') ?: 'â€”' }}</td>
+                    <td>@include('workbench.status-select', ['scope' => 'contact', 'record' => $subscriber])</td>
                 </tr></tbody>
             </table>
         </div>

@@ -284,6 +284,13 @@ def verify_dashboard_actions(page, base_url):
     assert controls.evaluate_all("els => els.length === 3 && els[0].matches('.wb-grid-search') && els[1].matches('.wb-filter-menu') && els[2].matches('.wb-view')")
     search = tools.locator(".wb-grid-search input")
     search.fill("no-quick-match@example.invalid")
+    assert page.evaluate("""() => new Promise(resolve => {
+        document.addEventListener('workspace:records-updated', () => resolve(true), {once:true});
+        document.dispatchEvent(new Event('workspace:form-saved'));
+        setTimeout(() => resolve(false), 5000);
+    })"""), "Live records refresh timed out"
+    expect(search).to_be_focused()
+    expect(search).to_have_value("no-quick-match@example.invalid")
     grid.get_by_role("button", name="Clear search and filters").click()
     expect(search).to_have_value("")
     tools.locator(".wb-view > summary").click()
@@ -366,7 +373,7 @@ def verify_reports(page, base_url):
         else:
             expect(panel.locator(".overview-empty-chart")).to_be_visible()
             expect(panel.locator(".wb-records")).to_have_count(0)
-    for label in ("Completed campaigns", "Recent subscribers"):
+    for label in ("Completed campaigns", "Recent leads"):
         panel = page.get_by_role("region", name=label, exact=True)
         expect(panel).to_be_visible()
         expect(panel.get_by_role("heading", name=label)).to_be_visible()
@@ -441,10 +448,8 @@ def verify_analytics(page, base_url, filters=False):
             form = detail.locator('main a[href*="#audience-form-"]').first
             if title == "Form conversion" and form.count():
                 form.click()
-                expect(detail.locator('.mail-sidebar-nav [aria-current="page"]')).to_have_attribute("aria-label", "Audience tools")
-                expect(detail.locator(".wb-secondary-nav")).to_have_count(0)
-                detail.reload()
-                expect(detail.locator(".wb-secondary-nav")).to_have_count(0)
+                expect(detail.locator('.mail-sidebar-nav [aria-current="page"]')).to_have_attribute("aria-label", "Templates")
+                expect(detail.locator(detail.evaluate("location.hash"))).to_be_visible()
         finally:
             detail.close()
     totals = page.locator(".analytics-live-totals")
@@ -594,8 +599,10 @@ def verify_campaign_status(page, base_url):
 
 
 def verify_record_selectors(page, base_url):
-    for section, label in (("subscribers", "Subscriber"), ("messages", "Message"), ("templates", "Template"), ("replies", "Reply")):
-        browse = f"{base_url}/browse/{section}/details"
+    for section, label in (("subscribers", "Lead"), ("messages", "Message"), ("templates", "Template"), ("replies", "Reply"), ("outreach", "Sequence")):
+        if section == "outreach" and not page.locator('a[aria-label="Outreach"]').count():
+            continue
+        browse = f"{base_url}/outreach/browse/details" if section == "outreach" else f"{base_url}/browse/{section}/details"
         response = page.request.get(browse, headers={"Accept": "application/json"})
         assert response.ok, f"Could not list {section}"
         records = response.json()["items"]
@@ -850,7 +857,7 @@ def verify_forms(page, base_url, nav):
         open_page(page, urljoin(base_url, nav["Audience tools"]))
         for title, field in (("Create signup form", "Internal name"), ("Create segment", "Segment name")):
             open_page(page, urljoin(base_url, nav["Templates"] if title == "Create signup form" else nav["Audience tools"]))
-            trigger = page.get_by_role("link", name=title, exact=True)
+            trigger = page.locator(".wb-section-heading").get_by_role("link", name=title, exact=True)
             form = open_form(trigger, title)
             expect(form.get_by_label(field)).to_be_visible()
             if title == "Create signup form":
@@ -868,10 +875,13 @@ def verify_forms(page, base_url, nav):
             expect(form.get_by_label(field)).to_be_visible()
             close_form(trigger)
         filters = page.get_by_role("navigation", name="Filter follow-up sequences")
-        if filters.count():
+        toggle = page.locator("#outreach-sequences .wb-filter-menu > summary")
+        if toggle.count():
+            toggle.click()
             for label in ("Active", "Paused"):
                 link = filters.get_by_role("link", name=label)
                 open_page(page, urljoin(base_url, link.get_attribute("href")))
+                toggle.click()
                 expect(page.get_by_role("navigation", name="Filter follow-up sequences").get_by_role("link", name=label)).to_have_attribute("aria-current", "page")
                 if page.get_by_text(f"No {label.lower()} sequences.").count():
                     expect(page.get_by_role("link", name="Show all sequences")).to_be_visible()

@@ -35,6 +35,12 @@ try {
     ]);
     $startA = $revision($workspaceA);
     $startB = $revision($workspaceB);
+    DB::table('workflow_statuses')->insert([
+        'workspace_id' => $workspaceA, 'scope' => 'contact', 'name' => 'Qualified', 'normalized' => 'qualified',
+    ]);
+    $assert($revision($workspaceA) === $startA + 1 && $revision($workspaceB) === $startB,
+        'new status did not notify just its workspace');
+    $startA = $revision($workspaceA);
 
     $template = DB::table('sendportal_templates')->insertGetId([
         'workspace_id' => $workspaceA, 'name' => 'Initial', 'content' => '<p>Draft</p>',

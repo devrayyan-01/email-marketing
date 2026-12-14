@@ -5,6 +5,9 @@
     const timers = new WeakMap();
     const searches = new WeakMap();
     const stateKey = 'workbench:pending-filter';
+    main.addEventListener('change', event => {
+        if (event.target.matches('[data-auto-status]')) event.target.form.requestSubmit();
+    });
     const recipientSearch = document.querySelector('[data-recipient-search]');
     recipientSearch?.addEventListener('input', () => {
         clearTimeout(timers.get(recipientSearch));

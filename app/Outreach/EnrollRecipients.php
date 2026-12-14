@@ -14,18 +14,20 @@ final class EnrollRecipients
      * Select one recipient, an exact address, a tag, or a saved segment.
      * All eligible enrollments are committed together; message creation stays with the scheduler.
      */
-    public function enroll(int $workspaceId, int $sequenceId, array $selection): int
+    public function enroll(int $workspaceId, int $sequenceId, array $selection, bool $automatic = false): int
     {
         $selected = array_filter(['subscriber_id', 'email', 'tag_id', 'segment_id'],
             static fn (string $key): bool => isset($selection[$key]) && $selection[$key] !== '');
         if (count($selected) !== 1) {
-            throw ValidationException::withMessages(['recipients' => 'Choose exactly one subscriber, email, tag, or saved segment.']);
+            throw ValidationException::withMessages(['recipients' => 'Choose one lead, email, list or saved segment.']);
         }
 
-        return DB::transaction(function () use ($workspaceId, $sequenceId, $selection): int {
+        return DB::transaction(function () use ($workspaceId, $sequenceId, $selection, $automatic): int {
             $sequence = DB::table('outreach_sequences')->where('id', $sequenceId)
                 ->where('workspace_id', $workspaceId)->lockForUpdate()->first();
             abort_unless($sequence, 404);
+            if ($automatic && (!$sequence->active || !$sequence->audience_source_type ||
+                ($selection[$sequence->audience_source_type] ?? null) != $sequence->audience_source_id)) return 0;
 
             $query = $this->eligibleSubscribers($workspaceId, $sequenceId);
             if (isset($selection['subscriber_id'])) {

@@ -1,8 +1,9 @@
 @extends('sendportal::layouts.app')
+@section('heading', __('Profile'))
 
 @section('content')
     <div class="row">
-        <div class="col-lg-8 offset-lg-2">
+        <div class="col-12">
             <div class="d-flex flex-column flex-md-row justify-content-between mb-2">
                 <div>
 

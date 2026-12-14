@@ -5,7 +5,7 @@
         'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend'], [['Overview', 'activity.show'], ['Daily email activity', 'activity.trend', ['days' => $reportDays]], ['Form conversion', 'activity.forms', ['days' => $reportDays]], ['Campaign comparison', 'activity.campaigns', ['days' => $reportDays]]]],
         'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
-        'subscribers' => ['Subscribers', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All subscribers', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
+        'subscribers' => ['Leads', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All leads', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
         'messages' => ['Messages', ['sendportal.messages.*'], [['All messages', 'sendportal.messages.index'], ['Draft messages', 'sendportal.messages.draft']]],
         'replies' => ['Replies', ['replies.*'], [['All replies', 'replies.index']]],
         'outreach' => ['Outreach', ['outreach.*'], [['Outreach', 'outreach.index']]],
@@ -31,15 +31,15 @@
     };
     if ($section === 'account' && $role !== 'reviewer') $browseLinks[] = ['API tokens', 'api-tokens.index'];
     $pages = \App\Http\Controllers\RecordSelectionController::PAGES[$section] ?? [];
-    $id = $routeId('id', 'campaign', 'template', 'subscriber', 'message', 'reply');
-    $chooseRoute = ($section === 'replies' ? 'replies' : 'sendportal.'.$section).'.choose';
+    $id = $routeId('id', 'campaign', 'template', 'subscriber', 'message', 'reply', 'sequence');
+    $chooseRoute = (in_array($section, ['replies', 'outreach'], true) ? $section : 'sendportal.'.$section).'.choose';
     foreach ($pages as $page => [$label, $target]) {
         $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
         $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
     $onlyCurrentPage = count($browseLinks) === 1 && !$contextLinks && request()->routeIs($browseLinks[0][1]);
     // Page nodes contain the pages reached from them. Forms stay on the owning page.
-    if ($section === 'analytics') {
+    if (in_array($section, ['dashboard', 'analytics'], true)) {
         $browseLinks[0][3] = array_splice($browseLinks, 1);
     } elseif ($section === 'campaigns') {
         $report = $contextLinks['report'];

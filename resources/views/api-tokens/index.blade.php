@@ -1,4 +1,5 @@
 @extends('sendportal::layouts.app')
+@section('heading', __('API tokens'))
 
 @section('content')
     @if (session()->has('issued_api_token'))
@@ -8,7 +9,7 @@
     @endif
 
     <div class="row">
-        <div class="col-lg-8 offset-lg-2">
+        <div class="col-12">
             <div class="card">
 
                 <div class="card-header card-header-accent">

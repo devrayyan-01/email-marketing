@@ -1,7 +1,7 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # Email Marketing Current State
@@ -77,3 +77,11 @@ Campaign status, report tabs and subscriber, message, reply and template details
 The local template editor has a block library, canvas, styling inspector and device previews. An authenticated browser check created a template, added a block, previewed, saved and reopened it, checked the phone layout, and removed the test record. Templates also opens the signup-form dialog. Audience groups segment creation and management above the existing signup forms and welcome sequences.
 
 Subscriber details use an embedded summary table. Reply details and Outreach use labeled examples when real records are absent. The sender dialog inherits the active theme and shares the translucent form surface. Records, Subscribers, Campaigns and Messages each showed one visible search input, and Records returned a matching workspace address. The authenticated read-only workbench page suite passed on the rebuilt local installation.
+
+## Leads, templates and automated follow-ups, December 14
+
+Leads is the display name for the existing subscriber records. Leads and Campaigns support workspace-specific custom statuses, separate from subscription and delivery. Lists and tags and Audience tools can create a list. A list or segment can start a targeted draft. Templates now owns signup forms and welcome steps, superseding their earlier placement in Audience.
+
+Outreach includes a searchable sequence page, message composition, delays, recipients, automatic enrollment, pause/resume, conditional steps, deterministic A/B variants and attributed replies and conversions. Both campaign and follow-up scheduler entries run every minute. A local rollback test directly invoked the scheduler and dispatch service with simulated delays and signed events. Mailpit captured ten expected messages. External sending is deferred.
+
+The desktop and mobile workbench suite passed, including search focus during a live refresh. Additional checks covered account table widths, Outreach filters, dialog spacing and report colors in both themes. Analytics, campaigns, editor, workspace notifications, outreach, bulk enrollment and the journey checks passed. See [[marketing-system-handoff]] for the request register and verification boundaries.

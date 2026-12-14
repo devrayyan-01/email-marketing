@@ -175,11 +175,11 @@
     <section class="overview-panel overview-table-panel wb-table-section" aria-labelledby="subscribers-title">
         <div class="overview-panel-heading">
             <div>
-                <h3 id="subscribers-title">Recent subscribers</h3>
+                <h3 id="subscribers-title">Recent leads</h3>
             </div>
-            <a class="btn btn-sm btn-light" aria-label="All subscribers" href="{{ route('sendportal.subscribers.index') }}"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn btn-sm btn-light" aria-label="All leads" href="{{ route('sendportal.subscribers.index') }}"><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
-        <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Recent subscribers, scroll for more rows">
+        <div class="wb-records overview-data-scroll" tabindex="0" aria-label="Recent leads, scroll for more rows">
             <table class="overview-table">
                 <thead>
                     <tr>
@@ -196,7 +196,7 @@
                             <td class="overview-table-name">
                                 <a href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">{{ $subscriber->email }}</a>
                             </td>
-                            <td>@if (filled($subscriber->full_name)){{ $subscriber->full_name }}@else @include('workbench.empty', ['message' => 'Subscriber name unavailable']) @endif</td>
+                            <td>@if (filled($subscriber->full_name)){{ $subscriber->full_name }}@else @include('workbench.empty', ['message' => 'Lead name unavailable']) @endif</td>
                             <td><span title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span></td>
                             <td>
                                 @if ($subscriber->unsubscribed_at)

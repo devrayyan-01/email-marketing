@@ -8,12 +8,40 @@ use App\Models\Workspace;
 use App\Services\CampaignWorkbench;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Sendportal\Base\Http\Requests\CampaignStoreRequest;
+use Sendportal\Base\Models\Tag;
 use Illuminate\Support\Facades\DB;
 use Sendportal\Base\Facades\Sendportal;
 use Sendportal\Base\Http\Controllers\Campaigns\CampaignsController;
 
 final class CampaignWorkbenchController extends CampaignsController
 {
+    public function create(): View
+    {
+        $view = parent::create();
+        if (!request()->has('target_list')) return $view;
+        $target = Tag::where('workspace_id', Sendportal::currentWorkspaceId())->findOrFail(request()->integer('target_list'));
+        return view('workbench.targeted-campaign', $view->getData() + ['target' => $target]);
+    }
+
+    public function store(CampaignStoreRequest $request): RedirectResponse
+    {
+        if (!$request->has('target_list')) return parent::store($request);
+        $workspace = Sendportal::currentWorkspaceId();
+        $campaign = DB::transaction(function () use ($request, $workspace) {
+            $target = Tag::where('workspace_id', $workspace)->lockForUpdate()->findOrFail($request->integer('target_list'));
+            $attributes = $request->validated();
+            $attributes['is_open_tracking'] = $request->boolean('is_open_tracking');
+            $attributes['is_click_tracking'] = $request->boolean('is_click_tracking');
+            $attributes['send_to_all'] = false;
+            $campaign = $this->campaigns->store($workspace, $attributes);
+            $campaign->tags()->sync([$target->id]);
+            return $campaign;
+        });
+        return redirect()->route('sendportal.campaigns.preview', $campaign->id);
+    }
+
     public function index(): View
     {
         return view('sendportal::campaigns.index', $this->viewData(request(), 'draft'));

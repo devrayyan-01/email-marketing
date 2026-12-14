@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -58,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
                 return Limit::perMinute(12)->by('upload:'.$request->user()?->id);
             }
             return Limit::perMinute(90)->by('write:'.($request->user()?->id ?? $ip));
+        });
+        view()->composer(['workbench.campaigns-content', 'sendportal::subscribers.index', 'sendportal::subscribers.show'], static function ($view) {
+            $scope = $view->name() === 'workbench.campaigns-content' ? 'campaign' : 'contact';
+            $view->with('workflowStatuses', DB::table('workflow_statuses')
+                ->where('workspace_id', Sendportal::currentWorkspaceId())
+                ->where('scope', $scope)->orderBy('name')->pluck('name', 'id'));
         });
         Paginator::useBootstrap();
         Paginator::defaultView('workbench.record-pages');

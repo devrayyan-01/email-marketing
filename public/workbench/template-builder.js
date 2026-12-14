@@ -9,11 +9,12 @@
     const initial = source.value;
     let edited = false;
     let ready = false;
+    let uploading = false;
     const starter = '<div style="background-color:#ffffff;color:#252433;font:16px/1.6 Arial,sans-serif;padding:32px"><h1 style="font-size:30px;line-height:1.2">Your headline</h1><p>{{content}}</p></div>';
     form.addEventListener('submit', event => {
-        if (!ready) {
+        if (!ready || uploading) {
             event.preventDefault();
-            status.textContent = 'The editor is loading. Try saving again in a moment.';
+            status.textContent = uploading ? 'Uploading image…' : 'The editor is loading. Try saving again in a moment.';
             return;
         }
         source.value = exportHtml();
@@ -65,7 +66,11 @@
         const field = event.target;
         const component = editor.getSelected();
         if (!component) return;
-        if (field.dataset.attribute) component.addAttributes({[field.dataset.attribute]:field.value.trim()});
+        if (field.dataset.attribute === 'src') {
+            component.set('src', field.value.trim());
+        } else if (field.dataset.attribute) {
+            component.addAttributes({[field.dataset.attribute]:field.value.trim()});
+        }
         if (field.dataset.style) {
             const value = field.value.trim();
             if (!value) component.removeStyle(field.dataset.style);
@@ -74,14 +79,23 @@
         }
         status.textContent = '';
         if (field.matches('[data-image-upload]') && field.files.length) {
+            uploading = true;
+            field.disabled = true;
+            status.textContent = 'Uploading image…';
             const data = new FormData();
             data.append('files[]',field.files[0]);
             try {
                 const response = await fetch(form.dataset.upload,{method:'POST',headers:{Accept:'application/json','X-CSRF-TOKEN':form.elements._token.value},body:data});
                 if (!response.ok) throw new Error();
-                component.addAttributes({src:(await response.json()).data[0].src});
+                const asset = (await response.json()).data[0];
+                editor.AssetManager.add(asset);
+                component.set('src', asset.src);
+                edited = true;
                 syncInspector();
+                status.textContent = '';
             } catch { status.textContent = 'Upload failed. Choose a JPG, PNG, GIF or WebP under 5 MB.'; }
+            uploading = false;
+            field.disabled = false;
             field.value = '';
         }
     });

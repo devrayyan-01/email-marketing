@@ -53,6 +53,17 @@ html[data-form-frame] .note-toolbar .note-btn {min-width:2rem;min-height:2rem;pa
 html[data-form-frame] .note-toolbar .note-btn:is(:hover,.active) {background:var(--ui-soft)}
 html[data-form-frame] .note-editor {width:100%;margin:0}
 html[data-form-frame] .wb-editor-actions {gap:.6rem}
+html[data-form-frame] .main-content form.form-inline {
+    display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:.45rem;margin-bottom:0!important;
+}
+html[data-form-frame] form.form-inline > :is(input:not([type=hidden]),select,textarea) {width:100%!important;margin-inline:0!important}
+html[data-form-frame] form.form-inline > :is(input,select,textarea) + :is(label,.btn) {margin-top:.55rem}
+html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit],input[type=submit]) {margin-top:.55rem}
+html[data-form-dialogs] :is(.wb-section-heading,.wb-inline-actions) .wb-form-launch {margin:0}
+.wb-sequence-form {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.wb-sequence-form label {display:grid;gap:.4rem;margin:0}
+.wb-sequence-form > button {justify-self:start}
+.wb-sequence-form p {margin:0;color:var(--ui-muted)}
 .wb-editor-layout {display:grid;gap:1.5rem}
 .wb-editor-canvas,.wb-editor-review {min-width:0}
 .wb-editor-review {align-self:start;padding:1.25rem;border-radius:1rem;background:var(--ui-raised);color:var(--ui-text)}

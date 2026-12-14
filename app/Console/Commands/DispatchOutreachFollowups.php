@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Outreach\ReplyState;
+use App\Outreach\EnrollRecipients;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,16 @@ final class DispatchOutreachFollowups extends Command
     public function handle(ReplyState $replies): int
     {
         $now = CarbonImmutable::now('UTC');
+        $enroller = app(EnrollRecipients::class);
+        $automations = DB::table('outreach_sequences')->where('active',true)->whereNotNull('audience_source_type')->lazyById(100);
+        foreach ($automations as $sequence) {
+            try {
+                $enroller->enroll($sequence->workspace_id,$sequence->id,[$sequence->audience_source_type=>$sequence->audience_source_id],true);
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                // A deleted audience stops new enrollments without interrupting other sequences.
+                report($error);
+            }
+        }
 
         $due = DB::table('outreach_enrollments as enrollment')
             ->join('outreach_sequences as sequence', 'sequence.id', '=', 'enrollment.sequence_id')
@@ -49,7 +60,7 @@ final class DispatchOutreachFollowups extends Command
                     ->join('outreach_sequence_steps as step', 'mapping.step_id', '=', 'step.id')
                     ->join('sendportal_messages as message', 'mapping.message_id', '=', 'message.id')
                     ->where('mapping.enrollment_id', $id)->orderByDesc('step.position')
-                    ->first(['step.position', 'message.sent_at']);
+                    ->first(['step.position', 'message.id', 'message.sent_at', 'message.opened_at', 'message.clicked_at']);
                 if ($last && ! $last->sent_at) {
                     return;
                 }
@@ -67,7 +78,15 @@ final class DispatchOutreachFollowups extends Command
                     return;
                 }
 
-                $campaign = Campaign::query()->whereKey($step->campaign_id)
+                $alternate = match ($step->routing) {
+                    'split' => hexdec(substr(hash('sha256', $step->id.':'.$enrollment->subscriber_id), 0, 4)) % 2 === 1,
+                    'opened' => $last && $last->opened_at,
+                    'clicked' => $last && $last->clicked_at,
+                    'converted' => $last && DB::table('outreach_events')->where('workspace_id',$enrollment->workspace_id)
+                        ->where('message_id',$last->id)->where('event_type','conversion')->exists(),
+                    default => false,
+                };
+                $campaign = Campaign::query()->whereKey($alternate ? $step->alternate_campaign_id : $step->campaign_id)
                     ->where('workspace_id', $enrollment->workspace_id)->whereNotNull('email_service_id')->first();
                 if (! $campaign || ! $campaign->subject || ! $campaign->content || ! $campaign->from_email) {
                     DB::table('outreach_enrollments')->where('id', $id)->update(['status' => 'stopped', 'updated_at' => $now]);
@@ -86,7 +105,7 @@ final class DispatchOutreachFollowups extends Command
                     'queued_at' => $now,
                 ]);
                 DB::table('outreach_sequence_messages')->insert([
-                    'enrollment_id' => $id, 'step_id' => $step->id, 'message_id' => $message->id,
+                    'enrollment_id' => $id, 'step_id' => $step->id, 'message_id' => $message->id, 'variant' => $alternate ? 'B' : 'A',
                 ]);
                 DB::afterCommit(static function () use ($message): void {
                     event(new MessageDispatchEvent($message));
@@ -108,7 +127,7 @@ final class DispatchOutreachFollowups extends Command
                     return;
                 }
                 DB::table('outreach_deferred_messages')->where('message_id', $messageId)
-                    ->update(['retry_at' => $now->addMinutes(2), 'updated_at' => $now]);
+                    ->update(['reason' => 'dispatched', 'retry_at' => $now->addMinutes(2), 'updated_at' => $now]);
                 DB::afterCommit(static function () use ($message): void {
                     event(new MessageDispatchEvent($message));
                 });
