@@ -126,7 +126,8 @@ def verify_replies(left, right, fixture, base, accounts):
     expect(left.locator("#replies-status")).to_have_text("Live", timeout=15000)
     expect(left.locator("#reply-list .wb-empty-record")).to_be_visible()
     signed = fixture("left", "reply-history")
-    expect(left.locator("#reply-list tbody tr")).to_have_count(25)
+    pager = left.locator("#reply-list .wb-record-pages")
+    expect(pager).to_have_attribute("data-total", "25")
     headers = {"Content-Type": "application/json", "X-Outreach-Timestamp": signed["timestamp"],
                "X-Outreach-Signature": signed["signature"]}
     for result in ("recorded", "duplicate"):
@@ -142,11 +143,15 @@ def verify_replies(left, right, fixture, base, accounts):
     link.click()
     expect(left.locator(".wb-reply-text")).to_have_text("First line\n<b>Plain text</b>")
     assert left.locator(".wb-reply-text b").count() == 0
-    left.get_by_role("link", name="Back to replies").click()
-    left.locator('#reply-list .pagination a[href$="page=2"]').first.click()
-    expect(left.locator("#reply-list tbody tr")).to_have_count(1)
-    left.locator("#reply-list tbody a").click()
-    expect(left.get_by_text("This reply was recorded without message text.")).to_be_visible()
+    left.locator("main").get_by_role("link", name="All replies", exact=True).click()
+    expect(pager).to_have_attribute("data-total", "26")
+    expect(pager).to_have_attribute("data-fitted", "true")
+    size = int(pager.get_attribute("data-page-size"))
+    pager.get_by_role("link", name="2", exact=True).click()
+    expect(pager).to_have_attribute("data-page", "2")
+    expect(left.locator("#reply-list tbody tr")).to_have_count(min(size, 26 - size))
+    left.locator("#reply-list tbody a").first.click()
+    expect(left.locator(".wb-reply-text")).to_have_text("\u2014")
     print("Verified signed reply ingestion, live inbox, retry deduplication, historical pagination, message text and workspace isolation.", flush=True)
 
 

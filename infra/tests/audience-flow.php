@@ -53,6 +53,13 @@ $stepId = DB::table('audience_welcome_steps')->insertGetId([
 
 try {
     $controller = app(AudienceController::class);
+    try {
+        $withoutConsent = Request::create('/join/'.$form->public_id, 'POST', ['email' => $email]);
+        $controller->subscribe($withoutConsent, $form->public_id, app(DispatchTestMessage::class));
+        throw new RuntimeException('Signup accepted without consent.');
+    } catch (Illuminate\Validation\ValidationException $e) {
+        if (!isset($e->errors()['consent'])) throw $e;
+    }
     $subscribeRequest = Request::create('/join/'.$form->public_id, 'POST', [
         'email' => $email, 'first_name' => 'Audience', 'consent' => '1',
     ]);
@@ -63,11 +70,27 @@ try {
     }
     $token = Str::random(64);
     DB::table('audience_consents')->where('id', $consent->id)->update(['token_hash' => hash('sha256', $token)]);
+    $expectInvalid = static function (string $token) use ($controller): void {
+        try {
+            $controller->confirm(Request::create('/join/confirm/'.$token, 'POST'), $token);
+            throw new RuntimeException('Invalid confirmation accepted.');
+        } catch (Symfony\Component\HttpKernel\Exception\NotFoundHttpException $expected) {
+            // No pending, unexpired consent matches.
+        }
+    };
+    $expectInvalid(Str::random(64));
+    DB::table('audience_consents')->where('id', $consent->id)->update(['expires_at' => now()->subMinute()]);
+    $expectInvalid($token);
+    DB::table('audience_consents')->where('id', $consent->id)->update(['expires_at' => $consent->expires_at]);
     $controller->showConfirm($token);
     if (Subscriber::where('workspace_id', $workspaceId)->where('email', $email)->exists()) {
         throw new RuntimeException('GET confirmation preview enrolled a contact.');
     }
     $controller->confirm(Request::create('/join/confirm/'.$token, 'POST'), $token);
+    $expectInvalid($token);
+    if (DB::table('audience_welcome_deliveries')->where('consent_id', $consent->id)->count() !== 1) {
+        throw new RuntimeException('Expected exactly one welcome after confirmation and replay.');
+    }
     $subscriber = Subscriber::where('workspace_id', $workspaceId)->where('email', $email)->first();
     if (! $subscriber || ! $subscriber->tags()->where('sendportal_tags.id', 1)->exists()) {
         throw new RuntimeException('Confirmation did not create tagged subscriber.');
@@ -184,7 +207,7 @@ try {
             ->where('source_id', $recipientCampaign->id)->where('subscriber_id', $subscriber->id)->exists()) {
         throw new RuntimeException('Native campaign dispatch did not refresh selected segment first.');
     }
-    echo "PASS: POST confirmation, consent, native local welcome delivery/dedupe, reply/opt-out stops, 501-member domain segment, self-source guard, native dispatch refresh\n";
+    echo "PASS: consent required, invalid/expired/repeated confirmation rejected, POST confirmation, native local welcome delivery/dedupe, reply/opt-out stops, 501-member domain segment, self-source guard, native dispatch refresh\n";
 } finally {
     // Test data lives only in the isolated recovery database.
 }
