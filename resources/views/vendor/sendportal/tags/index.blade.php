@@ -10,10 +10,12 @@
     @component('sendportal::layouts.partials.actions')
 
         @slot('right')
-            <a class="btn btn-light wb-form-launch" href="#list-create" data-form-title="Create list" aria-haspopup="dialog">Create list</a>
-            <a class="btn btn-primary btn-md btn-flat" href="{{ route('sendportal.tags.create') }}">
-                <i class="fa fa-plus"></i> {{ __('New Tag') }}
-            </a>
+            <div class="wb-action-group wb-list-actions" role="group" aria-label="List actions">
+                <a class="btn btn-light wb-form-launch" href="#list-create" data-form-title="Create list" aria-haspopup="dialog">Create list</a>
+                <a class="btn btn-primary" href="{{ route('sendportal.tags.create') }}">
+                    <i class="fa fa-plus" aria-hidden="true"></i> {{ __('New Tag') }}
+                </a>
+            </div>
         @endslot
     @endcomponent
 
@@ -37,8 +39,10 @@
                         </td>
                         <td>{{ $tag->subscribers_count }}</td>
                         <td>
-                            <a class="btn btn-sm btn-light" href="{{ route('sendportal.campaigns.create', ['target_list' => $tag->id]) }}">Target list</a>
-                            @include('sendportal::tags.partials.actions')
+                            <div class="wb-inline-actions">
+                                <a class="btn btn-sm btn-light" href="{{ route('sendportal.campaigns.create', ['target_list' => $tag->id]) }}">Target list</a>
+                                @include('sendportal::tags.partials.actions')
+                            </div>
                         </td>
                     </tr>
                 @empty

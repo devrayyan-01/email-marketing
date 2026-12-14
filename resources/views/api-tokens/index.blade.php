@@ -8,16 +8,14 @@
         </div>
     @endif
 
-    <div class="row">
+    <div class="row no-gutters">
         <div class="col-12">
             <div class="card">
 
-                <div class="card-header card-header-accent">
-                    <div class="card-header-inner">
-                        {{ __('API Tokens') }}
-                    </div>
-                </div>
-
+                <header class="wb-section-heading">
+                    <h2>API tokens</h2>
+                    <a class="btn btn-primary wb-form-launch" href="#token-create" data-form-title="Add API token" aria-haspopup="dialog">Add API token</a>
+                </header>
                 <div class="card-table table-responsive wb-records" tabindex="0" aria-label="API tokens">
                     <table class="table table-striped">
                         <thead>
@@ -54,7 +52,6 @@
 
             </div>
 
-            <a class="btn btn-primary wb-form-launch" href="#token-create" data-form-title="Add API token" aria-haspopup="dialog">Add API token</a>
             <div id="token-create" data-form-section class="card mt-3">
                 <div class="card-header">
                     {{ __('Add New Token') }}

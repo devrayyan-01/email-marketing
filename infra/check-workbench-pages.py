@@ -784,7 +784,46 @@ def verify_campaigns(page, base_url, filters=False):
         expect(page.locator(".campaign-table")).to_be_visible()
 
 
+def verify_action_alignment(page, label):
+    """Measure rendered controls so inline margins cannot lift a dialog trigger."""
+    issues = page.locator("main").evaluate("""main => {
+        const issues = [];
+        for (const panel of main.querySelectorAll('#workspace-list, #workspace-invitations, .wb-section-heading')) {
+            if (!panel.offsetWidth || panel.closest('[data-form-section]')) continue;
+            const r = panel.getBoundingClientRect();
+            const parent = main.getBoundingClientRect();
+            const css = getComputedStyle(main);
+            if (Math.abs(r.left - parent.left - parseFloat(css.paddingLeft)) > 1 ||
+                Math.abs(r.right - parent.right + parseFloat(css.paddingRight)) > 1) {
+                issues.push(['Section inset', panel.innerText.slice(0, 25), r.left, r.right]);
+            }
+        }
+        for (const trigger of main.querySelectorAll('.wb-form-launch')) {
+            if (!trigger.offsetWidth || trigger.closest('td, [data-form-section]')) continue;
+            const group = trigger.parentElement;
+            const peers = group.querySelectorAll(':scope > .btn, :scope > .btn-group > button, :scope > .wb-filter-menu > summary');
+            const a = trigger.getBoundingClientRect();
+            const style = getComputedStyle(trigger);
+            for (const peer of peers) {
+                if (peer === trigger || !peer.offsetWidth) continue;
+                const b = peer.getBoundingClientRect();
+                const other = getComputedStyle(peer);
+                const gapX = Math.max(a.left - b.right, b.left - a.right);
+                const gapY = Math.max(a.top - b.bottom, b.top - a.bottom);
+                if (Math.abs(a.height - b.height) > 1 || style.fontSize !== other.fontSize ||
+                    (gapY < 0 && (gapX < 6 || Math.abs(a.top - b.top) > 1)) ||
+                    (gapY >= 0 && gapY < 6)) {
+                    issues.push([trigger.innerText, peer.innerText, gapX, gapY, a.top, b.top]);
+                }
+            }
+        }
+        return issues;
+    }""")
+    assert not issues, f"{label} toolbar controls misaligned: {issues}"
+
+
 def verify_native_tables(page, label):
+    verify_action_alignment(page, label)
     for container in page.locator(".card-table:visible").all():
         if not container.locator("table thead tr").count():
             continue

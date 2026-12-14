@@ -132,7 +132,10 @@
             @include('sendportal::layouts.partials.warning')
             @include('sendportal::layouts.partials.error')
             @hasSection('record-actions')
-                <div class="wb-detail-toolbar">@include('workbench.record-filter') @yield('record-actions')</div>
+                <div class="wb-detail-toolbar">
+                    @include('workbench.record-filter')
+                    <div class="wb-action-group wb-list-actions">@yield('record-actions')</div>
+                </div>
             @else
                 @include('workbench.record-filter')
             @endif

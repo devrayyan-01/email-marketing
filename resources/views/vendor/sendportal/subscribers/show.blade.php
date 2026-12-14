@@ -34,10 +34,8 @@
     </section>
 
     <div class="card">
-        <div class="card-header">
-            {{ __('Messages') }}
-        </div>
-        <div class="card-table">
+        <h2 class="wb-detail-title" id="lead-messages-title">{{ __('Messages') }}</h2>
+        <div class="card-table" aria-labelledby="lead-messages-title">
             <table class="table">
                 <thead>
                 <tr>

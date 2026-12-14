@@ -91,3 +91,9 @@ The desktop and mobile workbench suite passed, including search focus during a l
 Outreach displays the next subject and UTC due time using the same rules as dispatch. Timing and delivery rules can change on paused steps before first use. Status labels can be renamed in the Leads and Campaigns status dialog without losing assignments.
 
 Nine local acceptance checks and the desktop and phone browser checks passed. In a separate test stack, automatic list enrollment produced the expected initial message and follow-up on consecutive scheduler ticks in Mailpit, with no failed jobs. The four-step test used synthetic engagement events and accelerated delays. External delivery and launch remain deferred. See [[marketing-system-handoff]].
+
+## Toolbar alignment, December 15
+
+Spacing belongs to action groups. The popup trigger no longer has a bottom margin. Leads, Lists and tags, lead details and Profile use aligned button groups with two columns on phones. Workspace and API token creation now sit with their table headings. On narrow screens the workspace switcher uses its icon to leave room for the title.
+
+Alignment and overflow checks passed on ten pages from 320 to 1440 pixels and on lead details at 390 and 1440 pixels. Browser checks exercised the import and export menu and the status, list, workspace and token dialogs in light and dark themes. The standard workbench test now checks alignment and section insets.

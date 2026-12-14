@@ -6,13 +6,14 @@
 
 @section('content')
 
-    <div class="row">
+    <div class="row no-gutters">
         <div class="col-12">
 
             <div class="card" id="workspace-list">
-                <div class="card-header">
-                    {{ __('Current Workspaces') }}
-                </div>
+                <header class="wb-section-heading">
+                    <h2>Current workspaces</h2>
+                    <a class="btn btn-primary wb-form-launch" href="#workspace-create" data-form-title="Add workspace" aria-haspopup="dialog">Add workspace</a>
+                </header>
                 <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Current workspaces">
                     <table class="table table-hover">
                         <thead>
@@ -57,12 +58,7 @@
             </div>
 
             <div class="card mt-3" id="workspace-invitations">
-                    <div class="card-header">
-                        <div class="card-header-inner">
-                            {{ __('Invitations') }}
-                        </div>
-                    </div>
-
+                    <header class="wb-section-heading"><h2>{{ __('Invitations') }}</h2></header>
                     <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Workspace invitations">
                         <table class="table">
                             <thead>
@@ -116,7 +112,6 @@
                     </div>
                 </div>
 
-            <a class="btn btn-primary wb-form-launch" href="#workspace-create" data-form-title="Add workspace" aria-haspopup="dialog">Add workspace</a>
             <div data-form-section class="card mt-3" id="workspace-create">
                 <div class="card-header">
                     <div class="card-header-inner">
