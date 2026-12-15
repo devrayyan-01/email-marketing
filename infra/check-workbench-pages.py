@@ -28,7 +28,7 @@ def open_page(page, url, shell=True):
         expect(page.locator(".wb-header h1")).to_be_visible()
         secondary = page.locator(".mail-sidebar #workspace-secondary-navigation")
         if not secondary.count():
-            assert urlparse(page.url).path.rstrip("/") in ("/notifications", "/outreach", "/audience", "/email-services", "/email_services", "/users")
+            assert urlparse(page.url).path.rstrip("/") in ("/notifications", "/replies", "/outreach", "/audience", "/email-services", "/email_services", "/users")
             expect(page.locator("html")).to_have_attribute("data-secondary", "closed")
             assert_header_geometry(page, url)
             return response
@@ -109,36 +109,6 @@ def verify_font_and_header(page, reference_font=None):
     if reference_font:
         assert {key: values[key] for key in reference_font} == reference_font, f"Fonts changed across pages: {values}"
     return {key: values[key] for key in ("body", "header", "brand", "nav", "main")}
-
-
-def verify_records(panel, label, expect_rows=False):
-    """Check a visible five-row table and scroll its loaded records in place."""
-    records = panel.locator(".wb-records")
-    expect(records).to_have_count(1)
-    expect(records).to_be_visible()
-    table = records.locator("table")
-    expect(table).to_be_visible()
-    expect(table).to_have_css("font-family", re.compile("Space Grotesk", re.I))
-    expect(table.locator("thead tr:not(.wb-column-filters)")).to_have_count(1)
-    rows = table.locator("tbody tr")
-    assert rows.count(), f"{label}: table has no body or empty-state row"
-    expect(table).to_have_css("font-variant-numeric", "tabular-nums")
-    expect(table.locator("thead th").first).to_have_css("font-size", "12px")
-    assert rows.first.bounding_box()["height"] >= 39, f"{label}: row is shorter than the compact ERP list row"
-    empty_row = table.locator(".overview-empty-row")
-    if empty_row.count():
-        expect(empty_row).to_be_visible()
-        expect(empty_row.locator('span[aria-hidden="true"]')).to_have_text("—")
-        assert empty_row.locator('.sr-only').text_content().strip()
-    if expect_rows:
-        assert not empty_row.count(), f"{label}: expected loaded records"
-
-    assert_unboxed(records)
-    assert records.evaluate("el => el.scrollHeight <= el.clientHeight + 2"), f"{label}: rows are clipped"
-    visible_rows = table.locator("tbody tr:visible")
-    visible_rows.last.scroll_into_view_if_needed()
-    expect(visible_rows.last).to_be_in_viewport()
-    assert records.evaluate("el => el.scrollTop === 0"), f"{label}: records scroll vertically inside the page"
 
 
 def assert_unboxed(element):
@@ -373,20 +343,10 @@ def verify_reports(page, base_url):
         else:
             expect(panel.locator(".overview-empty-chart")).to_be_visible()
             expect(panel.locator(".wb-records")).to_have_count(0)
-    for label in ("Completed campaigns", "Recent leads"):
-        panel = page.get_by_role("region", name=label, exact=True)
-        expect(panel).to_be_visible()
-        expect(panel.get_by_role("heading", name=label)).to_be_visible()
-        verify_records(panel, label)
-
-    actions = page.locator(".overview-row-actions a:visible")
-    if actions.count():
-        geometry = actions.evaluate_all("""buttons => buttons.map(button => {
-            const css = getComputedStyle(button);
-            return [button.getBoundingClientRect().height, css.display, css.alignItems, css.justifyContent];
-        })""")
-        assert len({tuple(row) for row in geometry}) == 1, geometry
-        assert geometry[0][0] <= 40 and geometry[0][1:] == ["inline-flex", "center", "center"], geometry
+    lists = page.get_by_role("navigation", name="Dashboard lists")
+    expect(lists.get_by_role("link", name="Completed campaigns")).to_have_attribute("href", re.compile("/campaigns/sent$"))
+    expect(lists.get_by_role("link", name="All leads")).to_have_attribute("href", re.compile("/subscribers$"))
+    expect(page.locator(".workbench-overview table")).to_have_count(0)
 
 
 def verify_record_row_colors(page):
@@ -510,18 +470,16 @@ def verify_analytics(page, base_url, filters=False):
         expect(pager).to_have_attribute("data-fitted", "true")
         expect(pager).to_have_attribute("data-total", "30")
         expect(page.locator("main .wb-filter-menu > summary")).to_have_count(1)
-        expect(pager.get_by_role("link", name="2", exact=True)).to_be_visible()
-        initial_size = int(pager.get_attribute("data-page-size"))
+        expect(pager.get_by_role("link", name="2", exact=True)).to_have_count(0)
+        expect(pager).to_have_attribute("data-page-size", "100")
         viewport = page.viewport_size
+        panel = page.locator("main .wb-records").first
+        old_height = panel.evaluate("el => el.clientHeight")
         page.set_viewport_size({"width":viewport["width"], "height":viewport["height"] - 200})
-        page.wait_for_function("old => Number(document.querySelector('.wb-record-pages').dataset.pageSize) < old", arg=initial_size)
-        assert page.locator("main tbody tr").last.bounding_box()["y"] < page.viewport_size["height"]
+        page.wait_for_function("old => document.querySelector('main .wb-records').clientHeight < old", arg=old_height)
+        assert panel.evaluate("el => el.scrollHeight > el.clientHeight")
         page.set_viewport_size(viewport)
-        expect(pager).to_have_attribute("data-page-size", str(initial_size))
-        first_date = page.locator("main tbody th").first.inner_text()
-        pager.get_by_role("link", name="2", exact=True).click()
-        expect(page.locator("main tbody th").first).not_to_have_text(first_date)
-        page.go_back(wait_until="domcontentloaded")
+        expect(page.locator("main tbody tr")).to_have_count(30)
         verify_record_row_colors(page)
         first_row = page.locator("main tbody tr").first
         day = first_row.locator("th").inner_text()
@@ -607,6 +565,10 @@ def verify_record_selectors(page, base_url):
         assert response.ok, f"Could not list {section}"
         records = response.json()["items"]
         open_page(page, browse)
+        if section != "outreach":
+            expect(page.locator("main [data-record-picker]")).to_have_count(0)
+            assert urlparse(page.url).path.rstrip("/") == "/" + section
+            continue
         if not records:
             expect(page.locator("main [data-record-picker]")).to_have_count(0)
             continue
@@ -905,7 +867,7 @@ def verify_forms(page, base_url, nav):
     if "Audience tools" in nav:
         open_page(page, urljoin(base_url, nav["Audience tools"]))
         for title, field in (("Create signup form", "Internal name"), ("Create segment", "Segment name")):
-            open_page(page, urljoin(base_url, nav["Templates"] if title == "Create signup form" else nav["Audience tools"]))
+            open_page(page, urljoin(base_url, nav["Templates"] + "?view=forms" if title == "Create signup form" else nav["Audience tools"]))
             trigger = page.locator(".wb-section-heading").get_by_role("link", name=title, exact=True)
             form = open_form(trigger, title)
             expect(form.get_by_label(field)).to_be_visible()
@@ -919,6 +881,7 @@ def verify_forms(page, base_url, nav):
     if "Outreach" in nav:
         open_page(page, urljoin(base_url, nav["Outreach"]))
         for title, field in (("Add sender profile", "From name"), ("Create sequence", "Sequence name")):
+            open_page(page, urljoin(base_url, nav["Outreach"] + ("?view=senders" if title == "Add sender profile" else "")))
             trigger = page.get_by_role("link", name=title, exact=True)
             form = open_form(trigger, title)
             expect(form.get_by_label(field)).to_be_visible()

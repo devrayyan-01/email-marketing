@@ -15,6 +15,8 @@
 
     function cellText(cell) {
         if (!cell) return '';
+        const tags = cell.querySelector('.wb-tag-list');
+        if (tags) return tags.textContent;
         if (cell.firstElementChild?.matches('form')) {
             return cell.querySelector('select option:checked')?.textContent ?? cell.textContent;
         }
@@ -93,7 +95,6 @@
                 if (searchForm) delay = setTimeout(async () => {
                     const url = new URL(searchForm.action);
                     url.search = new URLSearchParams(new FormData(searchForm));
-                    url.searchParams.set('per_page','100');
                     request = new AbortController();
                     try {
                         const result = await fetch(url,{headers:{Accept:'text/html'},signal:request.signal});
@@ -129,6 +130,7 @@
                     else state.hidden.add(i);
                     updateColumns();
                     fitLocalRows(table, state);
+                    scheduleFit();
                 });
                 label.append(input, name);
                 options.append(label);
@@ -215,16 +217,16 @@
 
     function fitLocalRows(table, state) {
         const panel = table.parentElement;
-        const server = main.querySelector('.wb-record-pages');
-        if (server && serverTable(server) === table) return;
+        if ([...main.querySelectorAll('.wb-record-pages')].some(pager => serverTable(pager) === table)) return;
         const body = table.tBodies[0];
         if (!body || table.tBodies.length !== 1) return;
         const records = [...body.rows].filter(row => !row.matches('.wb-row-filtered,[data-column-empty]'));
         for (const row of body.rows) row.classList.remove('wb-page-hidden');
-        const size = pageCapacity(table);
+        const size = Number(main.dataset.tableLimit);
         let pager = panel.nextElementSibling;
         if (!pager?.matches('.wb-local-pages')) pager = null;
         if (!size || records.length <= size) {
+            if (pager) scheduleFit();
             pager?.remove();
             state.page = 1;
             return;
@@ -255,6 +257,7 @@
             }
             button.onclick = () => {
                 state.page = number;
+                panel.scrollTop = 0;
                 fitLocalRows(table, state);
                 pager.querySelector('[aria-current]').focus({preventScroll:true});
             };
@@ -266,6 +269,7 @@
             pageButton(number);
         });
         pageButton(state.page + 1, 'next');
+        scheduleFit();
     }
 
     function positionRowMenu(menu) {
@@ -278,11 +282,21 @@
             return;
         }
         const below = window.innerHeight - rect.bottom;
-        menu.style.right = Math.max(8, Math.min(window.innerWidth - 180, window.innerWidth - rect.right)) + 'px';
+        const width = menu.classList.contains('wb-tag-list') ? parseFloat(getComputedStyle(menu).width) : 180;
+        menu.style.right = Math.max(8, Math.min(window.innerWidth - width - 8, window.innerWidth - rect.right)) + 'px';
         menu.style.top = below >= rect.top ? rect.bottom + 4 + 'px' : 'auto';
         menu.style.bottom = below < rect.top ? window.innerHeight - rect.top + 4 + 'px' : 'auto';
         menu.style.maxHeight = Math.max(60, Math.max(rect.top, below) - 12) + 'px';
     }
+
+    main.addEventListener('beforetoggle', event => {
+        const menu = event.target;
+        if (!menu.matches('.wb-tag-list')) return;
+        if (event.newState === 'open') {
+            openRowMenu = menu;
+            positionRowMenu(menu);
+        } else if (openRowMenu === menu) openRowMenu = null;
+    }, true);
 
     function prepareRowMenus(table) {
         if (!HTMLElement.prototype.showPopover) return;
@@ -332,6 +346,12 @@
         }
     }
 
+    let fitFrame;
+    function scheduleFit() {
+        if (fitFrame) return;
+        fitFrame = requestAnimationFrame(() => { fitFrame = null; fitPage(); });
+    }
+
     function watch(panel) {
         panel.setAttribute('role', 'region');
         panel.tabIndex = 0;
@@ -339,13 +359,12 @@
 
         const table = panel.querySelector(':scope > table');
         if (!table) return;
-        function fitWidth() {
-            panel.toggleAttribute('data-fits-width', table.getBoundingClientRect().width <= panel.clientWidth + 1);
-        }
-        fitWidth();
-        const observer = new ResizeObserver(fitWidth);
+        const observer = new ResizeObserver(scheduleFit);
         observer.observe(panel);
         observer.observe(table);
+        if (panel.previousElementSibling) observer.observe(panel.previousElementSibling);
+        const tabs = main.querySelector('.wb-table-tabs');
+        if (tabs) observer.observe(tabs);
         observed.set(panel, observer);
     }
 
@@ -398,6 +417,7 @@
         }
         if (lastOpenAction && !document.getElementById(lastOpenAction)) lastOpenAction = null;
         for (const panel of main.querySelectorAll('.wb-records')) watch(panel);
+        scheduleFit();
     }
 
     function positionOpenMenus() {
@@ -423,73 +443,29 @@
         }
     });
 
-    function pageCapacity(table) {
-        const first = table.tBodies[0]?.querySelector('tr:not(.wb-row-filtered):not([data-column-empty])');
-        if (!first || first.cells.length < 2) return 0;
-        const rowHeight = first.getBoundingClientRect().height;
-        if (!rowHeight) return 0;
-        const top = table.getBoundingClientRect().top + window.scrollY + table.tHead.offsetHeight;
-        // A table below charts fills a screen once the reader scrolls down to it.
-        const header = top > innerHeight * .65 ? 150 : top;
-        return Math.max(1, Math.min(100, Math.floor((innerHeight - header - 60) / rowHeight)));
-    }
-
     function serverTable(pager) {
         const tables = [...pager.closest('main').querySelectorAll('table:has(thead)')];
         return tables.filter(table => table.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
     }
 
-    let sizingRequest;
-    async function fitPage() {
-        const pager = main.querySelector('.wb-record-pages');
-        const table = pager && serverTable(pager);
-        if (!table) return;
-        const size = pageCapacity(table);
-        const previous = Number(pager.dataset.pageSize);
-        const total = Number(pager.dataset.total);
-        if (!size || size === previous || total <= Math.min(previous, size)) {
-            sizingRequest?.controller.abort();
-            pager.dataset.fitted = 'true';
-            return;
-        }
-        const url = new URL(location.href);
-        url.searchParams.set('per_page', size);
-        const first = Math.min(total - 1, (Number(pager.dataset.page) - 1) * previous);
-        const page = Math.floor(first / size) + 1;
-        if (page > 1) url.searchParams.set('page', page);
-        else url.searchParams.delete('page');
-        if (sizingRequest?.url === url.href) return;
-        sizingRequest?.controller.abort();
-        const controller = new AbortController();
-        const initialUrl = location.href;
-        sizingRequest = {url: url.href, controller};
-        try {
-            const response = await fetch(url, {signal: controller.signal, cache: 'no-store', headers: {Accept:'text/html'}});
-            if (!response.ok || response.redirected) return;
-            const next = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const nextPager = next.querySelector('main .wb-record-pages');
-            const nextTable = nextPager && serverTable(nextPager);
-            if (!nextTable || controller.signal.aborted || location.href !== initialUrl || !pager.isConnected ||
-                main.dataset.liveWorkspace !== next.querySelector('main')?.dataset.liveWorkspace ||
-                Number(nextPager.dataset.pageSize) !== size) return;
-            table.tBodies[0].replaceChildren(...Array.from(nextTable.tBodies[0].rows));
-            pager.replaceWith(nextPager);
-            nextPager.dataset.fitted = 'true';
-            history.replaceState(history.state, '', url);
-            for (const owner of main.querySelectorAll('#campaigns-live, #replies-live')) {
-                if (!owner.dataset.snapshot) continue;
-                const target = new URL(owner.dataset.snapshot);
-                target.searchParams.set('per_page', size);
-                target.searchParams.set('page', page);
-                owner.dataset.snapshot = target.href;
-            }
-            refresh();
-        } catch (error) {
-            if (error.name !== 'AbortError') pager.dataset.fitted = 'fallback';
-        } finally {
-            if (sizingRequest?.controller === controller) sizingRequest = null;
-            // A live update can replace the original table while a resize is in flight.
-            if (!pager.isConnected && !main.querySelector('.wb-record-pages[data-fitted]')) fitPage();
+    // Keep pagination stable when the viewport changes. Only the visible
+    // scroll area changes, so scrolling never causes a new page request.
+    function fitPage() {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const pagers = new Map([...main.querySelectorAll('.wb-record-pages')].map(p => [serverTable(p), p]));
+        for (const [panel] of observed) {
+            const table = panel.querySelector(':scope > table:has(thead)');
+            if (!table || !panel.clientWidth) continue;
+            const pager = pagers.get(table);
+            const controls = pager?.querySelector('.pagination') ||
+                (panel.nextElementSibling?.matches('.wb-local-pages') ? panel.nextElementSibling : null);
+            const margin = controls ? controls.getBoundingClientRect().height + rem * 1.65 : rem;
+            const top = panel.getBoundingClientRect().top + scrollY;
+            // Later sections scroll up beneath the sticky application header.
+            const available = innerHeight - (top > innerHeight * .65 ? rem * 8 : top) - margin;
+            const height = Math.floor(Math.max(Math.min(innerHeight * .5, rem * 12), available));
+            panel.style.setProperty('--wb-table-space', height + 'px');
+            if (pager) pager.dataset.fitted = 'true';
         }
     }
 
@@ -499,7 +475,7 @@
         resizeTimer = setTimeout(() => { refresh(); fitPage(); }, 180);
     });
     refresh();
-    document.fonts.ready.then(() => { refresh(); fitPage(); });
+    document.fonts.ready.then(scheduleFit);
     document.addEventListener('workspace:overview-updated', () => queueMicrotask(() => { refresh(); fitPage(); }));
     document.addEventListener('workspace:prepare-snapshot', () => {
         const search = document.activeElement;

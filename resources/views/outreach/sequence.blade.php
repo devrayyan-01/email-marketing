@@ -1,6 +1,9 @@
 @extends('sendportal::layouts.app')
 @section('title', 'Follow-up sequence')
 @section('heading', 'Follow-up sequence')
+@section('record-actions')
+    @include('outreach.status',['hasSteps'=>$steps->isNotEmpty()])
+@endsection
 @section('content')
 @php
     $rules = ['standard'=>'Same email for everyone','split'=>'50/50 A/B test','opened'=>'Previous email opened','clicked'=>'Previous email clicked','converted'=>'Previous email converted'];
@@ -8,15 +11,14 @@
     $source = ($sourceKey === 'tag_id' ? $tags : $segments)->firstWhere('id',$sequence->audience_source_id);
 @endphp
 <div class="wb-list-page" @if(session('open_sequence')) data-open-created-sequence @endif>
-    <section class="wb-list-section">
-        <header class="wb-section-heading"><div><small>{{ $sequence->active ? 'Active' : 'Paused' }} &middot; Stops on reply, opt-out or suppression</small></div>
-            @include('outreach.status',['hasSteps'=>$steps->isNotEmpty()])
-        </header>
+    @php $tableView = \App\Support\TableViews::active(); @endphp
+@if($tableView === 'steps')
+<section class="wb-list-section">
         <header class="wb-section-heading"><h3>Messages and timing</h3><div class="wb-action-group">
             @if($campaigns->isNotEmpty())<a href="#reuse-email" data-form-title="Use existing email" class="btn btn-light wb-form-launch">Use existing email</a>@endif
-            <a href="#compose-email" data-form-title="Write email" data-form-size="wide" class="btn btn-primary wb-form-launch">Write email</a>
+            <a href="#compose-email" data-form-title="Add step {{ $steps->count() + 1 }}" data-form-size="wide" class="btn btn-primary wb-form-launch"><i class="fas fa-plus" aria-hidden="true"></i> Add step</a>
         </div></header>
-        <div class="wb-records" data-sequence-steps><table class="table" data-detail-summary><thead><tr><th>Step</th><th>Subject</th><th>When it sends</th><th>Delivery rule</th><th>Actions</th></tr></thead><tbody>
+        <div class="wb-records" data-sequence-steps><table class="table"><thead><tr><th>Step</th><th>Subject</th><th>When it sends</th><th>Delivery rule</th><th>Actions</th></tr></thead><tbody>
             @forelse($steps as $step)
                 <tr><th scope="row">{{ $step->position }}</th><td>{{ $step->subject }}</td>
                     <td>{{ $step->delay_hours }} h after {{ $step->position == 1 ? 'enrollment' : 'the previous send' }}</td>
@@ -30,7 +32,8 @@
             @empty <tr><td colspan="5">No messages yet.</td></tr>@endforelse
         </tbody></table></div>
     </section>
-    <section class="wb-list-section"><header class="wb-section-heading"><div><h3>Recipients</h3><small>Automatic enrollment &middot; {{ $sourceKey ? ($source->name ?? 'Source removed') : 'Off' }}</small></div><div class="wb-action-group">
+    @elseif($tableView === 'recipients')
+<section class="wb-list-section"><header class="wb-section-heading"><div><h3>Recipients</h3><small>Stops on reply, opt-out or suppression &middot; Automatic enrollment &middot; {{ $sourceKey ? ($source->name ?? 'Source removed') : 'Off' }}</small></div><div class="wb-action-group">
         <a href="#auto-audience" data-form-title="Automatic enrollment" class="btn btn-light wb-form-launch">Automatic enrollment</a>
         <a href="#enroll-contacts" data-form-title="Add recipients" class="btn btn-primary wb-form-launch">Add recipients</a></div></header>
         <div class="wb-records"><table class="table"><thead><tr><th>Email address</th><th>Status</th><th>Next email</th><th>Due (UTC)</th><th>Enrolled (UTC)</th></tr></thead><tbody>
@@ -39,7 +42,8 @@
             @empty<tr><td colspan="5">No enrolled recipients.</td></tr>@endforelse
         </tbody></table></div>{{ $recipients->withQueryString()->links() }}
     </section>
-    <section class="wb-list-section"><header class="wb-section-heading"><h3>Step performance</h3></header>
+    @elseif($tableView === 'performance')
+<section class="wb-list-section"><header class="wb-section-heading"><h3>Step performance</h3></header>
         <div class="wb-records"><table class="table"><thead><tr><th>Step</th><th>Version</th><th>Sent</th><th>Delivered</th><th>Opened</th><th>Clicked</th><th>Converted</th></tr></thead><tbody>
             @foreach($steps as $step)
                 @foreach($step->alternate_campaign_id ? ['A','B'] : ['A'] as $variant)
@@ -50,14 +54,16 @@
             @if($steps->isEmpty())<tr><td colspan="7">No step results yet.</td></tr>@endif
         </tbody></table></div>
     </section>
-    <section class="wb-list-section"><header class="wb-section-heading"><h3>Replies</h3></header>
+    @elseif($tableView === 'replies')
+<section class="wb-list-section"><header class="wb-section-heading"><h3>Replies</h3></header>
         <div class="wb-records"><table class="table"><thead><tr><th>Sender</th><th>Subject</th><th>Received (UTC)</th><th>Actions</th></tr></thead><tbody>
             @forelse($replies as $reply)<tr><td>{{ $reply->reply_from }}</td><td>{{ $reply->reply_subject ?: 'Reply' }}</td><td>{{ $reply->occurred_at }}</td><td><a class="btn btn-sm btn-light" href="{{ route('replies.show',$reply->id) }}">View reply</a></td></tr>
             @empty<tr><td colspan="4">No replies to this sequence yet.</td></tr>@endforelse
         </tbody></table></div>{{ $replies->withQueryString()->links() }}
     </section>
+@endif
 </div>
-<details id="compose-email" data-form-section><summary>Write email</summary>
+<details id="compose-email" data-form-section><summary>Add step</summary>
     <form class="wb-sequence-form" method="post" action="{{ route('outreach.steps.store',$sequence->id) }}">@csrf
         <input type="hidden" name="mode" value="compose">
         <label>Subject<input class="form-control" name="subject" required maxlength="255"></label>
@@ -68,7 +74,7 @@
         <label>From email<input type="email" class="form-control" name="from_email" required value="{{ old('from_email',$steps->last()?->from_email) }}"></label>
         <label>Email service<select name="email_service_id" required class="form-control">@foreach($services as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select></label>
         <label>Hours after {{ $steps->isEmpty() ? 'enrollment' : 'the previous send' }}<input class="form-control" type="number" name="delay_hours" required min="0" max="2160" value="{{ $steps->isEmpty() ? 0 : 24 }}"></label>
-        <button class="btn btn-primary">Save message</button>
+        <button class="btn btn-primary">Save step</button>
     </form>
 </details>
 <details id="reuse-email" data-form-section><summary>Use existing email</summary><form method="post" class="wb-sequence-form" action="{{ route('outreach.steps.store',$sequence->id) }}">@csrf

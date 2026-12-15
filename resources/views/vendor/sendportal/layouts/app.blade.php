@@ -129,7 +129,7 @@
             </details>
             @endif
         </header>
-        <main class="main-content" id="workspace-main" tabindex="-1"
+        <main class="main-content" id="workspace-main" data-table-limit="{{ \App\Support\TablePageSize::ROWS }}" tabindex="-1"
             @if($errors->any()) data-form-errors @endif
             @if($workspace)
                 data-live-workspace="{{ $workspace->id }}" data-live-user="{{ $user->id }}"
@@ -148,6 +148,13 @@
                 </div>
             @else
                 @include('workbench.record-filter')
+            @endif
+            @if(count(\App\Support\TableViews::pages()) > 1)
+                <nav aria-label="Table pages" class="wb-table-tabs">
+                    @foreach(\App\Support\TableViews::pages() as $key => $title)
+                        <a href="{{ request()->url() }}?view={{ $key }}" @if(\App\Support\TableViews::active() === $key) aria-current="page" @endif>{{ $title }}</a>
+                    @endforeach
+                </nav>
             @endif
             @yield('content')
         </main>

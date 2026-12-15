@@ -22,8 +22,8 @@ final class NotificationController extends Controller
         $filter = $request->query('filter', 'all');
         $workspaceId = $request->user()->currentWorkspaceId();
         $feed = $this->feed($request, $workspaceId);
-        $items = $feed->page($filter, $request->integer('page', 1), 15)->withQueryString();
-        $hasUnread = $feed->items('unread')->exists();
+        $items = $feed->page($filter, $request->integer('page', 1), \App\Support\TablePageSize::forRequest())->withQueryString();
+        $hasUnread = $feed->badgeCount() > 0;
         $filters = NotificationFeed::FILTERS;
         return response()->view('notifications.index', compact('workspaceId', 'items', 'filter', 'filters', 'hasUnread'))
             ->header('Cache-Control', 'private, no-store');
@@ -33,7 +33,7 @@ final class NotificationController extends Controller
     {
         $feed = $this->feed($request, $workspace);
         $items = $feed->latest(take: 5)->get();
-        $unread = $feed->items('unread')->limit(100)->pluck('activity.event_key')->count();
+        $unread = $feed->badgeCount();
         return response()->view('notifications.recent', ['workspaceId' => $workspace, 'items' => $items, 'unread' => $unread])
             ->header('Cache-Control', 'private, no-store');
     }

@@ -5,6 +5,7 @@
             $parameters = $item[2] ?? [];
             $children = $item[3] ?? [];
             $current = request()->routeIs($name)
+                && ($tableKey === null || $tableKey === ($parameters['view'] ?? $defaultTableKey))
                 && ($name !== $chooseRoute || request()->route('page') === $parameters['page']);
         @endphp
         @if(Route::has($name))

@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -33,17 +34,33 @@ final class AudienceController extends Controller
     public function index(Request $request): View
     {
         $workspaceId = $this->workspaceId($request);
-        return view('audience.index', [
-            'segments' => DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderByDesc('id')->get(),
-            'tags' => Tag::where('workspace_id', $workspaceId)->withCount('subscribers')->orderBy('name')->get()->keyBy('id'),
-        ]);
+        $segments = DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderByDesc('id')->get();
+        // Tag's default withCount issues a correlated count for every label.
+        $tags = DB::table('sendportal_tags')->where('workspace_id', $workspaceId)
+            ->orderBy('name')->get(['id', 'name'])->keyBy('id');
+        $lists = \App\Support\TableViews::active() === 'lists';
+        $ids = $segments->pluck('target_tag_id');
+        $visible = $lists ? $tags->except($ids->all()) : $tags->only($ids->all());
+        if ($visible->isNotEmpty()) {
+            // Membership changes increment workspace_activity in the same transaction.
+            $revision = DB::table('workspace_activity')->where('workspace_id', $workspaceId)->value('revision');
+            $counts = Cache::remember("audience:members:{$workspaceId}:{$revision}", 120, static function () use ($workspaceId, $tags) {
+                return DB::table('sendportal_tag_subscriber as p')
+                    ->join('sendportal_subscribers as s', 's.id', '=', 'p.subscriber_id')
+                    ->where('s.workspace_id', $workspaceId)->whereIn('p.tag_id', $tags->keys())
+                    ->groupBy('p.tag_id')->selectRaw('p.tag_id, count(distinct p.subscriber_id) as members')
+                    ->pluck('members', 'p.tag_id')->all();
+            });
+            foreach ($visible as $tag) $tag->subscribers_count = $counts[$tag->id] ?? 0;
+        }
+        return view('audience.index', compact('segments', 'tags'));
     }
 
     public function createForm(Request $request): View
     {
         $workspace = $this->workspaceId($request);
         return view('workbench.signup-builder', [
-            'tags' => Tag::where('workspace_id', $workspace)->orderBy('name')->get(),
+            'tags' => DB::table('sendportal_tags')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']),
             'services' => EmailService::where('workspace_id', $workspace)->orderBy('name')->get(),
         ]);
     }
@@ -70,7 +87,7 @@ final class AudienceController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]));
-        return redirect()->route('sendportal.templates.index')->with('success', 'Signup form created.');
+        return redirect()->route('sendportal.templates.index', ['view'=>'forms'])->with('success', 'Signup form created.');
     }
 
     public function storeStep(Request $request, int $form): RedirectResponse

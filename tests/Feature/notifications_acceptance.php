@@ -58,18 +58,22 @@ try {
     verify((new NotificationFeed($workspace, $user->id+10000))->items('unread')->where('activity.event_key','reply:'.$id)->exists(), 'Read leaked to another user');
     for ($i = 0; $i < 25; $i++) $reply($workspace);
     foreach (NotificationFeed::FILTERS as $filter) {
-        $full = $feed->items($filter)->orderByDesc('event_time')->orderByDesc('record_id')
+        $total = $feed->items($filter)->count();
+        $full = $feed->items($filter)->limit(30)->orderByDesc('event_time')->orderByDesc('record_id')
             ->orderByDesc('activity.event_key')->pluck('activity.event_key');
         $paged = $feed->page($filter, 2, 15);
-        verify($paged->total() === $full->count(), 'Wrong total for '.$filter);
+        verify($paged->total() === $total, 'Wrong total for '.$filter);
         verify($paged->pluck('event_key')->all() === $full->slice(15, 15)->values()->all(), 'Wrong second page for '.$filter);
         verify($feed->latest($filter, 5)->pluck('activity.event_key')->all() === $full->take(5)->all(),
             'Wrong recent order for '.$filter);
     }
+    verify($feed->badgeCount() === min(100, $feed->items('unread')->count()), 'Badge count mismatch');
     $feed->markAllRead();
+    verify($feed->badgeCount() === 0, 'Read-all badge not cleared');
     $feed->markAllRead();
     verify(!$feed->items('unread')->exists(), 'Unread after marking all');
     $new = $reply($workspace);
+    verify($feed->badgeCount() === 1, 'Badge did not refresh after new activity');
     verify($feed->items('unread')->value('activity.event_key') === 'reply:'.$new, 'Later reply not unread');
     echo "Notification filtering, access, routing, read isolation and new activity passed.\n";
 } finally {

@@ -8,7 +8,9 @@
         $visibleSequences = $status === 'all' ? $sequences : $sequences->where('active', $status === 'active');
     @endphp
 <div class="wb-list-page">
-    <section class="wb-list-section" id="outreach-senders">
+    @php $tableView = \App\Support\TableViews::active(); @endphp
+@if($tableView === 'senders')
+<section class="wb-list-section" id="outreach-senders">
         <header class="wb-section-heading"><h2>Sender profiles</h2><div class="wb-action-group">
             @if($senders->isNotEmpty() && $campaigns->isNotEmpty())<a class="btn btn-light wb-form-launch" href="#outreach-campaign-senders" data-form-title="Assign a campaign sender" aria-haspopup="dialog">Assign campaign sender</a>@endif
             <a class="btn btn-primary wb-form-launch" href="#sender-create" data-form-title="Add sender profile" aria-haspopup="dialog">Add sender profile</a>
@@ -30,11 +32,12 @@
             </table>
         </div>
     </section>
-    <section class="wb-list-section" id="outreach-sequences">
+    @elseif($tableView === 'sequences')
+<section class="wb-list-section" id="outreach-sequences">
         <header class="wb-section-heading"><h2>Follow-up sequences</h2>
             <div class="wb-action-group">
                 @if($sequences->isNotEmpty())
-                    <details class="wb-filter-menu wb-menu"><summary><i class="fas fa-filter" aria-hidden="true"></i> Filters</summary><nav aria-label="Filter follow-up sequences" class="wb-filter-body">
+                    <details class="wb-filter-menu wb-menu"><summary><i class="fas fa-filter" aria-hidden="true"></i> Filters</summary><nav aria-label="Filter follow-up sequences" class="wb-filter-body wb-filters">
                         @foreach(['all'=>'All', 'active'=>'Active', 'paused'=>'Paused'] as $value=>$label)
                             <a class="btn btn-sm btn-light" href="{{ route('outreach.index', $value === 'all' ? [] : ['status'=>$value]) }}#outreach-sequences" @if($value === $status) aria-current="page" @endif>{{ $label }}</a>
                         @endforeach
@@ -43,18 +46,18 @@
                 <a class="btn btn-primary wb-form-launch" href="#sequence-create" data-form-title="Create sequence" aria-haspopup="dialog">Create sequence</a>
             </div>
         </header>
-        <div class="wb-records" tabindex="0" aria-label="Follow-up sequences"><table class="table" data-detail-summary>
+        <div class="wb-records" tabindex="0" aria-label="Follow-up sequences"><table class="table">
             <thead><tr><th>Sequence</th><th>Status</th><th>Steps</th><th>Enrollments</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse($visibleSequences as $sequence)
                 <tr><th scope="row">{{ $sequence->name }}</th><td>@include('outreach.status',['hasSteps'=>$steps->get($sequence->id,collect())->isNotEmpty()])</td>
-                    <td>@forelse($steps->get($sequence->id, collect()) as $step)<span class="d-block">{{ $loop->iteration }}. {{ $step->campaign_name }} &middot; {{ $step->delay_hours }} h</span>@empty 0 @endforelse</td>
+                    <td>{{ $steps->get($sequence->id, collect())->count() }}</td>
                     <td>{{ number_format($enrollments->get($sequence->id, collect())->sum('total')) }}</td>
                     <td><div class="wb-inline-actions"><a class="btn btn-sm btn-light" href="{{ route('outreach.sequences.show', $sequence->id) }}">Open sequence</a>
 </div></td></tr>
             @empty
                 @if($sequences->isEmpty())
-                    <tr><th scope="row">Product introduction <small class="wb-demo-label">Demo</small></th><td>Paused</td><td>Introduction &rarr; Follow-up after 3 days</td><td>0</td><td><a class="btn btn-sm btn-light wb-form-launch" aria-haspopup="dialog" href="#sequence-example" data-form-title="Example sequence">View sequence</a></td></tr>
+                    <tr><th scope="row">Product introduction <small class="wb-demo-label">Demo</small></th><td>Paused</td><td>2</td><td>0</td><td><a class="btn btn-sm btn-light wb-form-launch" aria-haspopup="dialog" href="#sequence-example" data-form-title="Example sequence">View sequence</a></td></tr>
                 @else
                     <tr><td colspan="5">No {{ $status }} sequences. <a class="btn btn-sm btn-light" href="{{ route('outreach.index') }}#outreach-sequences">Show all sequences</a></td></tr>
                 @endif
@@ -62,7 +65,8 @@
             </tbody></table>
         </div>
     </section>
-    <section class="wb-list-section" id="outreach-feedback"><header class="wb-section-heading"><h2>Delivery and reply activity</h2>
+    @elseif($tableView === 'activity')
+<section class="wb-list-section" id="outreach-feedback"><header class="wb-section-heading"><h2>Delivery and reply activity</h2>
         <span class="wb-usage">Shared sends today <strong>{{ number_format($dailySent) }} / {{ number_format($dailyLimit) }}</strong></span></header>
         <div class="wb-records" tabindex="0" aria-label="Recent delivery feedback">
             <table class="table" @if($recentEvents->isEmpty()) data-detail-summary @endif>
@@ -74,7 +78,9 @@
                                 @endforelse</tbody>
                             </table>
         </div>
+        {{ $recentEvents->links() }}
     </section>
+@endif
 </div>
 <details id="sender-create" data-form-section class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
 <summary>Add sender profile</summary>

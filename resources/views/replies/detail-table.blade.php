@@ -16,8 +16,5 @@
             </tr></tbody>
         </table>
     </div>
-    <a class="btn btn-light wb-form-launch mt-3" href="#reply-message" data-form-title="Reply message" aria-haspopup="dialog">Read reply</a>
-    <details id="reply-message" data-form-section><summary>Reply message</summary>
-    <p class="wb-reply-text">{{ isset($reply) ? ($reply->reply_text ?: '—') : 'Thanks for the overview. Could you send me the product walkthrough?' }}</p>
-    </details>
+    <p class="wb-reply-text mt-3">{{ isset($reply) ? ($reply->reply_text ?: '—') : 'Thanks for the overview. Could you send me the product walkthrough?' }}</p>
 </section>

@@ -8,6 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 final class NotificationFeed
 {
@@ -92,6 +93,29 @@ final class NotificationFeed
         return $this->latest($filter, $take)->paginate($perPage, page: $page, total: $total);
     }
 
+    private function badgeKey(): string
+    {
+        $revision = DB::table('workspace_activity')->where('workspace_id', $this->workspace)->value('revision');
+        return "notification-badge:{$this->workspace}:{$this->user}:{$revision}";
+    }
+
+    public function badgeCount(): int
+    {
+        return Cache::remember($this->badgeKey(), 60, function () {
+            $read = DB::table(self::READS)->where('workspace_id', $this->workspace)
+                ->where('user_id', $this->user)->select('event_key');
+            if (!$read->exists()) {
+                return DB::query()->fromSub($this->events(100), 'events')->limit(100)->pluck('event_key')->count();
+            }
+            // Compare keys once. A limited anti-join can probe the entire read
+            // ledger for every event when almost everything has been read.
+            $keys = DB::query()->fromSub($this->events(), 'activity')->select('event_key');
+            return DB::query()->fromRaw('('.$keys->toSql().' EXCEPT '.$read->toSql().') as unread',
+                array_merge($keys->getBindings(), $read->getBindings()))
+                ->limit(100)->pluck('event_key')->count();
+        });
+    }
+
     public function open(string $key): string
     {
         $event = $this->items()->where('activity.event_key', $key)->first();
@@ -99,6 +123,7 @@ final class NotificationFeed
         DB::table(self::READS)->insertOrIgnore([
             'workspace_id' => $this->workspace, 'user_id' => $this->user, 'event_key' => $key,
         ]);
+        Cache::forget($this->badgeKey());
         $route = match ($event->category) {
             'replies' => 'replies.show',
             'leads' => 'sendportal.subscribers.show',
@@ -111,5 +136,6 @@ final class NotificationFeed
     {
         $keys = $this->items('unread')->select('activity.event_key')->selectRaw('?, ?', [$this->workspace, $this->user]);
         DB::table(self::READS)->insertOrIgnoreUsing(['event_key', 'workspace_id', 'user_id'], $keys);
+        Cache::forget($this->badgeKey());
     }
 }

@@ -26,18 +26,18 @@
                 </div>
 
                 @if(count($tags))
-                    <div id="tagFilterSelector" class="mr-2">
-                        <select multiple="" class="selectpicker form-control form-control-sm" name="tags[]" data-width="auto">
-                            @foreach($tags as $tagId => $tagName)
-                                <option value="{{ $tagId }}" @if(in_array($tagId, request()->get('tags') ?? [])) selected @endif>{{ $tagName }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <fieldset id="tagFilterSelector" class="wb-filter-options">
+                        <legend>Lists and tags</legend>
+                        @foreach($tags as $tagId => $tagName)
+                            <label><input type="checkbox" name="tags[]" value="{{ $tagId }}"
+                                @checked(in_array($tagId, (array) request('tags', [])))> {{ $tagName }}</label>
+                        @endforeach
+                    </fieldset>
                 @endif
 
                 <button type="submit" class="btn btn-light btn-md">{{ __('Search') }}</button>
 
-                @if(request()->anyFilled(['name', 'status']))
+                @if(request()->anyFilled(['name', 'status', 'tags']))
                     <a href="{{ route('sendportal.subscribers.index') }}"
                        class="btn btn-md btn-light">{{ __('Clear') }}</a>
                 @endif
@@ -71,8 +71,8 @@
     @endcomponent
 
     <div class="card">
-        <div class="card-table table-responsive">
-            <table class="table">
+        <div class="card-table table-responsive wb-lead-panel">
+            <table class="table wb-lead-list">
                 <thead>
                 <tr>
                     <th>{{ __('Email') }}</th>
@@ -88,18 +88,18 @@
                 @forelse($subscribers as $subscriber)
                     <tr>
                         <td>
-                            <a href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">
+                            <a title="{{ $subscriber->email }}" href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">
                                 {{ $subscriber->email }}
                             </a>
                         </td>
-                        <td>{{ $subscriber->full_name }}</td>
+                        <td><span class="wb-lead-name" title="{{ $subscriber->full_name }}">{{ $subscriber->full_name ?: "\u{2014}" }}</span></td>
                         <td>
-                            @include('workbench.lead-tags')
+                            @include('workbench.lead-tags', ['compact' => true])
                         </td>
                         <td><span
                                 title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span>
                         </td>
-                        <td>
+                        <td title="Since {{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}">
                             @if($subscriber->unsubscribed_at)
                                 <span class="badge badge-danger">{{ __('Unsubscribed') }}</span>
                             @else
@@ -111,6 +111,7 @@
                             <form class="wb-inline-actions" action="{{ route('sendportal.subscribers.destroy', $subscriber->id) }}" method="POST">
                                 @csrf
                                 @method('DELETE')
+                                <a class="btn btn-xs btn-light" href="{{ route('sendportal.subscribers.show', $subscriber->id) }}" aria-label="Messages"><i class="far fa-envelope" aria-hidden="true"></i><span class="wb-message-label">Messages</span></a>
                                 <a href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}"
                                    class="btn btn-xs btn-light">{{ __('Edit') }}</a>
                                 <button type="submit"
@@ -120,7 +121,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="100%">
+                        <td colspan="7">
                             <p class="empty-table-text">{{ __('No Subscribers Found') }}</p>
                         </td>
                     </tr>
@@ -133,27 +134,13 @@
     @include('sendportal::layouts.partials.pagination', ['records' => $subscribers])
 
     <script>
-        let subscribers = document.getElementsByClassName('delete-subscriber');
-
-        Array.from(subscribers).forEach((element) => {
-            element.addEventListener('click', (event) => {
+        // Live refreshes replace the original rows.
+        document.addEventListener('submit', event => {
+            if (event.target.matches('.wb-lead-list form.wb-inline-actions') &&
+                !confirm('Are you sure you want to permanently delete this lead and all associated data?')) {
                 event.preventDefault();
-
-                let confirmDelete = confirm('Are you sure you want to permanently delete this lead and all associated data?');
-
-                if (confirmDelete) {
-                    element.closest('form').submit();
-                }
-            });
+            }
         });
     </script>
 
 @endsection
-
-@push('css')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.12/dist/css/bootstrap-select.min.css">
-@endpush
-
-@push('js')
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.12/dist/js/bootstrap-select.min.js"></script>
-@endpush

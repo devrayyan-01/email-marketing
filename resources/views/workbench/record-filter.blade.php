@@ -2,6 +2,7 @@
     $currentRoute = request()->route()->getName();
 @endphp
 @foreach(\App\Http\Controllers\RecordSelectionController::PAGES as $section => $pages)
+    @continue(isset(\App\Http\Controllers\RecordSelectionController::COLLECTIONS[$section]))
     @foreach($pages as $page => [$label, $destination])
         @if($destination === $currentRoute)
             @php
@@ -12,7 +13,7 @@
                     'subscribers' => 'leads', 'outreach' => 'sequences', default => $section,
                 };
             @endphp
-            <details class="wb-filter-menu wb-menu wb-record-picker" data-record-picker="{{ route($prefix.'.choose', ['page' => $page]) }}">
+            <details class="wb-filter-menu wb-menu wb-record-picker" data-record-picker="{{ route($prefix.'.choose', ['page' => $page] + request()->only('view')) }}">
                 <summary>
                     <span class="wb-picker-label">{{ __(ucfirst($noun)) }}</span>
                     <strong>{{ $record->{$field} ?: ucfirst($noun).' #'.$record->id }}</strong>

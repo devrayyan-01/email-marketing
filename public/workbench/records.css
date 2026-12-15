@@ -88,16 +88,20 @@
 /* Lists flow on the workspace canvas; wide tables can still pan horizontally. */
 .mail-workbench #workspace-main :is(.wb-records,.card-table,.table-responsive):has(> table) {
     --record-rule: color-mix(in srgb,var(--ui-line) 65%,var(--ui-shell));
-    max-height:none;
-    max-block-size:none;
+    max-block-size:var(--wb-table-space,70dvh);
+    overflow:auto;
+    scroll-padding-block-start:2.5rem;
     border:0;
     border-radius:0;
     box-shadow:none;
     background:transparent;
 }
-.mail-workbench #workspace-main .wb-records[data-fits-width] {overflow:visible}
-.mail-workbench #workspace-main .wb-records[data-fits-width] > table > thead {
-    top:calc(max(.5rem,env(safe-area-inset-top)) + 3.25rem + var(--wb-table-header-gap, .5rem));
+@media (max-width: 40rem) {
+    .wb-record-pages .pagination,.mail-workbench .wb-local-pages {
+        flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;
+    }
+    .wb-record-pages .page-item {flex:none}
+    .wb-record-pages .page-item:not(:first-child,:last-child,.active,:has(+ .active),.active + li) {display:none}
 }
 .mail-workbench #workspace-main .wb-records > table > thead :is(th,td) {background:var(--ui-shell)}
 .mail-workbench #workspace-main :is(
@@ -152,7 +156,7 @@
     border: 0;
     border-block-end: 1px solid var(--record-rule);
 }
-.mail-workbench .wb-records > table > thead {position:sticky;top:0;z-index:2}
+.mail-workbench .wb-records > table > thead {position:sticky;top:0;z-index:2;background:var(--ui-shell)}
 .mail-workbench .wb-records > table > thead th {
     position: static;
     height: 2.4rem;
@@ -394,3 +398,76 @@
 .wb-tag[data-tone="4"] {--tag-dot:#f59e0b}
 .wb-tag[data-tone="5"] {--tag-dot:#f43f5e}
 a:hover .wb-tag {background:var(--ui-raised);border-color:var(--ui-muted)}
+
+/* Compact list cells use the shared row rhythm, even with multiple tags. */
+.mail-workbench .wb-records > .wb-lead-list > tbody > tr > td {
+    padding-block:.45rem;
+    white-space:nowrap;
+}
+.wb-lead-list .wb-tags {flex-wrap:nowrap;align-items:center;max-width:none}
+.wb-lead-list .wb-tags > .wb-tag {max-width:clamp(7rem,11vw,12rem)}
+.wb-tags-more {
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    padding:.15rem .4rem;min-height:1.55rem;min-width:1.8rem;
+    border:1px solid var(--ui-line);border-radius:.35rem;
+    background:var(--ui-raised);color:var(--ui-text);font:550 .77rem/1.3 var(--wb-font);
+}
+.wb-tags-more:hover,.wb-tags-more:focus-visible {background:var(--ui-soft)}
+.wb-tag-list {
+    position:fixed;inset:auto;margin:0;padding:.75rem;box-sizing:border-box;
+    width:min(19rem,calc(100vw - 1rem));overflow:auto;
+    border:1px solid var(--ui-line);border-radius:.8rem;
+    background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--wb-glass-shadow);
+}
+.wb-tag-list:popover-open {display:flex;flex-wrap:wrap;gap:.45rem}
+.wb-tag-list .wb-tag {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+.wb-table-tabs {
+    display:flex;align-items:center;gap:.35rem;overflow:auto;max-width:100%;
+    margin:0 0 1.25rem;padding:0 0 .25rem;scrollbar-width:thin;
+}
+.wb-table-tabs a {
+    flex:none;display:inline-flex;align-items:center;padding:.5rem .85rem;
+    color:var(--ui-muted);font:500 .9rem/1.35 var(--wb-font);
+    border-radius:.65rem;text-decoration:none;
+}
+.wb-table-tabs a:is(:hover,[aria-current]) {
+    color:var(--ui-text);background:var(--ui-shell);font-weight:600;
+}
+html[data-form-frame] .wb-table-tabs {display:none}
+html[data-form-frame] .wb-records {max-block-size:50dvh}
+#subscriber-profile-title {overflow-wrap:anywhere}
+
+.wb-lead-panel {container-type:inline-size}
+.wb-lead-list :is(td:first-child > a, .wb-lead-name) {
+    display:block;overflow:hidden;text-overflow:ellipsis;max-width:clamp(10rem,21cqw,26rem);
+}
+.wb-lead-list .wb-lead-name {max-width:clamp(6rem,10cqw,14rem)}
+.wb-lead-list .wb-inline-actions [aria-label="Messages"] i {display:none}
+@container (max-width: 77rem) {
+    .mail-workbench .wb-records > .wb-lead-list > :is(thead,tbody) > tr > :is(th,td) {padding-inline:.5rem}
+    .wb-lead-list .wb-tags > .wb-tag {max-width:clamp(5rem,10cqw,8rem)}
+    .wb-lead-list .wb-message-label {display:none}
+    .wb-lead-list .wb-inline-actions [aria-label="Messages"] i {display:inline}
+}
+
+/* The compact switcher replaces the tree when the sidebar is collapsed. */
+@media (min-width:52.01rem) {
+    html[data-secondary="open"] .wb-table-tabs {display:none}
+}
+.mail-workbench #workspace-main .wb-table-tabs a[aria-current] {
+    background:var(--ui-raised);color:var(--ui-text);font-weight:600;
+}
+@media (max-width:52rem) {
+    .wb-table-tabs {flex-wrap:wrap;gap:.2rem;margin-bottom:.75rem}
+    .wb-table-tabs a {font-size:.8125rem;padding:.45rem .6rem}
+    .wb-list-section .wb-records table {min-width:max-content}
+    .wb-list-section .wb-records :is(td,th) {max-width:18rem;overflow-wrap:anywhere}
+}
+.wb-list-section .wb-records td .wb-inline-actions {flex-wrap:nowrap}
+.wb-list-section .wb-records td .wb-inline-actions .btn {white-space:nowrap}
+
+.wb-filter-body #tagFilterSelector {min-width:0;margin:0;padding:0;border:none}
+#tagFilterSelector legend {font-size:.85rem;font-weight:600;margin-bottom:.5rem}
+#tagFilterSelector label {display:flex;align-items:center;gap:.45rem;cursor:pointer;overflow-wrap:anywhere}
+#tagFilterSelector input[type=checkbox] {width:1rem;height:1rem;min-height:0;flex:none}

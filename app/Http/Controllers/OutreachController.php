@@ -38,9 +38,9 @@ final class OutreachController extends Controller
             'campaigns' => DB::table('sendportal_campaigns')->where('workspace_id', $workspaceId)->whereNotNull('email_service_id')->orderByDesc('id')->get(['id', 'name']),
             'tags' => DB::table('sendportal_tags')->where('workspace_id', $workspaceId)->orderBy('name')->get(['id', 'name']),
             'segments' => DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderBy('name')->get(['id', 'name']),
-            'recentEvents' => DB::table('outreach_events as event')->join('sendportal_messages as message', 'message.id', '=', 'event.message_id')
-                ->where('event.workspace_id', $workspaceId)->where('message.workspace_id', $workspaceId)->orderByDesc('event.id')->limit(30)
-                ->get(['event.id', 'event.message_id', 'event.event_type', 'event.occurred_at', 'message.recipient_email']),
+            'recentEvents' => \App\Support\TableViews::active() !== 'activity' ? null : DB::table('outreach_events as event')->join('sendportal_messages as message', 'message.id', '=', 'event.message_id')
+                ->where('event.workspace_id', $workspaceId)->where('message.workspace_id', $workspaceId)->orderByDesc('event.id')
+                ->paginate(\App\Support\TablePageSize::forRequest(), ['event.id', 'event.message_id', 'event.event_type', 'event.occurred_at', 'message.recipient_email']),
             'dailySent' => (int) DB::table('outreach_daily_usage')->where('usage_date', now('UTC')->format('Y-m-d'))->value('sent_count'),
             'dailyLimit' => (int) config('outreach.daily_limit'),
         ]);
@@ -134,12 +134,12 @@ final class OutreachController extends Controller
             ->get(['s.id','s.position','s.delay_hours','s.routing','s.alternate_campaign_id','c.id as campaign_id','alt.subject as alternate_subject','c.subject','c.content','c.from_name','c.from_email']);
         $recipients = DB::table('outreach_enrollments as e')->join('sendportal_subscribers as s','s.id','=','e.subscriber_id')
             ->where('e.workspace_id',$workspace)->where('s.workspace_id',$workspace)->where('e.sequence_id',$sequence)
-            ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(25, ['*'], 'contacts');
+            ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'contacts');
         SequenceSchedule::describe($record, $recipients->getCollection(), $steps);
         $replies = DB::table('outreach_sequence_messages as m')->join('outreach_enrollments as e','e.id','=','m.enrollment_id')
             ->join('outreach_events as r','r.message_id','=','m.message_id')->where('r.workspace_id',$workspace)
             ->where('e.workspace_id',$workspace)->where('e.sequence_id',$sequence)->where('r.event_type','reply')
-            ->orderByDesc('r.occurred_at')->select('r.id','r.reply_from','r.reply_subject','r.occurred_at')->paginate(25, ['*'], 'responses');
+            ->orderByDesc('r.occurred_at')->select('r.id','r.reply_from','r.reply_subject','r.occurred_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'responses');
         return view('outreach.sequence', [
             'sequence' => $record, 'steps' => $steps, 'recipients' => $recipients, 'replies' => $replies,
             'results' => DB::table('outreach_sequence_messages as x')

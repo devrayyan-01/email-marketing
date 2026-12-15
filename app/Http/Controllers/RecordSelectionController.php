@@ -16,6 +16,13 @@ final class RecordSelectionController extends Controller
         'replies' => ['outreach_events', 'reply_subject', 'reply'],
     ];
 
+    public const COLLECTIONS = [
+        'subscribers' => 'sendportal.subscribers.index',
+        'templates' => 'sendportal.templates.index',
+        'messages' => 'sendportal.messages.index',
+        'replies' => 'replies.index',
+    ];
+
     // These are also the stable destinations in the secondary navigation.
     public const PAGES = [
         'outreach' => ['details' => ['Follow-up sequence', 'outreach.sequences.show']],
@@ -40,6 +47,9 @@ final class RecordSelectionController extends Controller
         abort_unless(isset(self::PAGES[$section][$page]), 404);
         $workspace = $request->user()->currentWorkspaceId();
         abort_unless($request->user()->workspaces()->whereKey($workspace)->exists(), 403);
+        if (!$request->wantsJson() && isset(self::COLLECTIONS[$section])) {
+            return redirect()->route(self::COLLECTIONS[$section]);
+        }
         [$label, $destination] = self::PAGES[$section][$page];
         [$table, $column, $noun] = self::SOURCES[$section];
         $query = DB::table($table)->where('workspace_id', $workspace);
@@ -53,12 +63,12 @@ final class RecordSelectionController extends Controller
             return response()->json([
                 'items' => $records->map(static fn ($row) => [
                     'label' => $row->label ?: ucfirst($noun).' #'.$row->id,
-                    'url' => route($destination, $row->id),
+                    'url' => route($destination, [$row->id] + ($section === 'outreach' ? $request->only('view') : [])),
                 ])->values(),
                 'more' => $records->hasMorePages(),
             ])->header('Cache-Control', 'private, no-store');
         }
         $id = $query->value('id');
-        return $id ? redirect()->route($destination, $id) : view('workbench.record-empty', compact('label', 'noun'));
+        return $id ? redirect()->route($destination, [$id] + ($section === 'outreach' ? $request->only('view') : [])) : view('workbench.record-empty', compact('label', 'noun'));
     }
 }

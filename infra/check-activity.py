@@ -141,18 +141,17 @@ def verify_replies(left, right, fixture, base, accounts):
     other_inbox = right.request.get(base + "/replies")
     assert other_inbox.ok and "A new answer" not in other_inbox.text()
     link.click()
-    expect(left.locator(".wb-reply-text")).to_have_text("First line\n<b>Plain text</b>")
-    assert left.locator(".wb-reply-text b").count() == 0
-    left.locator("main").get_by_role("link", name="All replies", exact=True).click()
+    detail = left.frame_locator("#wb-form-dialog iframe")
+    expect(detail.locator(".wb-reply-text")).to_have_text("First line\n<b>Plain text</b>")
+    assert detail.locator(".wb-reply-text b").count() == 0
+    left.locator(".wb-form-close").click()
     expect(pager).to_have_attribute("data-total", "26")
     expect(pager).to_have_attribute("data-fitted", "true")
-    size = int(pager.get_attribute("data-page-size"))
-    pager.get_by_role("link", name="2", exact=True).click()
-    expect(pager).to_have_attribute("data-page", "2")
-    expect(left.locator("#reply-list tbody tr")).to_have_count(min(size, 26 - size))
-    left.locator("#reply-list tbody a").first.click()
-    expect(left.locator(".wb-reply-text")).to_have_text("\u2014")
-    print("Verified signed reply ingestion, live inbox, retry deduplication, historical pagination, message text and workspace isolation.", flush=True)
+    expect(pager).to_have_attribute("data-page-size", "100")
+    expect(left.locator("#reply-list tbody tr")).to_have_count(26)
+    left.locator("#reply-list tbody a").last.click()
+    expect(detail.locator(".wb-reply-text")).to_have_text("\u2014")
+    print("Verified signed reply ingestion, live inbox, retry deduplication, historical rows, message text and workspace isolation.", flush=True)
 
 
 def verify(project, port, replies_only=False):

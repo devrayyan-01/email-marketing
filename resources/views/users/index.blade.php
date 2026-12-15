@@ -7,6 +7,7 @@
 @section('content')
 
     <div class="wb-list-page">
+            @if(\App\Support\TableViews::active() !== 'invitations')
             <section class="wb-list-section" id="workspace-members">
                 <header class="wb-section-heading"><h2>Current members</h2>
                     @if(auth()->user()->ownsCurrentWorkspace())<a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog">Invite member</a>@endif
@@ -57,7 +58,7 @@
                 </div>
             </section>
 
-            @if ( auth()->user()->ownsCurrentWorkspace())
+            @elseif(auth()->user()->ownsCurrentWorkspace())
                 <section class="wb-list-section" id="workspace-invitations">
                     <header class="wb-section-heading"><h2>Pending invitations</h2></header>
 

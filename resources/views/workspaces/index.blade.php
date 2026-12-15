@@ -9,7 +9,9 @@
     <div class="row no-gutters">
         <div class="col-12">
 
-            <div class="card" id="workspace-list">
+            @php $tableView = \App\Support\TableViews::active(); @endphp
+@if($tableView === 'workspaces')
+<div class="card" id="workspace-list">
                 <header class="wb-section-heading">
                     <h2>Current workspaces</h2>
                     <a class="btn btn-primary wb-form-launch" href="#workspace-create" data-form-title="Add workspace" aria-haspopup="dialog">Add workspace</a>
@@ -57,7 +59,8 @@
                 </div>
             </div>
 
-            <div class="card mt-3" id="workspace-invitations">
+            @elseif($tableView === 'invitations')
+<div class="card mt-3" id="workspace-invitations">
                     <header class="wb-section-heading"><h2>{{ __('Invitations') }}</h2></header>
                     <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Workspace invitations">
                         <table class="table">
@@ -112,7 +115,8 @@
                     </div>
                 </div>
 
-            <div data-form-section class="card mt-3" id="workspace-create">
+            @endif
+<div data-form-section class="card mt-3" id="workspace-create">
                 <div class="card-header">
                     <div class="card-header-inner">
                         {{ __('Add Workspace') }}

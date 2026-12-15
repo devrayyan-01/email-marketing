@@ -15,7 +15,9 @@ final class WorkspaceTemplateController extends TemplatesController
     public function index(): View
     {
         $workspace = Sendportal::currentWorkspaceId();
-        return parent::index()->with([
+        if (\App\Support\TableViews::active() === 'templates') return parent::index();
+
+        return view('sendportal::templates.index', [
             'forms' => DB::table('audience_forms')->where('workspace_id', $workspace)->orderByDesc('id')->get(),
             'steps' => DB::table('audience_welcome_steps')->where('workspace_id', $workspace)->orderBy('step_number')->get()->groupBy('form_id'),
         ]);

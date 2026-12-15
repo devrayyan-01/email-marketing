@@ -3,6 +3,8 @@
 @section('heading', 'Audience')
 @section('content')
 <div class="wb-list-page">
+@php $tableView = \App\Support\TableViews::active(); @endphp
+@if($tableView === 'segments')
 <section class="wb-list-section" id="audience-segments">
     <header class="wb-section-heading"><h2>Audience segments</h2>
         <a class="btn btn-primary wb-form-launch" href="#segment-create" data-form-title="Create segment" aria-haspopup="dialog">Create segment</a>
@@ -26,6 +28,7 @@
         </table>
     </div>
 </section>
+@elseif($tableView === 'lists')
 <section class="wb-list-section" id="audience-lists">
     <header class="wb-section-heading"><h2>Audience lists</h2>
         <a class="btn btn-primary wb-form-launch" href="#list-create" data-form-title="Create list" aria-haspopup="dialog">Create list</a>
@@ -45,6 +48,7 @@
         </tbody>
     </table></div>
 </section>
+@endif
 </div>
 @include('workbench.list-create')
 <details id="segment-create" data-form-section class="wb-disclosure" @if($errors->any()) open @endif>

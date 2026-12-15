@@ -1,7 +1,9 @@
 @php
+    $tableKey = \App\Support\TableViews::active();
+    $defaultTableKey = array_key_first(\App\Support\TableViews::pages());
     $reportDays = $days ?? $filters['days'] ?? 30;
     $sections = [
-        'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports', 'dashboard.records'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports'], ['Records', 'dashboard.records']]],
+        'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports', 'dashboard.records'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports'], ['Records', 'dashboard.records'], ['Completed campaigns', 'sendportal.campaigns.sent'], ['All leads','sendportal.subscribers.index']]],
         'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend'], [['Overview', 'activity.show'], ['Daily email activity', 'activity.trend', ['days' => $reportDays]], ['Form conversion', 'activity.forms', ['days' => $reportDays]], ['Campaign comparison', 'activity.campaigns', ['days' => $reportDays]]]],
         'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
@@ -31,14 +33,41 @@
         return null;
     };
     if ($section === 'account' && $role !== 'reviewer') $browseLinks[] = ['API tokens', 'api-tokens.index'];
-    $pages = \App\Http\Controllers\RecordSelectionController::PAGES[$section] ?? [];
+    $pages = isset(\App\Http\Controllers\RecordSelectionController::COLLECTIONS[$section])
+        ? [] : (\App\Http\Controllers\RecordSelectionController::PAGES[$section] ?? []);
     $id = $routeId('id', 'campaign', 'template', 'subscriber', 'message', 'reply', 'sequence');
     $chooseRoute = (in_array($section, ['replies', 'outreach'], true) ? $section : 'sendportal.'.$section).'.choose';
     foreach ($pages as $page => [$label, $target]) {
         $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
         $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
-    $onlyCurrentPage = count($browseLinks) === 1 && !$contextLinks && request()->routeIs($browseLinks[0][1]);
+    if ($section === 'outreach') {
+        $sequencePage = $id ? 'outreach.sequences.show' : 'outreach.choose';
+        $sequenceArgs = $id ? [$id] : ['page'=>'details'];
+        $stepLinks = [];
+        foreach (['recipients'=>'Recipients', 'performance'=>'Step performance', 'replies'=>'Replies'] as $key=>$title) {
+            $stepLinks[] = [$title, $sequencePage, $sequenceArgs + ['view'=>$key]];
+        }
+        $browseLinks = [
+            ['Follow-up sequences','outreach.index',[], [['Messages and timing',$sequencePage,$sequenceArgs,$stepLinks]]],
+            ['Sender profiles','outreach.index',['view'=>'senders']],
+            ['Delivery and reply activity','outreach.index',['view'=>'activity']],
+        ];
+        $contextLinks = [];
+    } elseif ($section === 'templates') {
+        $browseLinks = [['Email templates','sendportal.templates.index',[],[
+            ['Signup forms','sendportal.templates.index',['view'=>'forms'],[
+                ['Welcome sequence steps','sendportal.templates.index',['view'=>'welcome']],
+            ]],
+        ]]];
+    } elseif ($section === 'audience') {
+        $browseLinks = [['Audience segments','audience.index',[],[['Audience lists','audience.index',['view'=>'lists']]]]];
+    } elseif ($section === 'users' && $isOwner) {
+        $browseLinks[0][3] = [['Pending invitations','users.index',['view'=>'invitations']]];
+    } elseif ($section === 'account') {
+        $browseLinks[1][3] = [['Invitations','workspaces.index',['view'=>'invitations']]];
+    }
+    $onlyCurrentPage = count($browseLinks) === 1 && empty($browseLinks[0][3]) && !$contextLinks && request()->routeIs($browseLinks[0][1]);
     // Page nodes contain the pages reached from them. Forms stay on the owning page.
     if (in_array($section, ['dashboard', 'analytics'], true)) {
         $browseLinks[0][3] = array_splice($browseLinks, 1);

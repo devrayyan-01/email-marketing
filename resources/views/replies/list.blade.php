@@ -11,7 +11,7 @@
                         <td class="text-nowrap">{{ $reply->occurred_at }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="3" class="wb-empty-record">@include('workbench.empty', ['message' => 'No replies on this page'])</td></tr>
+                    <tr><td colspan="3" class="wb-empty-record">No replies on this page. <a class="btn btn-light btn-sm" href="{{ route('replies.example') }}">Example reply</a></td></tr>
                 @endforelse
             </tbody>
         </table>

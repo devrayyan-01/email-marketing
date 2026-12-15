@@ -129,6 +129,7 @@ def main() -> None:
         print(f"PASS template saved and reopened: {template_name}")
 
         # Signup form uses the just-created list and the local SMTP service.
+        page.goto(base + "/templates?view=forms")
         if not page.locator(".wb-records[aria-label='Signup forms'] tr").filter(has_text=form_name).count():
             page.get_by_role("link", name="Create signup form", exact=True).click()
             signup = frame(page)

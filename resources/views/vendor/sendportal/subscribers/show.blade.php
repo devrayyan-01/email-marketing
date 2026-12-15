@@ -3,39 +3,32 @@
 @section('title', __("Subscriber") . " : {$subscriber->full_name}")
 
 @section('heading')
-    {{ __('Subscribers') }}
+    Lead details
 @stop
 
 @section('record-actions')
-    @include('workbench.status-create', ['scope' => 'contact'])
+    <a class="btn btn-light" href="{{ route('sendportal.subscribers.index') }}">All leads</a>
     <a class="btn btn-light" href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}"><i class="fa fa-edit" aria-hidden="true"></i> Edit lead</a>
 @endsection
 
 @section('content')
     <section class="wb-table-section" aria-labelledby="subscriber-profile-title">
-        <h2 class="wb-detail-title" id="subscriber-profile-title">Lead details</h2>
-        <div class="wb-records" tabindex="0" role="region" aria-label="Lead details">
-            <table class="table" data-detail-summary>
-                <thead><tr>@foreach(['Email address','First name','Last name','Subscription','Subscription date','Tags','Lead status'] as $label)<th scope="col">{{ $label }}</th>@endforeach</tr></thead>
-                <tbody><tr>
-                    <th scope="row">{{ $subscriber->email }}</th>
-                    <td>{{ $subscriber->first_name ?: '—' }}</td><td>{{ $subscriber->last_name ?: '—' }}</td>
-                    <td>{{ $subscriber->unsubscribed_at ? __('Unsubscribed') : __('Subscribed') }}
-                        @if($subscriber->unsubscribed_at && isset(\Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id]))
-                            <small>{{ \Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id] }}</small>
-                        @endif
-                    </td>
-                    <td>{{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}</td>
-                    <td>@include('workbench.lead-tags')</td>
-                    <td>@include('workbench.status-select', ['scope' => 'contact', 'record' => $subscriber])</td>
-                </tr></tbody>
-            </table>
+        <h2 class="wb-detail-title" id="subscriber-profile-title">{{ $subscriber->email }}</h2>
+        <div class="wb-inline-actions">
+            <span>{{ $subscriber->full_name }}</span>
+            <span>{{ $subscriber->unsubscribed_at ? __('Unsubscribed') : __('Subscribed') }}
+                {{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}</span>
+            @if($subscriber->unsubscribed_at && isset(\Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id]))
+                <span>{{ \Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id] }}</span>
+            @endif
+            @include('workbench.lead-tags')
+            @include('workbench.status-select', ['scope' => 'contact', 'record' => $subscriber])
         </div>
     </section>
 
-    <div class="card">
+    <div class="wb-table-section mt-4">
         <h2 class="wb-detail-title" id="lead-messages-title">{{ __('Messages') }}</h2>
-        <div class="card-table" aria-labelledby="lead-messages-title">
+        <div class="wb-records" tabindex="0" aria-labelledby="lead-messages-title">
             <table class="table">
                 <thead>
                 <tr>
@@ -52,13 +45,13 @@
                             {{ $message->sent_at ?? $message->created_at }}
                         </td>
                         <td>
-                            {{ $message->subject }}
+                            <a href="{{ route('sendportal.messages.show', $message->id) }}">{{ $message->subject ?: 'View email' }}</a>
                         </td>
                         <td>
                             @if($message->isCampaign())
                                 <i class="fas fa-envelope color-gray-300"></i>
                                 <a href="{{ route('sendportal.campaigns.reports.index', $message->source_id) }}">
-                                    {{ $message->source->name }}
+                                    {{ $message->source->name ?? 'Campaign' }}
                                 </a>
                             @elseif(\Sendportal\Base\Facades\Helper::isPro() && $message->isAutomation())
                                 <i class="fas fa-sync-alt color-gray-300"></i>

@@ -3,6 +3,8 @@
 @section('heading', __('Templates'))
 @section('content')
 <div class="wb-list-page">
+@php $tableView = \App\Support\TableViews::active(); @endphp
+@if($tableView === 'templates')
 <section class="wb-list-section">
     <header class="wb-section-heading"><h2>Email templates</h2>
         <a class="btn btn-primary" href="{{ route('sendportal.templates.create') }}">New template</a>
@@ -27,6 +29,7 @@
     </div>
     {{ $templates->links() }}
 </section>
+@elseif($tableView === 'forms')
 <section class="wb-list-section" id="signup-forms">
     <header class="wb-section-heading"><h2>Signup forms</h2>
         <a class="btn btn-primary" href="{{ route('sendportal.templates.signup') }}">Create signup form</a>
@@ -46,7 +49,8 @@
         </tbody>
     </table></div>
 </section>
-@if($steps->isNotEmpty())
+
+@elseif($tableView === 'welcome')
 <section class="wb-list-section"><header class="wb-section-heading"><h2>Welcome sequence steps</h2></header>
     <div class="wb-records" aria-label="Welcome sequence steps"><table class="table">
         <thead><tr><th>Signup form</th><th>Step</th><th>Subject</th><th>Delay after confirmation</th><th>Actions</th></tr></thead><tbody>
@@ -56,10 +60,12 @@
                     <td><a class="btn btn-sm btn-light" href="{{ route('editor.campaigns.edit', $step->campaign_id) }}">Edit and review</a></td></tr>
             @endforeach
         @endforeach
+        @if($steps->isEmpty())<tr><td colspan="5">No welcome steps yet. <a class="btn btn-light" href="{{ route('sendportal.templates.index',['view'=>'forms']) }}">Signup forms</a></td></tr>@endif
         </tbody></table></div>
 </section>
 @endif
 </div>
+@if($tableView === 'forms')
 @foreach($forms as $form)
 <details id="welcome-step-{{ $form->id }}" data-form-section class="wb-disclosure" @if($errors->any()) open @endif>
                 <summary>Add welcome step</summary>
@@ -74,4 +80,5 @@
                 </form>
             </details>
 @endforeach
+@endif
 @endsection

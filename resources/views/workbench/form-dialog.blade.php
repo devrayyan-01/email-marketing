@@ -1,6 +1,11 @@
 @php
     // Popup buttons use the same named Laravel routes.
     $actions = [
+        'sendportal.subscribers.show' => ['Lead details', 'wide'],
+        'sendportal.messages.show' => ['Message details', 'wide'],
+        'sendportal.templates.show' => ['Template preview', 'wide'],
+        'replies.show' => ['Reply details', 'wide'],
+        'replies.example' => ['Example reply', 'wide'],
         'sendportal.campaigns.create' => ['New campaign', 'wide'],
         'sendportal.campaigns.edit' => ['Edit campaign', 'wide'],
         'sendportal.campaigns.preview' => ['Campaign preview and sending', 'wide'],
