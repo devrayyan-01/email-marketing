@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Sendportal\Base\Models\Campaign;
 
 final class RecordSelectionController extends Controller
 {
@@ -57,6 +58,17 @@ final class RecordSelectionController extends Controller
         if ($section === 'replies') $query->where('event_type', 'reply');
         $search = $request->validate(['q' => 'nullable|string|max:255'])['q'] ?? '';
         if ($search !== '') $query->where($column, 'ilike', '%'.addcslashes($search, '\\%_').'%');
+        if ($section === 'campaigns' && $page !== 'status') {
+            // A report with actual sends is the useful default when newer
+            // campaigns have completed without producing any messages.
+            $sentMessages = DB::table('sendportal_messages as report_messages')
+                ->selectRaw('1')
+                ->whereColumn('report_messages.workspace_id', $table.'.workspace_id')
+                ->whereColumn('report_messages.source_id', $table.'.id')
+                ->where('report_messages.source_type', Campaign::class)
+                ->whereNotNull('report_messages.sent_at');
+            $query->orderByRaw('exists ('.$sentMessages->toSql().') desc', $sentMessages->getBindings());
+        }
         $query->orderByDesc('id');
         if ($request->wantsJson()) {
             $records = $query->simplePaginate(25, ['id', $column.' as label']);
