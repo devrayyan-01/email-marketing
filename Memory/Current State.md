@@ -135,3 +135,11 @@ In QA Business, campaign 150 targeted two of three new synthetic leads. Lina con
 ## Shared form navigation, December 17
 
 Shared workbench dialogs now offer Back. It returns to the previous form or the parent page, with a discard prompt for unsaved changes. Campaign preview returns to the saved draft editor after Save and continue. Both local stacks passed Edge checks for the prompt, restored focus, nested campaign creation and mobile list forms. The QA draft check intercepted the save and simulated its redirect without editing the record. The illustrated run is in docs/cedar-walkthrough.pdf. Its 18 distinct local destinations responded successfully.
+
+## December 17, 2026 | Local builders, scheduling and training
+
+The main and QA installations have the expanded preview, saved signup page designs, email block effects with static fallback, UTC scheduling and campaign Recipients table. The QA Business example includes Cedar's animated signup page and invitation. Edge verified the local guide links, the report's two recipients, signup and email editing, and calendar controls. Tests used local preview mail only. External rendering, delivery, inbound replies and provider conversion reporting remain unverified.
+
+Live lists skip redundant first-connection redraws at the same workspace revision. QA and main passed the initial connection and explicit refresh checks on Leads, Audience, Templates and Outreach. QA passed the volume table and tag popover checks. Three-visit QA medians for Leads went from 2.48 s to 1.90 s. Results varied across routes and runs.
+
+See docs/beginners-guide.md and the 32-page docs/beginners-guide.pdf for the 30 chapters, button reference and proposed 30-day plan. The recorded local demonstration is in docs/cedar-walkthrough.pdf. Public launch remains deferred.
