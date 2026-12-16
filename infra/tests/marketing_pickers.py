@@ -20,10 +20,19 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e: errors.append(str(e)[:100]))
     page.set_default_timeout(12000)
     page.on("dialog", lambda d: d.accept())
+    def open_table(title):
+        # The sidebar replaces the in-page tabs while expanded on desktop.
+        page.locator('.wb-secondary-nav:visible, .wb-table-tabs:visible').get_by_role(
+            'link', name=title, exact=True
+        ).first.click()
+        expect(page.locator('.wb-table-tabs a[aria-current]')).to_have_text(title)
+
     for path,width in [('audience',1440),('tags',390)]:
         page.set_viewport_size(dict(width=width,height=870))
         page.goto(base+'/'+path)
-        page.locator('a[href="#list-create"]').click()
+        if path == 'audience':
+            open_table('Audience lists')
+        page.get_by_role('link', name='Create list', exact=True).click()
         frame=page.frame_locator('#wb-form-dialog iframe')
         root=frame.locator('[data-people=leads]')
         entry=root.locator('input[type=search]')
@@ -47,13 +56,19 @@ with sync_playwright() as pw:
         print(path,width,'all and filtered selections passed',flush=True)
     page.set_viewport_size(dict(width=1320,height=900))
     page.goto(base+'/outreach/browse/details')
-    page.locator('a[href="#enroll-contacts"]').click()
+    open_table('Recipients')
+    page.get_by_role('link', name='Add recipients', exact=True).click()
     root=page.frame_locator('#wb-form-dialog iframe').locator('[data-people=single]')
     root.locator('input[type=search]').fill('Report Lead 01')
     expect(root.locator('label')).to_have_count(1)
     root.locator('label').click()
     expect(root.locator('input[type=search]')).to_have_value('qa-report-business-01@example.test')
-    print('single selection passed')
+    entry = root.locator('input[type=search]')
+    entry.click()
+    expect(root.locator('input[type=radio]')).to_be_checked()
+    root.locator('label').click()
+    expect(entry).to_have_attribute('aria-expanded', 'false')
+    print('single selection and exact match passed')
     for width in [1380,390]:
         page.set_viewport_size(dict(width=width,height=860))
         page.goto(base+'/campaigns')

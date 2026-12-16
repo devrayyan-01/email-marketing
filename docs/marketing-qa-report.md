@@ -1,15 +1,23 @@
 # Email marketing QA report
 
-15 December 2026 | Local build | Production launch deferred
+16 December 2026 | Local build | Production launch deferred
 
 **The tested marketing journey passed in Edge.** A visitor signed up, confirmed ownership through the local inbox, received a personalized welcome email and opted out. The same address stayed subscribed in the other workspace. Load tests identified latency under concurrent use. These results do not establish production capacity.
+
+## December 16 follow-up check
+
+Edge reproduced an enrollment failure when the lead search was already an exact email match. The radio option was already checked, so selecting it did not close the suggestions. Dismissing them on pointer down moved the submit button before the click finished. The shared picker now accepts a repeated selection and lets an outside click reach its target. The tests cover exact matches, name searches, selecting all matches, exclusions and reviewer changes.
+
+In Business, open [QA onboarding](https://localhost:19443/outreach/sequences/25) to see the saved two-step sequence. Edge used **Add step** twice, selected the local SMTP service and enrolled one synthetic lead through **Recipients**. Both delays were zero hours. Mailpit captured both emails. The app recorded the welcome at 18:11:04 UTC and the follow-up at 18:12:01 UTC. Each body included the expected text and unsubscribe link. [Step performance](https://localhost:19443/outreach/sequences/25?view=performance) showed one send per step. A separate resume check let the scheduler mark the recipient Complete on its next tick. The sequence was paused again with no additional sends and zero pending or failed jobs. The four-step PHP journey separately passed ten local previews with accelerated time and synthetic events. All 17 main-app destinations passed the read-only Edge smoke check.
+
+Reproduce with the seeded isolated Business workspace, local preview SMTP, queue worker and scheduler running. From the project root, run `py -3 infra/tests/marketing_pickers.py` for read-only checks and `py -3 infra/tests/marketing_followup.py` to create another sequence and two captured emails. The latter uses only the QA origin and the synthetic address in the Business fixture.
 
 ## Follow-up records and people pickers
 
 The QA owner starts in Business. [Follow-up sequence](https://localhost:19443/outreach/browse/details), [Audience](https://localhost:19443/audience) and [Campaigns](https://localhost:19443/campaigns) reflect the current workspace.
 
 - Edge checked 32 navigation destinations in each workspace. The earlier outreach tests used rolled-back records. Both workspaces now retain one paused three-step sequence, two recipients with historical activity, a reply, a source list and a segment. Each example report has six recipients, three opens, two clicks, one bounce and one unsubscribe. Both clicked URLs appear in the report.
-- The current Business totals are 50,511 leads and 82,512 messages. Agency has 13 leads and 12 messages. These totals supersede the counts in the original load run below. The historical examples are synthetic. No external delivery occurred.
+- Before the December 16 follow-up run, Business totals were 50,511 leads and 82,512 messages. Agency had 13 leads and 12 messages. These totals supersede the counts in the original load run below. The historical examples are synthetic. No external delivery occurred.
 - Create list supports name and email search, multiple picks, pasting addresses and choosing every match across pages. Edge saved five distinct leads in **QA example - Product update leads** after excluding one of six matching records. The sequence recipient picker accepts one lead or an existing audience. Creating a list does not change subscription consent.
 - A full-workspace insert originally ran for more than 60 seconds before cancellation. PostgreSQL now updates the workspace once per bulk membership statement. Two rolled-back acceptance runs stored 50,513 memberships in 1.673 s and 4.390 s, including two temporary leads. These timings measure list creation and count verification.
 - In the campaign editor, the workspace owner can assign additional members to a specific draft. Edge confirmed that two assignments persisted after reload and could be removed. No temporary assignments remain. Agency has only the owner, so its editor links to member management. The existing workspace-wide role controls are separate.
@@ -74,4 +82,4 @@ The guarded fixture in `infra/tests/marketing_volume.php` targets the dedicated 
 
 Run the browser checks from the project root using `infra/tests/marketing_journey.py` and `infra/tests/marketing_welcome.py` with the QA owner in Agency. Use `infra/tests/marketing_load.py --extended` for the HTTP phases. The recovery-only invitation, editing, activity and audience checks ran from QA-specific copies targeting port 19443. The normal recovery guards remain in place. The ten PHP feature acceptance scripts and the local campaign check also passed. The desktop and phone sweep used `infra/check-workbench-pages.py`.
 
-The app changes were copied into the existing local containers without restarting the main services. A future container recreation needs a build from the updated source. The only configured Git remote is the third-party SendPortal upstream, so these changes remain local.
+The app changes were copied into the existing local containers without restarting the main services. A future container recreation needs a build from the updated source. The project now tracks the private [email-marketing repository](https://github.com/devrayyan-01/email-marketing). The public launch remains deferred.

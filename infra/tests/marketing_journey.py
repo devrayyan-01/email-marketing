@@ -35,9 +35,9 @@ def frame(page):
     return page.frame_locator("#wb-form-dialog iframe")
 
 
-def mailpit_message(context, base: str, address: str, subject: str):
+def mailpit_message(context, base: str, address: str, subject: str, *, timeout=30):
     """Poll only the authenticated, same-origin Mailpit preview proxy."""
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         response = context.request.get(
             base + "/preview-inbox/api/v1/search",
@@ -53,7 +53,7 @@ def mailpit_message(context, base: str, address: str, subject: str):
                     )
                     if detail.ok:
                         return detail.json()
-        time.sleep(0.5)
+        time.sleep(2 if timeout > 30 else 0.5)
     raise AssertionError(f"Local preview was not captured for {address}")
 
 

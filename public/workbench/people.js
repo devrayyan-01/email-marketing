@@ -97,7 +97,8 @@
                 if (sub.textContent) text.append(sub);
                 row.append(control, text);
                 options.append(row);
-                control.onchange = () => {
+                // An exact email match is already checked, so selecting it fires no change.
+                control.addEventListener(single ? 'click' : 'change', () => {
                     if (single) {
                         input.value = p.email;
                         close();
@@ -107,7 +108,7 @@
                         sync();
                     }
                     input.dispatchEvent(new Event('change', {bubbles:true}));
-                };
+                });
             }
         }
         async function load(next = false) {
@@ -188,7 +189,8 @@
             draw();
             input.dispatchEvent(new Event('change', {bubbles:true}));
         };
-        document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) close(); });
+        // Closing the inline panel on pointerdown moves the next button before click.
+        document.addEventListener('click', e => { if (!e.composedPath().includes(root)) close(); });
         if (team) {
             const campaign = form.elements.campaign_id;
             const change = () => {
