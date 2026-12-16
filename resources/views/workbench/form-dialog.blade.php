@@ -38,6 +38,7 @@
 <script type="application/json" id="wb-form-routes">@json($formRoutes)</script>
 <dialog id="wb-form-dialog" aria-labelledby="wb-form-title">
     <header class="wb-form-heading">
+        <button type="button" class="wb-form-back" aria-label="Back"><i class="fas fa-arrow-left" aria-hidden="true"></i><span>Back</span></button>
         <h2 id="wb-form-title"></h2>
         <button type="button" class="wb-form-close" aria-label="Close form" autofocus><i class="fas fa-times" aria-hidden="true"></i></button>
     </header>

@@ -8,7 +8,7 @@
 
 @section('content')
 
-<div class="row">
+<div class="row" data-form-return="{{ route('sendportal.campaigns.edit', $campaign->id) }}">
     <div class="col-md-8">
         <div class="card mb-4">
             <div class="card-header card-header-accent">

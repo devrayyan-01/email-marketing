@@ -131,3 +131,7 @@ The shared people picker accepts an already selected exact email and handles out
 ## Cedar Studio browser simulation, December 17
 
 In QA Business, campaign 150 targeted two of three new synthetic leads. Lina confirmed newsletter form 7 and workshop form 8. Sequences 26 and 27 enrolled her from lists 60 and 61 and completed with three total step sends. They remain active in QA. Amir opted out and Jo was excluded. Edge verified eight Mailpit captures, including two confirmation requests. No provider conversion events were submitted. See docs/cedar-funnel.md. Repeating an unsubscribe had changed the opt-out time. Both local apps received the timestamp fix. A repeat browser check and seven backend checks passed. No public launch.
+
+## Shared form navigation, December 17
+
+Shared workbench dialogs now offer Back. It returns to the previous form or the parent page, with a discard prompt for unsaved changes. Campaign preview returns to the saved draft editor after Save and continue. Both local stacks passed Edge checks for the prompt, restored focus, nested campaign creation and mobile list forms. The QA draft check intercepted the save and simulated its redirect without editing the record. The illustrated run is in docs/cedar-walkthrough.pdf. Its 18 distinct local destinations responded successfully.

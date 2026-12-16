@@ -12,7 +12,10 @@
     root.dataset.formDialogs = '';
     const heading = dialog.querySelector('h2');
     const body = dialog.querySelector('.wb-form-body');
-    const closeButton = dialog.querySelector('button');
+    const closeButton = dialog.querySelector('.wb-form-close');
+    const backButton = dialog.querySelector('.wb-form-back');
+    const previous = [];
+    let current;
     const status = document.querySelector('.wb-form-status');
     const routes = JSON.parse(document.getElementById('wb-form-routes').textContent);
     let task;
@@ -53,7 +56,22 @@
     function close() {
         if (canDiscard()) dialog.close();
     }
+    function back() {
+        if (!previous.length) return close();
+        if (!canDiscard()) return;
+        const entry = previous.pop();
+        current = null;
+        fields = [];
+        dirty = false;
+        backButton.disabled = true;
+        body.setAttribute('aria-busy', 'true');
+        setTask(entry.task);
+        frame.contentWindow.location.replace(entry.href);
+    }
     function open(link, url, action) {
+        current = null;
+        previous.length = 0;
+        backButton.disabled = false;
         trigger = link;
         fields = [];
         status.hidden = true;
@@ -86,6 +104,7 @@
         event.stopPropagation();
         open(link, url, action);
     }, true);
+    backButton.addEventListener('click', back);
     closeButton.addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('click', event => {
@@ -130,6 +149,7 @@
         }
         const route = routeFor(url);
         if (issuedToken && submitted) {
+            previous.length = 0;
             setTask({title:'New API token', size:'compact'});
             main.replaceChildren(issuedToken);
         } else if (section && (!submitted || invalid)) {
@@ -145,6 +165,16 @@
                 }
             }
         } else if (route) {
+            // Remember only known form GETs. Never replay a submit or leave the parent page.
+            if (current && !invalid && current.href !== url.href) {
+                if (!submitted) previous.push(current);
+                else if (main.querySelector('[data-form-return]')) {
+                    // After creating a draft, reopen the saved record instead of another blank form.
+                    const target = new URL(main.querySelector('[data-form-return]').dataset.formReturn, url);
+                    const edit = target.origin === location.origin && routeFor(target);
+                    if (edit) previous.push({href:target.href, task:{...edit, path:target.pathname}});
+                }
+            }
             setTask({...route, path:url.pathname});
         } else if (!invalid && submitted) {
             const notice = main.querySelector('.alert-success p:last-child,.alert-warning')?.textContent.trim();
@@ -159,6 +189,8 @@
             location.assign(url.href);
             return;
         }
+        current = issuedToken ? null : {href:url.href, task};
+        backButton.disabled = false;
         doc.documentElement.dataset.formLayout = dialog.dataset.size;
         dirty = !!invalid;
         submitted = false;
@@ -169,6 +201,7 @@
         doc.addEventListener('submit', event => {
             if (event.defaultPrevented || event.target.method.toLowerCase() === 'get') return;
             submitted = true;
+            backButton.disabled = true;
             if (section) {
                 // Some legacy inline forms have no old-input binding on validation failure.
                 fields = [...section.querySelectorAll('input,textarea,select')].flatMap((input, index) => {
