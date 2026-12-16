@@ -378,7 +378,10 @@
         // Detail tables (one entity, no column headings) keep their normal layout.
         for (const table of main.querySelectorAll('.card-table > table:has(> thead)')) prepareTable(table);
         const tables = [...main.querySelectorAll('table:not([data-detail-summary]):has(> thead)')].filter(table =>
-            !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') && table.getClientRects().length);
+            !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') &&
+            // The lead list is a dedicated page. Reading layout here forces an
+            // extra pass over all 100 rows before the toolbar is in place.
+            (table.matches('.wb-lead-panel > .wb-lead-list') || table.getClientRects().length));
         // Campaign snapshots replace the list. Keep the form with its navigation listener.
         campaignFilterMenu ??= main.querySelector('.campaign-filters')?.closest('.wb-filter-menu');
         const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter], nav.wb-filters)');
@@ -453,6 +456,7 @@
     function fitPage() {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
         const pagers = new Map([...main.querySelectorAll('.wb-record-pages')].map(p => [serverTable(p), p]));
+        const sizes = [];
         for (const [panel] of observed) {
             const table = panel.querySelector(':scope > table:has(thead)');
             if (!table || !panel.clientWidth) continue;
@@ -464,8 +468,14 @@
             // Later sections scroll up beneath the sticky application header.
             const available = innerHeight - (top > innerHeight * .65 ? rem * 8 : top) - margin;
             const height = Math.floor(Math.max(Math.min(innerHeight * .5, rem * 12), available));
-            panel.style.setProperty('--wb-table-space', height + 'px');
-            if (pager) pager.dataset.fitted = 'true';
+            sizes.push({panel, pager, space: height + 'px'});
+        }
+        // Finish reading all panels before resizing any of them.
+        for (const {panel, pager, space} of sizes) {
+            if (panel.style.getPropertyValue('--wb-table-space') !== space) {
+                panel.style.setProperty('--wb-table-space', space);
+            }
+            if (pager && pager.dataset.fitted !== 'true') pager.dataset.fitted = 'true';
         }
     }
 

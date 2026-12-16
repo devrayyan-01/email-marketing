@@ -12,6 +12,7 @@ export function liveWorkspacePage(main) {
     main.addEventListener('input', rememberEdit);
     main.addEventListener('change', rememberEdit);
     let active = false;
+    let firstConnection = true;
     let pending = null;
     let targetRevision = -1;
     let forceRefresh = false;
@@ -33,7 +34,7 @@ export function liveWorkspacePage(main) {
                 // These are installed by records.js after render and determine the scroll viewport.
                 if (current.classList.contains('wb-records') && current.querySelector('table')) {
                     incoming.classList.add('wb-records');
-                    for (const prop of ['--wb-record-limit', '--wb-header-height']) {
+                    for (const prop of ['--wb-record-limit', '--wb-header-height', '--wb-table-space']) {
                         incoming.style.setProperty(prop, current.style.getPropertyValue(prop));
                     }
                 }
@@ -56,7 +57,7 @@ export function liveWorkspacePage(main) {
         document.dispatchEvent(new Event('workspace:page-updated'));
     }
 
-    async function refresh() {
+    async function refresh(initial = false) {
         if (!active || pending || (!forceRefresh && targetRevision <= Number(main.dataset.liveRevision))) return;
         forceRefresh = false;
         const requestedRevision = targetRevision;
@@ -65,25 +66,32 @@ export function liveWorkspacePage(main) {
         const request = new AbortController();
         pending = request;
         try {
-            const response = await fetch(url, {
-                cache: 'no-store', signal: request.signal,
-                headers: {Accept: 'text/html', 'X-Workspace-Snapshot': main.dataset.liveWorkspace},
-            });
+            const headers = {Accept: 'text/html', 'X-Workspace-Snapshot': main.dataset.liveWorkspace};
+            if (initial && Number(main.dataset.liveRevision) >= 0) {
+                headers['X-Initial-List'] = main.dataset.liveUser + ':' + main.dataset.liveRevision;
+            }
+            const response = await fetch(url, {cache: 'no-store', signal: request.signal, headers});
             if (request.signal.aborted) return;
             if (response.redirected || [401,403,404].includes(response.status)) {
                 location.reload();
                 return;
             }
             if (!response.ok) throw new Error('Workspace snapshot unavailable');
-            const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById(main.id);
-            if (request.signal.aborted || !active) return;
-            if (!next || next.dataset.liveWorkspace !== main.dataset.liveWorkspace ||
-                next.dataset.liveUser !== main.dataset.liveUser) throw new Error('Invalid workspace snapshot');
-            const revision = Number(next.dataset.liveRevision);
-            if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid workspace revision');
-            if (revision < requestedRevision) throw new Error('Workspace snapshot is behind the notification');
-            if (revision >= Number(main.dataset.liveRevision)) patch(next);
-            main.dataset.liveState = 'live';
+            if (initial && response.status === 204) {
+                main.dataset.liveState = 'live';
+            } else {
+                const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById(main.id);
+                if (request.signal.aborted || !active) return;
+                if (!next || next.dataset.liveWorkspace !== main.dataset.liveWorkspace ||
+                    next.dataset.liveUser !== main.dataset.liveUser) throw new Error('Invalid workspace snapshot');
+                const revision = Number(next.dataset.liveRevision);
+                if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid workspace revision');
+                if (revision < requestedRevision) throw new Error('Workspace snapshot is behind the notification');
+                // A fresh server-rendered list already contains this revision.
+                // Rebuilding it here used to close popovers during the first click.
+                if (!initial || revision !== Number(main.dataset.liveRevision)) patch(next);
+                main.dataset.liveState = 'live';
+            }
             clearTimeout(retryTimer);
             retries = 0;
         } catch (error) {
@@ -98,7 +106,7 @@ export function liveWorkspacePage(main) {
         } finally {
             if (pending === request) pending = null;
         }
-        if (targetRevision > Number(main.dataset.liveRevision)) refresh();
+        if (forceRefresh || targetRevision > Number(main.dataset.liveRevision)) refresh();
     }
 
     document.addEventListener('workspace:form-saved', () => {
@@ -108,7 +116,13 @@ export function liveWorkspacePage(main) {
 
     return {
         context: main,
-        connect() { active = true; forceRefresh = true; refresh(); },
+        connect() {
+            active = true;
+            const initial = firstConnection && !forceRefresh;
+            firstConnection = false;
+            forceRefresh = true;
+            refresh(initial);
+        },
         update(revision) { targetRevision = Math.max(targetRevision, revision); refresh(); },
         disconnect() {
             active = false;

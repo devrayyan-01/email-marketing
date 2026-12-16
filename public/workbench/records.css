@@ -1,3 +1,6 @@
+/* Only the panel uses its measured height. Avoid restyling every cell on resize. */
+@property --wb-table-space { syntax:"*"; inherits:false; }
+
 /* Keep navigation, section headings and pagination outside the scrolling records. */
 .mail-workbench .wb-page:has(> main table > thead) {
     --wb-table-header-gap:clamp(.5rem, .8vw, .75rem);

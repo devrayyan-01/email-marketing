@@ -71,7 +71,7 @@
     @endcomponent
 
     <div class="card">
-        <div class="card-table table-responsive wb-lead-panel">
+        <div class="card-table table-responsive wb-lead-panel wb-records">
             <table class="table wb-lead-list">
                 <thead>
                 <tr>
