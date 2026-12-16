@@ -2,6 +2,8 @@
 
 17 December 2026 | QA Business | Edge and Mailpit
 
+[Illustrated walkthrough with the exact targeting, screen-by-screen setup and recipient journey](cedar-walkthrough.pdf)
+
 ## Setup and controls
 
 Three synthetic leads were created with the Leads form. The marketer selected Lina Park and Amir Shah for **Cedar studio prospects**. Jo Reed stayed outside that list. A preview check verified exactly two eligible addresses, a single selected list and the local SMTP service before dispatch. The invitation used the saved **Cedar Notes | Studio invitation** template.
