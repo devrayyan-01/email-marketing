@@ -127,3 +127,7 @@ The shared 100-row page replaces viewport-sized batches. Edge verified sticky he
 ## Follow-up enrollment, December 16
 
 The shared people picker accepts an already selected exact email and handles outside clicks after the target receives the click. Edge verified name and exact matches, bulk selection, exclusions and reviewer selection. The Business QA sequence 25 captured two local messages for one synthetic lead through the running scheduler. A separate resume check confirmed completion with no duplicate sends. The example is paused. The four-step PHP journey passed ten previews. The main localhost app received the picker script and passed 17 read-only browser destinations. No external delivery or launch.
+
+## Cedar Studio browser simulation, December 17
+
+In QA Business, campaign 150 targeted two of three new synthetic leads. Lina confirmed newsletter form 7 and workshop form 8. Sequences 26 and 27 enrolled her from lists 60 and 61 and completed with three total step sends. They remain active in QA. Amir opted out and Jo was excluded. Edge verified eight Mailpit captures, including two confirmation requests. No provider conversion events were submitted. See docs/cedar-funnel.md. Repeating an unsubscribe had changed the opt-out time. Both local apps received the timestamp fix. A repeat browser check and seven backend checks passed. No public launch.

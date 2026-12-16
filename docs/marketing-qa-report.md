@@ -1,6 +1,8 @@
 # Email marketing QA report
 
-16 December 2026 | Local build | Production launch deferred
+17 December 2026 | Local build | Production launch deferred
+
+The [Cedar Studio funnel report](cedar-funnel.md) covers the list-targeted invitation, confirmed newsletter signup, automated follow-ups, workshop registration, opt-out and excluded recipient.
 
 **The tested marketing journey passed in Edge.** A visitor signed up, confirmed ownership through the local inbox, received a personalized welcome email and opted out. The same address stayed subscribed in the other workspace. Load tests identified latency under concurrent use. These results do not establish production capacity.
 
