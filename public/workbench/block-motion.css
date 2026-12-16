@@ -1,0 +1,15 @@
+@keyframes wb-fade {from {opacity:.05} to {opacity:1}}
+@keyframes wb-rise {from {opacity:.2;transform:translateY(16px)} to {opacity:1;transform:translateY(0)}}
+@keyframes wb-slide {from {opacity:.2;transform:translateX(-20px)} to {opacity:1;transform:translateX(0)}}
+@keyframes wb-zoom {from {opacity:.3;transform:scale(.92)} to {opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:no-preference) {
+    [data-wb-motion] {animation-duration:550ms;animation-timing-function:ease-out;animation-fill-mode:backwards}
+    [data-wb-motion="fade"] {animation-name:wb-fade}
+    [data-wb-motion="rise"] {animation-name:wb-rise}
+    [data-wb-motion="slide"] {animation-name:wb-slide}
+    [data-wb-motion="zoom"] {animation-name:wb-zoom}
+    [data-wb-speed="quick"] {animation-duration:300ms}
+    [data-wb-speed="slow"] {animation-duration:900ms}
+    [data-wb-delay="short"] {animation-delay:150ms}
+    [data-wb-delay="long"] {animation-delay:350ms}
+}

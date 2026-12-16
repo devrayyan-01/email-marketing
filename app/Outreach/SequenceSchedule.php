@@ -12,8 +12,29 @@ final class SequenceSchedule
 {
     public static function dueAt(object $enrollment, object $step, ?object $last): CarbonImmutable
     {
+        if (!empty($step->scheduled_at)) {
+            return CarbonImmutable::parse($step->scheduled_at, 'UTC');
+        }
         return CarbonImmutable::parse($last?->sent_at ?? $enrollment->started_at, 'UTC')
             ->addHours($step->delay_hours);
+    }
+
+    public static function nextEligible(object $enrollment, iterable $remaining): ?object
+    {
+        foreach ($remaining as $step) {
+            if (!self::missedFixedTime($enrollment, $step)) {
+                return $step;
+            }
+        }
+        return null;
+    }
+
+    private static function missedFixedTime(object $enrollment, object $step): bool
+    {
+        return !empty($step->scheduled_at)
+            && CarbonImmutable::parse($enrollment->started_at, 'UTC')->greaterThanOrEqualTo(
+                CarbonImmutable::parse($step->scheduled_at, 'UTC')
+            );
     }
 
     public static function useAlternate(object $enrollment, object $step, ?object $last): bool
@@ -47,7 +68,7 @@ final class SequenceSchedule
     public static function describe(object $sequence, Collection $recipients, Collection $steps): void
     {
         $latest = self::latest($sequence->workspace_id, $recipients->pluck('id')->all());
-        $ordered = $steps->keyBy('position');
+        $ordered = $steps->sortBy('position')->values();
         foreach ($recipients as $person) {
             $person->next_subject = $person->due_at = $person->next_state = null;
             if ($person->status !== 'active') {
@@ -61,7 +82,7 @@ final class SequenceSchedule
                 continue;
             }
 
-            $step = $ordered->get(($last?->position ?? 0) + 1);
+            $step = self::nextEligible($person, $ordered->filter(fn ($row) => $row->position > ($last?->position ?? 0)));
             if (!$step) {
                 continue;
             }

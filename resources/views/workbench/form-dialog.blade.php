@@ -3,7 +3,7 @@
     $actions = [
         'sendportal.subscribers.show' => ['Lead details', 'wide'],
         'sendportal.messages.show' => ['Message details', 'wide'],
-        'sendportal.templates.show' => ['Template preview', 'wide'],
+        'sendportal.templates.show' => ['Template preview', 'canvas'],
         'replies.show' => ['Reply details', 'wide'],
         'replies.example' => ['Example reply', 'wide'],
         'sendportal.campaigns.create' => ['New campaign', 'wide'],
@@ -19,7 +19,8 @@
         'sendportal.tags.create' => ['New list or tag', 'compact'],
         'sendportal.tags.edit' => ['Edit list or tag', 'compact'],
         'sendportal.templates.create' => ['New template', 'canvas'],
-        'sendportal.templates.signup' => ['Create signup form', 'wide'],
+        'sendportal.templates.signup' => ['Create signup form', 'canvas'],
+        'audience.forms.edit' => ['Edit signup form', 'canvas'],
         'sendportal.templates.edit' => ['Edit template', 'canvas'],
         'sendportal.email_services.create' => ['Add email service', 'compact'],
         'sendportal.email_services.edit' => ['Edit email service', 'compact'],

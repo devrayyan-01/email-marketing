@@ -167,7 +167,7 @@
         } else if (route) {
             // Remember only known form GETs. Never replay a submit or leave the parent page.
             if (current && !invalid && current.href !== url.href) {
-                if (!submitted) previous.push(current);
+                if (!submitted && current.task.path !== url.pathname) previous.push(current);
                 else if (main.querySelector('[data-form-return]')) {
                     // After creating a draft, reopen the saved record instead of another blank form.
                     const target = new URL(main.querySelector('[data-form-return]').dataset.formReturn, url);
@@ -195,7 +195,7 @@
         dirty = !!invalid;
         submitted = false;
         const markDirty = event => {
-            if (event.target.form || event.target.isContentEditable || event.type === 'workspace:design-edited') dirty = true;
+            if ((event.target.form && !event.target.form.matches('[data-preview-options]')) || event.target.isContentEditable || event.type === 'workspace:design-edited') dirty = true;
         };
         for (const type of ['input','change','workspace:design-edited']) doc.addEventListener(type, markDirty);
         doc.addEventListener('submit', event => {

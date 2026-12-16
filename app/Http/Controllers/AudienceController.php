@@ -56,18 +56,22 @@ final class AudienceController extends Controller
         return view('audience.index', compact('segments', 'tags'));
     }
 
-    public function createForm(Request $request): View
+    public function createForm(Request $request, ?int $form = null): View
     {
         $workspace = $this->workspaceId($request);
+        $record = $form === null ? null : DB::table('audience_forms')
+            ->where('workspace_id', $workspace)->where('id', $form)->firstOrFail();
         return view('workbench.signup-builder', [
+            'record' => $record,
             'tags' => DB::table('sendportal_tags')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']),
             'services' => EmailService::where('workspace_id', $workspace)->orderBy('name')->get(),
         ]);
     }
 
-    public function storeForm(Request $request): RedirectResponse
+    public function storeForm(Request $request, ?int $form = null): RedirectResponse
     {
         $data = $request->validate([
+            'design' => ['nullable', 'string', 'json', 'max:50000'],
             'name' => ['required', 'string', 'max:120'],
             'headline' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -80,6 +84,39 @@ final class AudienceController extends Controller
         $workspaceId = $this->workspaceId($request);
         abort_unless(Tag::where('workspace_id', $workspaceId)->whereKey($data['tag_id'])->exists(), 422);
         abort_unless(EmailService::where('workspace_id', $workspaceId)->whereKey($data['email_service_id'])->exists(), 422);
+        if (isset($data['design'])) {
+            $design = json_decode($data['design'], true);
+            validator(['design' => $design], [
+                'design' => ['required', 'array:accent,background,button,blocks'],
+                'design.accent' => ['required', 'regex:/^#[0-9a-f]{6}$/i'],
+                'design.background' => ['required', 'regex:/^#[0-9a-f]{6}$/i'],
+                'design.button' => ['required', 'string', 'max:60'],
+                'design.blocks' => ['required', 'array', 'min:2', 'max:30'],
+                'design.blocks.*' => ['array:type,text,align,motion,speed,delay'],
+                'design.blocks.*.type' => ['required', 'in:intro,fields,heading,text,divider,image'],
+                'design.blocks.*.text' => ['nullable', 'string', 'max:2000'],
+                'design.blocks.*.align' => ['required', 'in:left,center,right'],
+                'design.blocks.*.motion' => ['nullable', 'in:fade,rise,slide,zoom'],
+                'design.blocks.*.speed' => ['nullable', 'in:quick,slow'],
+                'design.blocks.*.delay' => ['nullable', 'in:short,long'],
+            ])->validate();
+            $types = array_count_values(array_column($design['blocks'], 'type'));
+            if (($types['intro'] ?? 0) !== 1 || ($types['fields'] ?? 0) !== 1) {
+                throw ValidationException::withMessages(['design' => 'A headline and signup fields are required.']);
+            }
+            foreach ($design['blocks'] as $block) {
+                if ($block['type'] === 'image' && (!str_starts_with($block['text'] ?? '', 'https://')
+                    || !filter_var($block['text'], FILTER_VALIDATE_URL))) {
+                    throw ValidationException::withMessages(['design' => 'Each image needs an HTTPS address.']);
+                }
+            }
+        }
+        if ($form !== null) {
+            $record = DB::table('audience_forms')->where('workspace_id', $workspaceId)->where('id', $form);
+            abort_unless($record->exists(), 404);
+            $record->update($data + ['updated_at' => now()]);
+            return redirect()->route('sendportal.templates.index', ['view'=>'forms'])->with('success', 'Signup form saved.');
+        }
         DB::table('audience_forms')->insert(array_merge($data, [
             'workspace_id' => $workspaceId,
             'public_id' => (string) Str::uuid(),
@@ -94,10 +131,19 @@ final class AudienceController extends Controller
     {
         $data = $request->validate([
             'step_number' => ['required', 'integer', 'between:1,20'],
-            'delay_minutes' => ['required', 'integer', 'between:0,525600'],
+            'timing_mode' => ['nullable', 'in:delay,fixed'],
+            'delay_minutes' => ['required_unless:timing_mode,fixed', 'nullable', 'integer', 'between:0,525600'],
+            'scheduled_at' => ['required_if:timing_mode,fixed', 'nullable', 'date_format:Y-m-d\\TH:i'],
             'subject' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string', 'max:100000'],
         ]);
+        $fixedTime = null;
+        if (($data['timing_mode'] ?? 'delay') === 'fixed') {
+            $fixedTime = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['scheduled_at'], 'UTC');
+            if (!$fixedTime || $fixedTime->lessThanOrEqualTo(\Carbon\CarbonImmutable::now('UTC'))) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['scheduled_at' => 'Choose a future date and time in UTC.']);
+            }
+        }
         $workspaceId = $this->workspaceId($request);
         $signupForm = DB::table('audience_forms')->where('workspace_id', $workspaceId)->where('id', $form)->first();
         abort_unless($signupForm, 404);
@@ -123,7 +169,11 @@ final class AudienceController extends Controller
         $campaign->save();
         DB::table('audience_welcome_steps')->updateOrInsert(
             ['form_id' => $form, 'step_number' => $data['step_number']],
-            array_merge($data, ['workspace_id' => $workspaceId, 'campaign_id' => $campaign->id, 'updated_at' => now(), 'created_at' => now()])
+            ['workspace_id' => $workspaceId, 'campaign_id' => $campaign->id,
+                'delay_minutes' => $data['delay_minutes'] ?? 0,
+                'scheduled_at' => $fixedTime?->format('Y-m-d H:i:s'),
+                'subject' => $data['subject'], 'content' => $data['content'],
+                'updated_at' => now(), 'created_at' => now()]
         );
         return back()->with('success', 'Welcome step saved for future confirmations.');
     }
@@ -231,6 +281,12 @@ final class AudienceController extends Controller
     {
         $form = DB::table('audience_forms')->where('public_id', $publicId)->where('active', true)->first();
         abort_unless($form, 404);
+        if ($form->design ?? null) {
+            $design = json_decode($form->design, true);
+            [$r, $g, $b] = array_map(fn ($value) => (hexdec($value) / 255) ** 2.2, str_split(substr($design['accent'], 1), 2));
+            $ink = .2126 * $r + .7152 * $g + .0722 * $b > .18 ? '#000' : '#fff';
+            return view('audience.designed', compact('form', 'design', 'ink'));
+        }
         return view('audience.public', compact('form'));
     }
 
@@ -310,7 +366,12 @@ final class AudienceController extends Controller
                 'subscriber_id' => $subscriber->id, 'updated_at' => now(),
             ]);
             foreach (DB::table('audience_welcome_steps')->where('form_id', $form->id)->orderBy('step_number')->get() as $step) {
-                $dueAt = now()->addMinutes($step->delay_minutes);
+                if ($step->scheduled_at && \Carbon\CarbonImmutable::parse($step->scheduled_at, 'UTC')->lessThanOrEqualTo(\Carbon\CarbonImmutable::now('UTC'))) {
+                    continue;
+                }
+                $dueAt = $step->scheduled_at
+                    ? \Carbon\CarbonImmutable::parse($step->scheduled_at, 'UTC')
+                    : now('UTC')->addMinutes($step->delay_minutes);
                 $deliveryId = DB::table('audience_welcome_deliveries')->insertGetId([
                     'workspace_id' => $record->workspace_id, 'consent_id' => $record->id,
                     'step_id' => $step->id, 'status' => 'pending', 'due_at' => $dueAt,

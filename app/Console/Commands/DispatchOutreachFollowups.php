@@ -63,8 +63,9 @@ final class DispatchOutreachFollowups extends Command
                 }
 
                 $position = $last ? $last->position + 1 : 1;
-                $step = DB::table('outreach_sequence_steps')->where('sequence_id', $enrollment->sequence_id)
-                    ->where('position', $position)->first();
+                $remaining = DB::table('outreach_sequence_steps')->where('sequence_id', $enrollment->sequence_id)
+                    ->where('position', '>=', $position)->orderBy('position')->cursor();
+                $step = SequenceSchedule::nextEligible($enrollment, $remaining);
                 if (! $step) {
                     DB::table('outreach_enrollments')->where('id', $id)->update(['status' => 'complete', 'updated_at' => $now]);
                     return;

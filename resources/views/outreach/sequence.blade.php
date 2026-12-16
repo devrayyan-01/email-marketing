@@ -21,7 +21,7 @@
         <div class="wb-records" data-sequence-steps><table class="table"><thead><tr><th>Step</th><th>Subject</th><th>When it sends</th><th>Delivery rule</th><th>Actions</th></tr></thead><tbody>
             @forelse($steps as $step)
                 <tr><th scope="row">{{ $step->position }}</th><td>{{ $step->subject }}</td>
-                    <td>{{ $step->delay_hours }} h after {{ $step->position == 1 ? 'enrollment' : 'the previous send' }}</td>
+                    <td>{{ $step->scheduled_at ? \Carbon\CarbonImmutable::parse($step->scheduled_at, 'UTC')->format('d M Y, H:i').' UTC' : $step->delay_hours.' h after '.($step->position == 1 ? 'enrollment' : 'the previous send') }}</td>
                     <td>{{ $rules[$step->routing] }}@if($step->alternate_campaign_id)<small class="d-block">B &middot; {{ $campaigns->firstWhere('id',$step->alternate_campaign_id)?->name ?? 'Removed email' }}</small>@endif</td>
                     <td><div class="wb-inline-actions">
                         <a href="#message-{{ $step->id }}" data-form-title="Message preview" class="btn btn-sm btn-light wb-form-launch">Preview</a>
@@ -73,13 +73,13 @@
         <label>From name<input class="form-control" name="from_name" required value="{{ old('from_name',$steps->last()?->from_name) }}"></label>
         <label>From email<input type="email" class="form-control" name="from_email" required value="{{ old('from_email',$steps->last()?->from_email) }}"></label>
         <label>Email service<select name="email_service_id" required class="form-control">@foreach($services as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select></label>
-        <label>Hours after {{ $steps->isEmpty() ? 'enrollment' : 'the previous send' }}<input class="form-control" type="number" name="delay_hours" required min="0" max="2160" value="{{ $steps->isEmpty() ? 0 : 24 }}"></label>
+        @include('outreach.timing-fields', ['delay' => $steps->isEmpty() ? 0 : 24, 'fixed' => null, 'description' => $steps->isEmpty() ? 'enrollment' : 'the previous send'])
         <button class="btn btn-primary">Save step</button>
     </form>
 </details>
 <details id="reuse-email" data-form-section><summary>Use existing email</summary><form method="post" class="wb-sequence-form" action="{{ route('outreach.steps.store',$sequence->id) }}">@csrf
     <label>Email campaign<select class="form-control" name="campaign_id" required>@foreach($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}</option>@endforeach</select></label>
-    <label>Delay (hours)<input class="form-control" name="delay_hours" type="number" min="0" max="2160" required value="{{ $steps->isEmpty() ? 0 : 24 }}"></label><button class="btn btn-primary">Add message</button>
+    @include('outreach.timing-fields', ['delay' => $steps->isEmpty() ? 0 : 24, 'fixed' => null, 'description' => $steps->isEmpty() ? 'enrollment' : 'the previous send'])<button class="btn btn-primary">Add message</button>
 </form></details>
 <details id="enroll-contacts" data-form-section><summary>Add recipients</summary><form method="post" class="wb-sequence-form" action="{{ route('outreach.enrollments.store',$sequence->id) }}">@csrf
     <p>Choose one email, list or segment. Only eligible leads are enrolled.</p>
@@ -100,9 +100,7 @@
     <iframe title="Email body" sandbox referrerpolicy="no-referrer" class="wb-template-preview" srcdoc="&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; style-src 'unsafe-inline'; img-src https: data:;&quot;&gt;{{ $step->content }}"></iframe>
 </details>
 <details id="rule-{{ $step->id }}" data-form-section><summary>Delivery rule</summary><form class="wb-sequence-form" method="post" action="{{ route('outreach.steps.routing',[$sequence->id,$step->id]) }}">@csrf
-    <label>Hours after {{ $step->position == 1 ? 'enrollment' : 'the previous send' }}
-        <input class="form-control" type="number" name="delay_hours" required min="0" max="2160" value="{{ $step->delay_hours }}">
-    </label>
+    @include('outreach.timing-fields', ['delay' => $step->delay_hours, 'fixed' => $step->scheduled_at, 'description' => $step->position == 1 ? 'enrollment' : 'the previous send'])
     <label>Delivery rule<select class="form-control" name="routing">@foreach($rules as $key=>$label)@if($step->position>1 || in_array($key,['standard','split']))<option value="{{ $key }}" @selected($step->routing===$key)>{{ $label }}</option>@endif @endforeach</select></label>
     <label>Version B email<select class="form-control" name="alternate_campaign_id"><option value="">Choose an email</option>@foreach($campaigns->where('id','!=',$step->campaign_id) as $campaign)<option value="{{ $campaign->id }}" @selected($step->alternate_campaign_id==$campaign->id)>{{ $campaign->name }}</option>@endforeach</select></label>
     <p>A/B testing splits recipients between versions. An engagement rule sends B when the previous email meets the condition, and A otherwise.</p><button class="btn btn-primary">Save rule</button>

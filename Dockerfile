@@ -46,6 +46,7 @@ COPY resources/views/vendor/sendportal/dashboard/index.blade.php resources/views
 COPY resources/views/vendor/sendportal/campaigns/index.blade.php resources/views/vendor/sendportal/campaigns/index.blade.php
 COPY resources/views/vendor/sendportal/campaigns/preview.blade.php resources/views/vendor/sendportal/campaigns/preview.blade.php
 COPY resources/views/vendor/sendportal/campaigns/reports/index.blade.php resources/views/vendor/sendportal/campaigns/reports/index.blade.php
+COPY resources/views/vendor/sendportal/campaigns/reports/recipients.blade.php resources/views/vendor/sendportal/campaigns/reports/recipients.blade.php
 COPY resources/views/vendor/sendportal/templates/partials/grid.blade.php resources/views/vendor/sendportal/templates/partials/grid.blade.php
 COPY resources/views/vendor/sendportal/templates/index.blade.php resources/views/vendor/sendportal/templates/index.blade.php
 COPY resources/views/vendor/sendportal/tags/index.blade.php resources/views/vendor/sendportal/tags/index.blade.php

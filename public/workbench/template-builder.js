@@ -6,7 +6,8 @@
     const stage = form.querySelector('.tb-stage');
     const preview = stage.querySelector('iframe');
     const status = form.querySelector('[data-editor-status]');
-    const initial = source.value;
+    const motion = form.querySelector('#tb-motion').content.textContent;
+    const initial = source.value.replace(/<style data-wb-effects>[\s\S]*?<\/style>/gi,'');
     let edited = false;
     let ready = false;
     let uploading = false;
@@ -28,11 +29,13 @@
         assetManager:{upload:form.dataset.upload,uploadName:'files',headers:{'X-CSRF-TOKEN':form.elements._token.value}},
     });
     function exportHtml() {
-        if (initial && !edited) return initial;
+        if (initial && !edited) return source.value;
         const content = editor.runCommand('gjs-get-inlined-html') || editor.getHtml();
-        if (!/<html[\s>]/i.test(initial)) return content;
+        const styles = content.includes('data-wb-motion=') ? '<style data-wb-effects>'+motion+'</style>' : '';
+        if (!/<html[\s>]/i.test(initial)) return styles + content;
         const original = new DOMParser().parseFromString(initial, 'text/html');
         original.body.innerHTML = content;
+        if (styles) original.head.insertAdjacentHTML('beforeend', styles);
         return '<!doctype html>' + original.documentElement.outerHTML;
     }
     const blocks = editor.BlockManager;
@@ -47,6 +50,8 @@
         ['Text','align-left','<p style="padding:12px">Your message</p>'],
         ['Image','image','<img alt="Choose an image" style="display:block;width:100%;min-height:48px">'],
         ['Button','link','<a href="https://" style="display:inline-block;background:#303040;color:white;padding:10px 20px;border-radius:6px">Read more</a>'],
+        ['Signup link','user-plus','<a href="#" style="display:inline-block;background:#174b3e;color:white;padding:12px 20px;border-radius:8px">Join our newsletter</a>'],
+        ['Spacer','arrows-alt-v','<div style="height:32px;line-height:32px">&nbsp;</div>'],
         ['Divider','minus','<hr style="border:0;border-top:1px solid #dddddd">'],
         ['Content','envelope-open-text','<p>{{content}}</p>'],
     ]) blocks.add(label.toLowerCase(),{label,category:'Blocks',media:'<i class="fas fa-'+icon+'"></i>',content:html});
@@ -57,19 +62,41 @@
         form.querySelector('[data-selection-hint]').hidden = !!component;
         form.querySelector('[data-inspector-title]').textContent = component?.getName() || 'Block settings';
         for (const label of fields.querySelectorAll('[data-image-field]')) label.hidden = !component?.is('image');
-        fields.querySelector('[data-link-field]').hidden = component?.get('tagName') !== 'a';
+        for (const label of fields.querySelectorAll('[data-link-field]')) label.hidden = component?.get('tagName') !== 'a';
+        const links = fields.querySelector('[data-signup-link]');
+        links.value = component?.getAttributes().href || '';
+        if (links.selectedIndex < 0) links.value = '';
         for (const field of fields.querySelectorAll('[data-style],[data-attribute]')) {
-            field.value = (field.dataset.style ? component?.getStyle()[field.dataset.style] : component?.getAttributes()[field.dataset.attribute]) || '';
+            let value = (field.dataset.style ? component?.getStyle()[field.dataset.style] : component?.getAttributes()[field.dataset.attribute]) || '';
+            if (field.type === 'color') {
+                const rgb = component?.getEl() && getComputedStyle(component.getEl()).getPropertyValue(field.dataset.style).match(/\d+/g);
+                value = rgb ? '#'+rgb.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('') : '#000000';
+            }
+            field.value = value;
         }
     }
+    function replay() {
+        const node = editor.getSelected()?.getEl();
+        for (const animation of node?.getAnimations() || []) {
+            animation.cancel();
+            animation.play();
+        }
+    }
+    fields.querySelector('[data-replay]').addEventListener('click', replay);
     fields.addEventListener('change', async event => {
         const field = event.target;
         const component = editor.getSelected();
         if (!component) return;
-        if (field.dataset.attribute === 'src') {
+        if (field.hasAttribute('data-signup-link')) {
+            component.addAttributes({href:field.value});
+            fields.querySelector('[data-attribute=href]').value = field.value;
+        } else if (field.dataset.attribute === 'src') {
             component.set('src', field.value.trim());
         } else if (field.dataset.attribute) {
-            component.addAttributes({[field.dataset.attribute]:field.value.trim()});
+            if (field.value.trim()) component.addAttributes({[field.dataset.attribute]:field.value.trim()});
+            else component.removeAttributes(field.dataset.attribute);
+            if (field.dataset.attribute === 'href') syncInspector();
+            if (field.dataset.attribute.startsWith('data-wb-')) requestAnimationFrame(replay);
         }
         if (field.dataset.style) {
             const value = field.value.trim();
@@ -101,6 +128,10 @@
     });
     editor.on('component:selected component:deselected',syncInspector);
     editor.on('load',() => {
+        const doc = editor.Canvas.getDocument();
+        const style = doc.createElement('style');
+        style.textContent = motion;
+        doc.head.append(style);
         ready = true;
         // The library is rendered before the canvas can accept an insert.
         const library = form.querySelector('#tb-blocks');
@@ -109,6 +140,7 @@
         for (const block of form.querySelectorAll('.gjs-block')) {
             block.tabIndex = 0;
             block.setAttribute('role','button');
+            block.setAttribute('aria-label',block.querySelector('.gjs-block-label')?.textContent.trim() || block.textContent.trim());
             block.addEventListener('keydown',event => {
                 if (['Enter',' '].includes(event.key)) {event.preventDefault();block.click();}
             });

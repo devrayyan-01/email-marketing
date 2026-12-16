@@ -48,6 +48,16 @@
                 <label data-image-field hidden>Image description<input class="form-control" data-attribute="alt"></label>
                 <label data-image-field hidden>Upload image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-image-upload></label>
                 <label data-link-field hidden>Link URL<input type="text" class="form-control" data-attribute="href" placeholder="https://"></label>
+                <label data-link-field hidden>Signup page<select class="form-control" data-signup-link>
+                    <option value="">Custom link</option>
+                    @foreach($signupForms as $signup)
+                        <option value="{{ route('audience.public.show', $signup->public_id) }}">{{ $signup->name }}</option>
+                    @endforeach
+                </select></label>
+                @include('workbench.animation-fields')
+                <label>Text color<input class="form-control" type="color" data-style="color"></label>
+                <label>Background<input class="form-control" type="color" data-style="background-color"></label>
+                <label>Corner radius<input class="form-control" data-style="border-radius" placeholder="0px"></label>
                 <label>Width<input class="form-control" data-style="width" placeholder="Auto"></label>
                 <label>Alignment<select class="form-control" data-style="text-align"><option value="">Default</option><option>left</option><option>center</option><option>right</option></select></label>
                 <label>Padding<input class="form-control" data-style="padding" placeholder="0px"></label>
@@ -56,6 +66,7 @@
             <p role="status" data-editor-status></p>
         </aside>
     </div>
+    <template id="tb-motion">{{ file_get_contents(public_path('workbench/block-motion.css')) }}</template>
     <textarea name="content" id="tb-source" hidden>{{ old('content', $template->content ?? ($useWelcome ? $welcomeHtml : '')) }}</textarea>
 </form>
 @endsection

@@ -111,17 +111,20 @@
                     <div class="form-group row form-group-schedule">
                         <div class="col-sm-12">
                             <select id="id-field-schedule" class="form-control" name="schedule">
-                                <option value="now" {{ old('schedule') === 'now' || is_null($campaign->scheduled_at) ? 'selected' : '' }}>
+                                <option value="now" {{ old('schedule', $campaign->scheduled_at ? 'scheduled' : 'now') === 'now' ? 'selected' : '' }}>
                                     {{ __('Dispatch now') }}
                                 </option>
-                                <option value="scheduled" {{ old('schedule') === 'now' || $campaign->scheduled_at ? 'selected' : '' }}>
+                                <option value="scheduled" {{ old('schedule', $campaign->scheduled_at ? 'scheduled' : 'now') === 'scheduled' ? 'selected' : '' }}>
                                     {{ __('Dispatch at a specific time') }}
                                 </option>
                             </select>
                         </div>
                     </div>
 
-                    <input id="input-field-scheduled_at" class="form-control hide mb-3" name="scheduled_at" type="text" value="{{ $campaign->scheduled_at ?: now() }}">
+                    <div id="scheduled-at-field" class="mb-3">
+                        <label for="input-field-scheduled_at">Date and time (UTC)</label>
+                        <input id="input-field-scheduled_at" class="form-control" name="scheduled_at" type="datetime-local" min="{{ now('UTC')->addMinute()->format('Y-m-d\TH:i') }}" value="{{ old('scheduled_at', $campaign->scheduled_at ? \Carbon\CarbonImmutable::parse($campaign->scheduled_at, 'UTC')->format('Y-m-d\\TH:i') : '') }}">
+                    </div>
 
                     <div class="pb-2"><b>{{ __('SENDING BEHAVIOUR') }}</b></div>
                     <div class="form-group row form-group-schedule">
@@ -150,12 +153,7 @@
 
 @stop
 
-@push('css')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-@endpush
-
 @push('js')
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script>
         var target = $('.tags-container');
         $('#id-field-recipients').change(function() {
@@ -166,19 +164,16 @@
             }
         });
 
-        var element = $('#input-field-scheduled_at');
+        var element = $('#scheduled-at-field');
         $('#id-field-schedule').change(function() {
             if (this.value == 'now') {
                 element.addClass('hide');
+                element.find('input').prop({required:false, disabled:true});
             } else {
                 element.removeClass('hide');
+                element.find('input').prop({required:true, disabled:false});
             }
         });
-
-        $('#input-field-scheduled_at').flatpickr({
-            enableTime: true,
-            time_24hr: true,
-            dateFormat: "Y-m-d H:i",
-        });
+        $('#id-field-schedule').trigger('change');
     </script>
 @endpush

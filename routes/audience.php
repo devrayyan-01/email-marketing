@@ -19,6 +19,8 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->get('/template
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('audience')->name('audience.')->group(function () {
     Route::get('/', [AudienceController::class, 'index'])->name('index');
+    Route::get('/forms/{form}/edit', [AudienceController::class, 'createForm'])->whereNumber('form')->name('forms.edit');
+    Route::put('/forms/{form}', [AudienceController::class, 'storeForm'])->whereNumber('form')->name('forms.update');
     Route::post('/forms', [AudienceController::class, 'storeForm'])->name('forms.store');
     Route::post('/forms/{form}/steps', [AudienceController::class, 'storeStep'])->name('steps.store');
     Route::post('/segments', [AudienceController::class, 'storeSegment'])->name('segments.store');

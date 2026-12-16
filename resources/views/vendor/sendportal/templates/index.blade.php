@@ -41,6 +41,7 @@
             <tr id="audience-form-{{ $form->id }}"><th scope="row">{{ $form->name }}</th><td>{{ $form->headline }}</td>
                 <td>{{ $steps->get($form->id, collect())->count() }}</td><td><div class="wb-inline-actions">
                     <a class="btn btn-sm btn-light" href="{{ route('audience.public.show', $form->public_id) }}" target="_blank" rel="noopener">Open signup form</a>
+                    <a class="btn btn-sm btn-light" href="{{ route('audience.forms.edit', $form->id) }}">Edit form</a>
                     <a class="btn btn-sm btn-light wb-form-launch" href="#welcome-step-{{ $form->id }}" data-form-title="Add welcome step" aria-haspopup="dialog">Add welcome step</a>
                 </div></td></tr>
         @endforeach
@@ -53,10 +54,10 @@
 @elseif($tableView === 'welcome')
 <section class="wb-list-section"><header class="wb-section-heading"><h2>Welcome sequence steps</h2></header>
     <div class="wb-records" aria-label="Welcome sequence steps"><table class="table">
-        <thead><tr><th>Signup form</th><th>Step</th><th>Subject</th><th>Delay after confirmation</th><th>Actions</th></tr></thead><tbody>
+        <thead><tr><th>Signup form</th><th>Step</th><th>Subject</th><th>When it sends</th><th>Actions</th></tr></thead><tbody>
         @foreach($forms as $form)
             @foreach($steps->get($form->id, collect()) as $step)
-                <tr><th scope="row">{{ $form->name }}</th><td>{{ $step->step_number }}</td><td>{{ $step->subject }}</td><td>{{ $step->delay_minutes }} min</td>
+                <tr><th scope="row">{{ $form->name }}</th><td>{{ $step->step_number }}</td><td>{{ $step->subject }}</td><td>{{ $step->scheduled_at ? \Carbon\CarbonImmutable::parse($step->scheduled_at, 'UTC')->format('d M Y, H:i').' UTC' : $step->delay_minutes.' min after confirmation' }}</td>
                     <td><a class="btn btn-sm btn-light" href="{{ route('editor.campaigns.edit', $step->campaign_id) }}">Edit and review</a></td></tr>
             @endforeach
         @endforeach
@@ -72,9 +73,12 @@
                 <form method="post" action="{{ route('audience.steps.store', $form->id) }}">@csrf
                     <div class="form-row">
                         <div class="form-group col-md-2"><label for="audience-step_number-{{ $form->id }}">Step number</label><input id="audience-step_number-{{ $form->id }}" class="form-control" type="number" min="1" max="20" name="step_number" required></div>
-                        <div class="form-group col-md-3"><label for="audience-delay_minutes-{{ $form->id }}">Delay in minutes</label><input id="audience-delay_minutes-{{ $form->id }}" class="form-control" type="number" min="0" name="delay_minutes" required></div>
-                        <div class="form-group col-md-7"><label for="audience-subject-{{ $form->id }}">Subject</label><input id="audience-subject-{{ $form->id }}" class="form-control" name="subject" required></div>
+                        <div class="form-group col-md-3"><label for="audience-timing_mode-{{ $form->id }}">Send timing</label><select id="audience-timing_mode-{{ $form->id }}" class="form-control" name="timing_mode" data-welcome-timing><option value="delay">After confirmation</option><option value="fixed">Specific date and time</option></select></div>
+                        <div class="form-group col-md-3" data-welcome-delay><label for="audience-delay_minutes-{{ $form->id }}">Delay in minutes</label><input id="audience-delay_minutes-{{ $form->id }}" class="form-control" type="number" min="0" name="delay_minutes" required></div>
+                        <div class="form-group col-md-3" data-welcome-fixed style="display:none"><label for="audience-scheduled_at-{{ $form->id }}">Date and time (UTC)</label><input id="audience-scheduled_at-{{ $form->id }}" class="form-control" type="datetime-local" name="scheduled_at"></div>
+                        <div class="form-group col-md-4"><label for="audience-subject-{{ $form->id }}">Subject</label><input id="audience-subject-{{ $form->id }}" class="form-control" name="subject" required></div>
                     </div>
+                    <small>Confirmations after a fixed time skip that welcome step.</small>
                     <div class="form-group"><label for="audience-content-{{ $form->id }}">HTML email</label><textarea id="audience-content-{{ $form->id }}" class="form-control" name="content" rows="5" placeholder="&lt;p&gt;Welcome! &lt;a href=&quot;@{{unsubscribe_url}}&quot;&gt;Unsubscribe&lt;/a&gt;&lt;/p&gt;" required></textarea><small>Include @{{unsubscribe_url}} in every marketing email.</small></div>
                     <button class="btn btn-light" type="submit">Save step</button>
                 </form>
@@ -82,3 +86,18 @@
 @endforeach
 @endif
 @endsection
+@push('js')
+<script>
+document.addEventListener('change', function (event) {
+    if (!event.target.matches('[data-welcome-timing]')) return;
+    const form = event.target.closest('form');
+    const fixed = event.target.value === 'fixed';
+    form.querySelector('[data-welcome-delay]').style.display = fixed ? 'none' : '';
+    form.querySelector('[data-welcome-fixed]').style.display = fixed ? '' : 'none';
+    form.querySelector('[name="delay_minutes"]').required = !fixed;
+    form.querySelector('[name="scheduled_at"]').required = fixed;
+    form.querySelector('[name="scheduled_at"]').disabled = !fixed;
+    form.querySelector('[name="delay_minutes"]').disabled = fixed;
+});
+</script>
+@endpush

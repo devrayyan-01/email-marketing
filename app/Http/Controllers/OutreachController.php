@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Outreach\DnsReadiness;
 use App\Outreach\EnrollRecipients;
 use App\Outreach\SequenceSchedule;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -131,7 +132,7 @@ final class OutreachController extends Controller
             ->leftJoin('sendportal_campaigns as alt', fn ($join) => $join
                 ->on('alt.id','=','s.alternate_campaign_id')->on('alt.workspace_id','=','c.workspace_id'))
             ->where('s.sequence_id', $sequence)->where('c.workspace_id', $workspace)->orderBy('s.position')
-            ->get(['s.id','s.position','s.delay_hours','s.routing','s.alternate_campaign_id','c.id as campaign_id','alt.subject as alternate_subject','c.subject','c.content','c.from_name','c.from_email']);
+            ->get(['s.id','s.position','s.delay_hours','s.scheduled_at','s.routing','s.alternate_campaign_id','c.id as campaign_id','alt.subject as alternate_subject','c.subject','c.content','c.from_name','c.from_email']);
         $recipients = DB::table('outreach_enrollments as e')->join('sendportal_subscribers as s','s.id','=','e.subscriber_id')
             ->where('e.workspace_id',$workspace)->where('s.workspace_id',$workspace)->where('e.sequence_id',$sequence)
             ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'contacts');
@@ -163,13 +164,16 @@ final class OutreachController extends Controller
         $compose = $request->input('mode') === 'compose';
         $input = $request->validate([
             'campaign_id' => [$compose ? 'nullable' : 'required', 'integer'],
-            'delay_hours' => ['required', 'integer', 'min:0', 'max:2160'],
+            'timing_mode' => ['nullable', 'in:delay,fixed'],
+            'delay_hours' => ['required_unless:timing_mode,fixed', 'nullable', 'integer', 'min:0', 'max:2160'],
+            'scheduled_at' => ['required_if:timing_mode,fixed', 'nullable', 'date_format:Y-m-d\\TH:i'],
         ] + ($compose ? [
             'subject'=>['required','string','max:255'], 'body'=>['required','string','max:100000'],
             'link_url'=>['nullable','url:http,https','max:2048'], 'link_label'=>['nullable','required_with:link_url','string','max:150'],
             'from_name'=>['required','string','max:120'], 'from_email'=>['required','email','max:254'],
             'email_service_id'=>['required','integer'],
         ] : []));
+        $scheduledAt = $this->fixedUtcTime($input);
         if ($compose && !DB::table('sendportal_email_services')->where('workspace_id',Sendportal::currentWorkspaceId())->where('id',$input['email_service_id'])->exists()) {
             throw ValidationException::withMessages(['email_service_id' => 'Choose an email service in this workspace.']);
         }
@@ -177,7 +181,7 @@ final class OutreachController extends Controller
             ->where('workspace_id', Sendportal::currentWorkspaceId())->whereNotNull('email_service_id')->exists()) {
             throw ValidationException::withMessages(['campaign_id' => 'Choose a campaign with an email service in this workspace.']);
         }
-        DB::transaction(function () use ($sequence, $input, $compose): void {
+        DB::transaction(function () use ($sequence, $input, $compose, $scheduledAt): void {
             DB::table('outreach_sequences')->where('id', $sequence)->lockForUpdate()->first();
             $position = (int) DB::table('outreach_sequence_steps')->where('sequence_id', $sequence)->max('position') + 1;
             if ($compose) {
@@ -196,11 +200,12 @@ final class OutreachController extends Controller
             }
             DB::table('outreach_sequence_steps')->insert([
                 'sequence_id' => $sequence, 'campaign_id' => $input['campaign_id'], 'position' => $position,
-                'delay_hours' => $input['delay_hours'], 'created_at' => now(), 'updated_at' => now(),
+                'delay_hours' => $input['delay_hours'] ?? 0, 'scheduled_at' => $scheduledAt,
+                'created_at' => now(), 'updated_at' => now(),
             ]);
         });
 
-        return back()->with('success', 'Step added. Its delay begins after the previous message is sent.');
+        return back()->with('success', 'Step added.');
     }
 
     public function enroll(Request $request, int $sequence, EnrollRecipients $enroller): RedirectResponse
@@ -221,11 +226,14 @@ final class OutreachController extends Controller
     {
         $this->ownSequence($sequence);
         $data = $request->validate([
-            'delay_hours'=>['sometimes','required','integer','min:0','max:2160'],
+            'timing_mode'=>['nullable','in:delay,fixed'],
+            'delay_hours'=>['required_if:timing_mode,delay','nullable','integer','min:0','max:2160'],
+            'scheduled_at'=>['required_if:timing_mode,fixed','nullable','date_format:Y-m-d\\TH:i'],
             'routing'=>['required','in:standard,split,opened,clicked,converted'],
             'alternate_campaign_id'=>['required_unless:routing,standard','nullable','integer'],
         ]);
-        DB::transaction(function () use ($sequence,$step,$data) {
+        $scheduledAt = $this->fixedUtcTime($data);
+        DB::transaction(function () use ($sequence,$step,$data,$scheduledAt) {
             $parent = DB::table('outreach_sequences')->where('workspace_id', Sendportal::currentWorkspaceId())
                 ->lockForUpdate()->find($sequence);
             abort_unless($parent, 404);
@@ -245,7 +253,9 @@ final class OutreachController extends Controller
             }
             DB::table('outreach_sequence_steps')->where('id',$step)->update([
                 'routing' => $data['routing'], 'alternate_campaign_id' => $alternate,
-                'delay_hours' => $data['delay_hours'] ?? $row->delay_hours, 'updated_at' => now(),
+                'delay_hours' => $data['delay_hours'] ?? $row->delay_hours,
+                'scheduled_at' => array_key_exists('timing_mode', $data) ? $scheduledAt : $row->scheduled_at,
+                'updated_at' => now(),
             ]);
         });
         return back()->with('success','Timing and delivery rule saved.');
@@ -314,5 +324,17 @@ final class OutreachController extends Controller
     {
         abort_unless(DB::table('outreach_sequences')->where('id', $id)
             ->where('workspace_id', Sendportal::currentWorkspaceId())->exists(), 404);
+    }
+
+    private function fixedUtcTime(array $input): ?string
+    {
+        if (($input['timing_mode'] ?? 'delay') !== 'fixed') {
+            return null;
+        }
+        $time = CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $input['scheduled_at'], 'UTC');
+        if (!$time || $time->lessThanOrEqualTo(CarbonImmutable::now('UTC'))) {
+            throw ValidationException::withMessages(['scheduled_at' => 'Choose a future date and time in UTC.']);
+        }
+        return $time->format('Y-m-d H:i:s');
     }
 }
