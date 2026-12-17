@@ -73,3 +73,9 @@ The Trivio examples use a consistent modal frame, a predictable close position a
 - The local journey test uses a transaction for the database fixtures. It captures real local SMTP previews, advances timestamps and submits signed synthetic events. Mailpit retains test previews. The test checks the scheduler and message handler directly. External delivery, real provider callbacks and waiting through real 24-hour delays belong to the later launch validation.
 - The scheduler runs follow-ups and campaign dispatch every minute. A/B assignment is deterministic per step and lead. For engagement rules, B goes to leads whose last message meets the condition, and A goes to the others.
 - The private repository is configured as `origin` on `main`. SendPortal remains the separate `upstream` remote.
+
+## Separate signup and conversion tracking
+
+Outgoing emails with links to the configured app's public signup forms carry an encrypted reference to the workspace, form and message. A matching confirmed consent credits the original message once. Existing untracked links remain usable. Attribution starts with newly sent messages. The additive migration is 2026_12_20_000000_add_signup_source_message.php. Apply it before updating the app and reloading delivery workers.
+
+Step performance separates confirmed signups from provider conversions by version. Campaign report recipients show the first timestamp for each result. A previous-email conversion rule continues to use the provider event only. Configure the integration to report purchases if this rule should distinguish buyers. Local testing uses Mailpit and simulated provider events. A production store connection still requires validation.

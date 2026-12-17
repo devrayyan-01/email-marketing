@@ -1,7 +1,7 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 # Email Marketing Current State
@@ -143,3 +143,11 @@ The main and QA installations have the expanded preview, saved signup page desig
 Live lists skip redundant first-connection redraws at the same workspace revision. QA and main passed the initial connection and explicit refresh checks on Leads, Audience, Templates and Outreach. QA passed the volume table and tag popover checks. Three-visit QA medians for Leads went from 2.48 s to 1.90 s. Results varied across routes and runs.
 
 See docs/beginners-guide.md and the 32-page docs/beginners-guide.pdf for the 30 chapters, button reference and proposed 30-day plan. The recorded local demonstration is in docs/cedar-walkthrough.pdf. Public launch remains deferred.
+
+## December 17, 2026 | Signup attribution and Outreach speed
+
+Both local stacks have the indexed, nullable audience consent source message and refreshed workers. Edge verified Campaign report recipients and Outreach Step performance on both. The isolated Cedar sequence 26 now includes a synthetic June signup. Edge followed a delivered form link and confirmed the same address. Step 1 changed from zero to one confirmed signup with zero conversions. No historical credit was inferred.
+
+The transaction-based Mailpit journey covered duplicate and pending consent, invalid attribution, a signup without purchase taking A, a synthetic provider conversion taking B, and a later purchase preserving both metrics. Store integration and external delivery remain unverified. Keep purchase routing dependent on provider feedback for the previous message.
+
+The seven-tab QA check passed after limiting queries and forms to the visible tab. The sequence list dropped from 16 queries to 8 and performance from 17 to 9. The updated guide has 32 pages. See chapters 11 and 30.

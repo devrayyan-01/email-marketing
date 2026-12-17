@@ -25,6 +25,9 @@
                 @case('fields')
                     <form class="signup-fields" method="post" action="{{ route('audience.public.subscribe', $form->public_id) }}">
                         @csrf
+                        @if(is_string($ref = request()->query('signup_ref')) && strlen($ref) <= 1024)
+                            <input type="hidden" name="signup_ref" value="{{ $ref }}">
+                        @endif
                         @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
                         <label>Email<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required></label>
                         <label>First name<input name="first_name" value="{{ old('first_name') }}" autocomplete="given-name"></label>

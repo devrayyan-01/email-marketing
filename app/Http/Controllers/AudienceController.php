@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Audience\SignupAttribution;
 use App\Jobs\DispatchWelcomeStep;
 use App\Services\Audience\SegmentMembership;
 use Illuminate\Database\Eloquent\Builder;
@@ -310,6 +311,7 @@ final class AudienceController extends Controller
         DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email)->where('status', 'pending')->update(['token_hash' => null, 'status' => 'expired', 'updated_at' => now()]);
         DB::table('audience_consents')->insert([
                 'form_id' => $form->id, 'email' => $email,
+                'source_message_id' => SignupAttribution::source($request->input('signup_ref'), $form, $email),
                 'workspace_id' => $form->workspace_id,
                 'first_name' => $data['first_name'] ?? null,
                 'last_name' => $data['last_name'] ?? null,

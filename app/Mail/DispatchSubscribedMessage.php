@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Services\Audience\SignupAttribution;
 use App\Outreach\ReplyState;
 use App\Services\Editor\CampaignApprovalGate;
 use Carbon\CarbonImmutable;
@@ -120,7 +121,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
     protected function getMergedContent(Message $message): string
     {
-        $html = parent::getMergedContent($message);
+        $html = SignupAttribution::decorate(parent::getMergedContent($message), $message);
         $message->submitted_html = $html;
         // MarkAsSent persists this field and the transport ID on the same instance.
         return $html;

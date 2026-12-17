@@ -178,6 +178,9 @@ final class OutreachController extends Controller
                 ->where('e.sequence_id',$sequence)->where('e.workspace_id',$workspace)->where('m.workspace_id',$workspace)
                 ->groupBy('x.step_id','x.variant')->select('x.step_id','x.variant')
                 ->selectRaw("count(m.sent_at) as sent, count(m.delivered_at) as delivered, count(m.opened_at) as opened, count(m.clicked_at) as clicked,
+                    count(case when exists (select 1 from audience_consents a where a.workspace_id=m.workspace_id
+                        and a.source_message_id=m.id and a.subscriber_id=m.subscriber_id
+                        and a.status='confirmed' and a.confirmed_at is not null) then 1 end) as signups,
                     count(case when exists (select 1 from outreach_events v where v.workspace_id=m.workspace_id and v.message_id=m.id and v.event_type='conversion') then 1 end) as converted")
                 ->get()->groupBy('step_id');
         }

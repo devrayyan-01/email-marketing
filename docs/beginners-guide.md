@@ -99,7 +99,7 @@ Open **Outreach**, then **Follow-up sequences** and choose **Create sequence**. 
 2. Add further steps in order. The first delay starts when a lead enrolls. Later delays start after the previous email is sent.
 3. Open **Recipients** and choose **Add recipients** for a person, list or segment. For ongoing entry, choose **Automatic enrollment**, select a list or segment and **Save enrollment rule**.
 4. Set the sequence to **Active** when its steps, audience and timing are ready. **Pause** it to stop further processing while you revise it.
-5. Check the Recipients page for the next subject, UTC due time and each person's state. Check **Step performance** for sends and recorded conversions.
+5. Check the Recipients page for the next subject, UTC due time and each person's state. Check **Step performance** for sends, confirmed signups and recorded conversions.
 
 On an unused step of a paused sequence, **Timing & rule** can change its delay and delivery rule. **Same email for everyone** sends one version. **50/50 A/B test** assigns a consistent A or B version per lead. **Previous email opened**, **Previous email clicked** and **Previous email converted** send B when that event is recorded for the previous message, and A otherwise. This only works as intended when provider events are arriving. A reply, opt-out or suppression stops later follow-ups. The local scheduler checks follow-ups every minute.
 
@@ -107,7 +107,12 @@ On an unused step of a paused sequence, **Timing & rule** can change its delay a
 
 Open **Replies** to read inbound events attributed to messages in the current workspace. Open a reply for its details and related original message when available. The list shows the newest replies first and updates with the workspace event stream. A Demo or empty example is only guidance. Real mailbox replies require an inbound provider connection, which is not yet configured for this local installation.
 
-A conversion is a success action you define, such as a confirmed workshop registration. A signup form can record the confirmation and list membership. Outreach can count provider-attributed conversion events by step and version when those events are submitted. Keep those two observations separate. A person confirming a form is visible in the form and lead records even if no provider conversion event was received. Opens and clicks also depend on provider feedback, so missing values in local preview testing should not be read as no interest.
+In **Outreach > Step performance**, read these columns separately. **Campaign report > Recipients** shows when each result was first recorded for an email.
+
+- **Confirmed signups** counts an email once when its recipient follows a link to this app's signup form and confirms with the same address. Copy the full public form URL into your email button. Direct visits, pending requests and older links without tracking stay outside this count.
+- **Converted** counts an email once when a connected service reports a conversion for that message. For purchase tracking, configure your store integration to report completed orders. A signup alone leaves the purchase follow-up unchanged. Without provider feedback, a zero means no event was recorded.
+
+One person can appear in both columns. Keep the counts separate.
 
 ## 12. Understand Dashboard, Analytics and reports
 
@@ -330,6 +335,6 @@ Build these workflows before sending the invitation. Each delay uses the reader'
 - **Version A** could say “Here is the worksheet in case you missed it.” Link to the exercise.
 - **Version B** could say “Ready to practice together? Here are the workshop details.” Link to the registration page.
 - **Previous email opened** and **Previous email converted** use the corresponding recorded event. Choose a rule only when its data is reliable. A missing event can mean tracking is unavailable.
-- **Same email for everyone** is the simplest choice for new users and for local practice without provider feedback. A conversion rule chooses a version. It does not by itself stop the sequence.
+- **Same email for everyone** is the simplest choice for new users and for local practice without provider feedback. For **Previous email converted**, set A to a purchase reminder and B to a customer welcome. A confirmed signup still receives A unless a conversion arrives for that email before the next step. This rule chooses a version and keeps the sequence running.
 
 **How to decide.** Compare confirmed registrations per unique recipient for each version if you can attribute registrations to versions. Otherwise report only the outcomes you can verify. Without provider events, check form confirmations and list membership separately. Avoid declaring a winner from a handful of test messages.

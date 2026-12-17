@@ -45,14 +45,14 @@
     </section>
     @elseif($tableView === 'performance')
 <section class="wb-list-section"><header class="wb-section-heading"><h3>Step performance</h3></header>
-        <div class="wb-records"><table class="table"><thead><tr><th>Step</th><th>Version</th><th>Sent</th><th>Delivered</th><th>Opened</th><th>Clicked</th><th>Converted</th></tr></thead><tbody>
+        <div class="wb-records"><table class="table"><thead><tr><th>Step</th><th>Version</th><th>Sent</th><th>Delivered</th><th>Opened</th><th>Clicked</th><th>Confirmed signups</th><th>Converted</th></tr></thead><tbody>
             @foreach($steps as $step)
                 @foreach($step->alternate_campaign_id ? ['A','B'] : ['A'] as $variant)
                     @php($metrics = $results->get($step->id,collect())->firstWhere('variant',$variant))
-                    <tr><th scope="row">{{ $step->position }}</th><td>{{ $variant }}</td>@foreach(['sent','delivered','opened','clicked','converted'] as $metric)<td>{{ number_format($metrics?->$metric ?? 0) }}</td>@endforeach</tr>
+                    <tr><th scope="row">{{ $step->position }}</th><td>{{ $variant }}</td>@foreach(['sent','delivered','opened','clicked','signups','converted'] as $metric)<td>{{ number_format($metrics?->$metric ?? 0) }}</td>@endforeach</tr>
                 @endforeach
             @endforeach
-            @if($steps->isEmpty())<tr><td colspan="7">No step results yet.</td></tr>@endif
+            @if($steps->isEmpty())<tr><td colspan="8">No step results yet.</td></tr>@endif
         </tbody></table></div>
     </section>
     @elseif($tableView === 'replies')

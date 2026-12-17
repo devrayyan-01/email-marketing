@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Console\Commands\DispatchOutreachFollowups;
+use App\Http\Controllers\AudienceController;
 use App\Http\Controllers\OutreachController;
+use App\Services\Audience\SignupAttribution;
+use Sendportal\Base\Services\Messages\DispatchTestMessage;
 use App\Http\Controllers\OutreachWebhookController;
 use App\Models\User;
 use App\Outreach\ReplyState;
@@ -66,9 +69,18 @@ try {
         return $controller->sequence($sequence);
     };
     $tag = Tag::forceCreate(['workspace_id'=>$workspace, 'name'=>$run]);
-    $compose = static function (string $subject, int $delay) use ($post, $service, $controller, $sequence, $run) {
+    $publicId = (string) Illuminate\Support\Str::uuid();
+    $formId = DB::table('audience_forms')->insertGetId([
+        'workspace_id'=>$workspace, 'public_id'=>$publicId, 'name'=>$run, 'headline'=>'Workshop',
+        'tag_id'=>$tag->id, 'email_service_id'=>$service->id, 'from_name'=>'Preview',
+        'from_email'=>'preview@example.test', 'consent_text'=>'Register for my workshop',
+    ]);
+    $form = DB::table('audience_forms')->find($formId);
+    $url = route('audience.public.show', $publicId);
+    $compose = static function (string $subject, int $delay) use ($post, $service, $controller, $sequence, $run, $url) {
         $controller->storeStep($post([
-            'mode'=>'compose', 'subject'=>"$run $subject", 'body'=>"Hello $subject", 'delay_hours'=>$delay,
+            'mode'=>'compose', 'subject'=>"$run $subject", 'body'=>"Hello $subject",
+            'link_url'=>$url.'?src=news&week=2#signup', 'link_label'=>'Register', 'delay_hours'=>$delay,
             'from_name'=>'Preview', 'from_email'=>'preview@example.test', 'email_service_id'=>$service->id,
         ]), $sequence);
     };
@@ -143,6 +155,47 @@ try {
             $event($batch[$leads['reply']->id]->id, 'reply');
             $leads['optout']->update(['unsubscribed_at'=>now()]);
         }
+        if ($index === 2) {
+            $email = $leads['no']->email;
+            $message = Message::findOrFail($batch[$leads['no']->id]->id);
+            $inbox = static function (string $subject) use ($email): string {
+                $api = 'http://mailpit:8025/preview-inbox/api/v1/';
+                $items = Http::timeout(5)->get($api.'search', ['query'=>'to:'.$email])->throw()->json('messages');
+                $item = collect($items)->firstWhere('Subject', $subject);
+                checkJourney((bool) $item, 'Preview email missing');
+                return html_entity_decode(Http::timeout(5)->get($api.'message/'.$item['ID'])->throw()->json('HTML'));
+            };
+            $html = $inbox($message->subject);
+            checkJourney(preg_match('~href="([^"]+signup_ref=[^"]+)"~', $html, $link) === 1,
+                'Sent email missing its tracked form link');
+            parse_str(parse_url($link[1], PHP_URL_QUERY), $params);
+            checkJourney($params['src'] === 'news' && $params['week'] === '2' && str_ends_with($link[1], '#signup'),
+                'Lost original form parameters');
+            $ref = $params['signup_ref'];
+            $external = '<a href="https://other.example.test/join/'.$publicId.'">Other site</a><img src="'.$url.'">';
+            checkJourney(SignupAttribution::decorate($external, $message) === $external, 'Unrelated link modified');
+            $other = clone $form;
+            $other->workspace_id++;
+            $wrongForm = clone $form;
+            $wrongForm->public_id = (string) Illuminate\Support\Str::uuid();
+            foreach ([[$ref, $form, $leads['yes']->email], [$ref, $wrongForm, $email], [$ref, $other, $email],
+                [substr($ref, 5), $form, $email], [null, $form, $email], [[$ref], $form, $email]] as $case) {
+                checkJourney(SignupAttribution::source(...$case) === null, 'Invalid signup attributed');
+            }
+            $audience = app(AudienceController::class);
+            $audience->subscribe($post(['email'=>$email, 'consent'=>'1', 'signup_ref'=>$ref]), $publicId, app(DispatchTestMessage::class));
+            $consents = DB::table('audience_consents')->where('form_id', $formId);
+            checkJourney($consents->sole()->source_message_id === $message->id, 'Wrong source message');
+            checkJourney($openTab('performance')->results->flatten()->sum('signups') === 0, 'Pending signup counted');
+            checkJourney(preg_match('~/join/confirm/([a-zA-Z0-9]+)~', $inbox('Confirm your subscription'), $match) === 1,
+                'No confirmation link');
+            $audience->confirm($post([]), $match[1]);
+            $duplicate = (array) $consents->sole();
+            unset($duplicate['id']);
+            DB::table('audience_consents')->insert($duplicate);
+            $metrics = $openTab('performance')->results->get($step->id)->firstWhere('variant', 'A');
+            checkJourney($metrics->signups === 1 && $metrics->converted === 0, 'Signup counted as a purchase or counted twice');
+        }
         if ($index < 3) {
             $type = ['opened','clicked','conversion'][$index];
             $id = $batch[$leads['yes']->id]->id;
@@ -164,17 +217,28 @@ try {
     $statuses = DB::table('outreach_enrollments')->where('sequence_id', $sequence)->pluck('status','subscriber_id');
     checkJourney($statuses[$leads['reply']->id] === 'replied' && $statuses[$leads['optout']->id] === 'stopped'
         && $statuses->filter(fn ($status) => $status === 'complete')->count() === 2, 'Wrong final enrollment states');
+    $invitations = $messages($steps[2]);
+    $report = view('sendportal::campaigns.reports.recipients', ['messages' => $invitations]);
+    view()->callComposer($report);
+    $outcomes = $report->getData()['outcomes'];
+    $signup = $outcomes->get($invitations[$leads['no']->id]->id);
+    $purchase = $outcomes->get($invitations[$leads['yes']->id]->id);
+    checkJourney($signup->signup_at && !$signup->converted_at && !$purchase->signup_at && $purchase->converted_at,
+        'Campaign recipients mixed up signup and conversion dates');
     $view = $openTab('recipients');
     checkJourney($openTab('performance')->results->flatten()->sum('converted') === 1 && $openTab('replies')->replies->total() === 1, 'Missing attribution');
     checkJourney($view->recipients->every(fn ($person) => !$person->next_subject && !$person->due_at),
         'Stopped or finished lead still shows a next email');
+    checkJourney($event($signup->id, 'conversion') === 'recorded', 'Later purchase was lost');
+    $both = $openTab('performance')->results->get($steps[2]->id)->firstWhere('variant', 'A');
+    checkJourney($both->signups === 1 && $both->converted === 1, 'Later purchase replaced the original signup');
     $received = [];
     $items = Http::timeout(5)->get('http://mailpit:8025/preview-inbox/api/v1/search', ['query'=>'subject:'.$run])->throw()->json('messages');
     foreach ($items as $item) $received[] = $item['Subject'].'|'.$item['To'][0]['Address'];
     sort($expected);
     sort($received);
     checkJourney($received === $expected, 'Local inbox differed from the expected subjects or recipients');
-    echo "PASS: ten local previews, timed steps, variants, enrollment, pause/resume, opt-outs, replies, conversions and duplicate prevention.\n";
+    echo "PASS: ten local sequence emails, a confirmed signup without purchase, timed steps, variants, enrollment, pause/resume, opt-outs, replies, conversions and duplicate prevention.\n";
 } finally {
     DB::rollBack();
 }

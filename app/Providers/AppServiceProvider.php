@@ -67,6 +67,24 @@ class AppServiceProvider extends ServiceProvider
                 ->where('workspace_id', Sendportal::currentWorkspaceId())
                 ->where('scope', $scope)->orderBy('name')->pluck('name', 'id'));
         });
+        view()->composer('sendportal::campaigns.reports.recipients', static function ($view) {
+            $messages = $view->getData()['messages'];
+            $outcomes = DB::table('sendportal_messages as m')
+                ->where('m.workspace_id', Sendportal::currentWorkspaceId())
+                ->whereIn('m.id', $messages->pluck('id'))
+                ->select('m.id')
+                ->selectSub(DB::table('audience_consents as a')
+                    ->whereColumn('a.workspace_id', 'm.workspace_id')
+                    ->whereColumn('a.source_message_id', 'm.id')
+                    ->whereColumn('a.subscriber_id', 'm.subscriber_id')
+                    ->where('a.status', 'confirmed')->selectRaw('min(a.confirmed_at)'), 'signup_at')
+                ->selectSub(DB::table('outreach_events as v')
+                    ->whereColumn('v.workspace_id', 'm.workspace_id')
+                    ->whereColumn('v.message_id', 'm.id')
+                    ->where('v.event_type', 'conversion')->selectRaw('min(v.occurred_at)'), 'converted_at')
+                ->get()->keyBy('id');
+            $view->with('outcomes', $outcomes);
+        });
         Paginator::useBootstrap();
         Paginator::defaultView('workbench.record-pages');
         MailAdapterFactory::$adapterMap[EmailServiceType::SMTP] = SmtpAdapter::class;

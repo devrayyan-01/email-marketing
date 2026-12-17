@@ -18,6 +18,9 @@
         @if($errors->any())<p class="wb-public__error" role="alert">{{ $errors->first() }}</p>@endif
         <form method="post" action="{{ route('audience.public.subscribe', $form->public_id) }}">
             @csrf
+            @if(is_string($ref = request()->query('signup_ref')) && strlen($ref) <= 1024)
+                <input type="hidden" name="signup_ref" value="{{ $ref }}">
+            @endif
             <div class="form-group"><label for="email">Email</label><input id="email" class="form-control" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required></div>
             <div class="form-group"><label for="first_name">First name</label><input id="first_name" class="form-control" type="text" name="first_name" value="{{ old('first_name') }}" autocomplete="given-name"></div>
             <div class="form-group"><label for="last_name">Last name</label><input id="last_name" class="form-control" type="text" name="last_name" value="{{ old('last_name') }}" autocomplete="family-name"></div>
