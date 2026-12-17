@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Outreach\DnsReadiness;
 use App\Outreach\EnrollRecipients;
 use App\Outreach\SequenceSchedule;
+use App\Support\TableViews;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -23,23 +24,31 @@ final class OutreachController extends Controller
     public function index(): View
     {
         $workspaceId = Sendportal::currentWorkspaceId();
-        $sequences = DB::table('outreach_sequences')->where('workspace_id', $workspaceId)->orderByDesc('id')->get();
+        $tableView = TableViews::active();
+        if ($tableView === 'sequences') {
+            $sequences = DB::table('outreach_sequences as s')->where('s.workspace_id', $workspaceId)
+                ->select('s.id', 's.name', 's.active')
+                ->selectSub(DB::table('outreach_sequence_steps')->whereColumn('sequence_id', 's.id')
+                    ->selectRaw('count(*)'), 'step_count')
+                ->selectSub(DB::table('outreach_enrollments')->whereColumn('sequence_id', 's.id')
+                    ->where('workspace_id', $workspaceId)->selectRaw('count(*)'), 'enrollment_count')
+                ->orderByDesc('s.id')->get();
+
+            return view('outreach.index', compact('tableView', 'sequences'));
+        }
+        if ($tableView === 'senders') {
+            return view('outreach.index', [
+                'tableView' => $tableView,
+                'senders' => DB::table('outreach_senders')->where('workspace_id', $workspaceId)->orderBy('email')->get(),
+                'campaignSenders' => DB::table('outreach_campaign_senders')->where('workspace_id', $workspaceId)->pluck('sender_id', 'campaign_id'),
+                'campaigns' => DB::table('sendportal_campaigns')->where('workspace_id', $workspaceId)
+                    ->whereNotNull('email_service_id')->orderByDesc('id')->get(['id', 'name']),
+            ]);
+        }
 
         return view('outreach.index', [
-            'senders' => DB::table('outreach_senders')->where('workspace_id', $workspaceId)->orderBy('email')->get(),
-            'campaignSenders' => DB::table('outreach_campaign_senders')->where('workspace_id', $workspaceId)->pluck('sender_id', 'campaign_id'),
-            'sequences' => $sequences,
-            'steps' => DB::table('outreach_sequence_steps as step')
-                ->join('outreach_sequences as sequence', 'step.sequence_id', '=', 'sequence.id')
-                ->join('sendportal_campaigns as campaign', 'step.campaign_id', '=', 'campaign.id')
-                ->where('sequence.workspace_id', $workspaceId)
-                ->select('step.*', 'campaign.name as campaign_name')->orderBy('step.position')->get()->groupBy('sequence_id'),
-            'enrollments' => DB::table('outreach_enrollments')->where('workspace_id', $workspaceId)
-                ->select('sequence_id', 'status', DB::raw('count(*) as total'))->groupBy('sequence_id', 'status')->get()->groupBy('sequence_id'),
-            'campaigns' => DB::table('sendportal_campaigns')->where('workspace_id', $workspaceId)->whereNotNull('email_service_id')->orderByDesc('id')->get(['id', 'name']),
-            'tags' => DB::table('sendportal_tags')->where('workspace_id', $workspaceId)->orderBy('name')->get(['id', 'name']),
-            'segments' => DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderBy('name')->get(['id', 'name']),
-            'recentEvents' => \App\Support\TableViews::active() !== 'activity' ? null : DB::table('outreach_events as event')->join('sendportal_messages as message', 'message.id', '=', 'event.message_id')
+            'tableView' => $tableView,
+            'recentEvents' => DB::table('outreach_events as event')->join('sendportal_messages as message', 'message.id', '=', 'event.message_id')
                 ->where('event.workspace_id', $workspaceId)->where('message.workspace_id', $workspaceId)->orderByDesc('event.id')
                 ->paginate(\App\Support\TablePageSize::forRequest(), ['event.id', 'event.message_id', 'event.event_type', 'event.occurred_at', 'message.recipient_email']),
             'dailySent' => (int) DB::table('outreach_daily_usage')->where('usage_date', now('UTC')->format('Y-m-d'))->value('sent_count'),
@@ -128,34 +137,52 @@ final class OutreachController extends Controller
         $workspace = Sendportal::currentWorkspaceId();
         $record = DB::table('outreach_sequences')->where('workspace_id', $workspace)->find($sequence);
         abort_unless($record, 404);
+        $tableView = TableViews::active();
+        $columns = ['s.id', 's.position', 's.alternate_campaign_id'];
+        if ($tableView === 'steps' || $tableView === 'recipients') {
+            array_push($columns, 's.delay_hours', 's.scheduled_at', 's.routing', 'alt.subject as alternate_subject', 'c.subject');
+        }
+        if ($tableView === 'steps') {
+            array_push($columns, 'c.id as campaign_id', 'c.content', 'c.from_name', 'c.from_email');
+        }
         $steps = DB::table('outreach_sequence_steps as s')->join('sendportal_campaigns as c', 'c.id', '=', 's.campaign_id')
             ->leftJoin('sendportal_campaigns as alt', fn ($join) => $join
                 ->on('alt.id','=','s.alternate_campaign_id')->on('alt.workspace_id','=','c.workspace_id'))
             ->where('s.sequence_id', $sequence)->where('c.workspace_id', $workspace)->orderBy('s.position')
-            ->get(['s.id','s.position','s.delay_hours','s.scheduled_at','s.routing','s.alternate_campaign_id','c.id as campaign_id','alt.subject as alternate_subject','c.subject','c.content','c.from_name','c.from_email']);
-        $recipients = DB::table('outreach_enrollments as e')->join('sendportal_subscribers as s','s.id','=','e.subscriber_id')
-            ->where('e.workspace_id',$workspace)->where('s.workspace_id',$workspace)->where('e.sequence_id',$sequence)
-            ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'contacts');
-        SequenceSchedule::describe($record, $recipients->getCollection(), $steps);
-        $replies = DB::table('outreach_sequence_messages as m')->join('outreach_enrollments as e','e.id','=','m.enrollment_id')
-            ->join('outreach_events as r','r.message_id','=','m.message_id')->where('r.workspace_id',$workspace)
-            ->where('e.workspace_id',$workspace)->where('e.sequence_id',$sequence)->where('r.event_type','reply')
-            ->orderByDesc('r.occurred_at')->select('r.id','r.reply_from','r.reply_subject','r.occurred_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'responses');
-        return view('outreach.sequence', [
-            'sequence' => $record, 'steps' => $steps, 'recipients' => $recipients, 'replies' => $replies,
-            'results' => DB::table('outreach_sequence_messages as x')
+            ->get($columns);
+        $data = ['sequence' => $record, 'steps' => $steps, 'tableView' => $tableView];
+
+        if ($tableView === 'steps') {
+            $data['usedSteps'] = $record->active ? collect() : DB::table('outreach_sequence_messages')
+                ->whereIn('step_id', $steps->pluck('id'))->distinct()->pluck('step_id')->flip();
+            $data['campaigns'] = DB::table('sendportal_campaigns')->where('workspace_id', $workspace)
+                ->whereNotNull('email_service_id')->orderBy('name')->get(['id','name']);
+            $data['services'] = DB::table('sendportal_email_services')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']);
+        } elseif ($tableView === 'recipients') {
+            $recipients = DB::table('outreach_enrollments as e')->join('sendportal_subscribers as s','s.id','=','e.subscriber_id')
+                ->where('e.workspace_id',$workspace)->where('s.workspace_id',$workspace)->where('e.sequence_id',$sequence)
+                ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'contacts');
+            SequenceSchedule::describe($record, $recipients->getCollection(), $steps);
+            $data['recipients'] = $recipients;
+            $data['tags'] = DB::table('sendportal_tags')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']);
+            $data['segments'] = DB::table('audience_segments')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']);
+        } elseif ($tableView === 'replies') {
+            $data['replies'] = DB::table('outreach_sequence_messages as m')->join('outreach_enrollments as e','e.id','=','m.enrollment_id')
+                ->join('outreach_events as r','r.message_id','=','m.message_id')->where('r.workspace_id',$workspace)
+                ->where('e.workspace_id',$workspace)->where('e.sequence_id',$sequence)->where('r.event_type','reply')
+                ->orderByDesc('r.occurred_at')->select('r.id','r.reply_from','r.reply_subject','r.occurred_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'responses');
+        } elseif ($tableView === 'performance') {
+            $data['results'] = DB::table('outreach_sequence_messages as x')
                 ->join('outreach_enrollments as e','e.id','=','x.enrollment_id')
                 ->join('sendportal_messages as m','m.id','=','x.message_id')
                 ->where('e.sequence_id',$sequence)->where('e.workspace_id',$workspace)->where('m.workspace_id',$workspace)
                 ->groupBy('x.step_id','x.variant')->select('x.step_id','x.variant')
                 ->selectRaw("count(m.sent_at) as sent, count(m.delivered_at) as delivered, count(m.opened_at) as opened, count(m.clicked_at) as clicked,
                     count(case when exists (select 1 from outreach_events v where v.workspace_id=m.workspace_id and v.message_id=m.id and v.event_type='conversion') then 1 end) as converted")
-                ->get()->groupBy('step_id'),
-            'campaigns' => DB::table('sendportal_campaigns')->where('workspace_id',$workspace)->whereNotNull('email_service_id')->orderBy('name')->get(['id','name']),
-            'services' => DB::table('sendportal_email_services')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']),
-            'tags' => DB::table('sendportal_tags')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']),
-            'segments' => DB::table('audience_segments')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']),
-        ]);
+                ->get()->groupBy('step_id');
+        }
+
+        return view('outreach.sequence', $data);
     }
 
     public function storeStep(Request $request, int $sequence): RedirectResponse

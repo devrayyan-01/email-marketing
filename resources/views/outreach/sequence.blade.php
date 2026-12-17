@@ -7,11 +7,8 @@
 @section('content')
 @php
     $rules = ['standard'=>'Same email for everyone','split'=>'50/50 A/B test','opened'=>'Previous email opened','clicked'=>'Previous email clicked','converted'=>'Previous email converted'];
-    $sourceKey = $sequence->audience_source_type;
-    $source = ($sourceKey === 'tag_id' ? $tags : $segments)->firstWhere('id',$sequence->audience_source_id);
 @endphp
 <div class="wb-list-page" @if(session('open_sequence')) data-open-created-sequence @endif>
-    @php $tableView = \App\Support\TableViews::active(); @endphp
 @if($tableView === 'steps')
 <section class="wb-list-section">
         <header class="wb-section-heading"><h3>Messages and timing</h3><div class="wb-action-group">
@@ -26,13 +23,17 @@
                     <td><div class="wb-inline-actions">
                         <a href="#message-{{ $step->id }}" data-form-title="Message preview" class="btn btn-sm btn-light wb-form-launch">Preview</a>
                         <a href="{{ route('sendportal.campaigns.edit',$step->campaign_id) }}" class="btn btn-sm btn-light">Edit email</a>
-                        @if(!$sequence->active && !$results->has($step->id))<a href="#rule-{{ $step->id }}" data-form-title="Timing and delivery" class="btn btn-sm btn-light wb-form-launch">Timing &amp; rule</a>@endif
+                        @if(!$sequence->active && !$usedSteps->has($step->id))<a href="#rule-{{ $step->id }}" data-form-title="Timing and delivery" class="btn btn-sm btn-light wb-form-launch">Timing &amp; rule</a>@endif
                     </div></td>
                 </tr>
             @empty <tr><td colspan="5">No messages yet.</td></tr>@endforelse
         </tbody></table></div>
     </section>
     @elseif($tableView === 'recipients')
+    @php
+    $sourceKey = $sequence->audience_source_type;
+    $source = ($sourceKey === 'tag_id' ? $tags : $segments)->firstWhere('id',$sequence->audience_source_id);
+    @endphp
 <section class="wb-list-section"><header class="wb-section-heading"><div><h3>Recipients</h3><small>Stops on reply, opt-out or suppression &middot; Automatic enrollment &middot; {{ $sourceKey ? ($source->name ?? 'Source removed') : 'Off' }}</small></div><div class="wb-action-group">
         <a href="#auto-audience" data-form-title="Automatic enrollment" class="btn btn-light wb-form-launch">Automatic enrollment</a>
         <a href="#enroll-contacts" data-form-title="Add recipients" class="btn btn-primary wb-form-launch">Add recipients</a></div></header>
@@ -63,6 +64,7 @@
     </section>
 @endif
 </div>
+@if($tableView === 'steps')
 <details id="compose-email" data-form-section><summary>Add step</summary>
     <form class="wb-sequence-form" method="post" action="{{ route('outreach.steps.store',$sequence->id) }}">@csrf
         <input type="hidden" name="mode" value="compose">
@@ -81,6 +83,20 @@
     <label>Email campaign<select class="form-control" name="campaign_id" required>@foreach($campaigns as $campaign)<option value="{{ $campaign->id }}">{{ $campaign->name }}</option>@endforeach</select></label>
     @include('outreach.timing-fields', ['delay' => $steps->isEmpty() ? 0 : 24, 'fixed' => null, 'description' => $steps->isEmpty() ? 'enrollment' : 'the previous send'])<button class="btn btn-primary">Add message</button>
 </form></details>
+@foreach($steps as $step)
+<details id="message-{{ $step->id }}" data-form-section><summary>Message preview</summary><h3>{{ $step->subject }}</h3><p>From {{ $step->from_name }} &lt;{{ $step->from_email }}&gt;</p>
+    <iframe title="Email body" sandbox referrerpolicy="no-referrer" class="wb-template-preview" srcdoc="&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; style-src 'unsafe-inline'; img-src https: data:;&quot;&gt;{{ $step->content }}"></iframe>
+</details>
+@if(!$sequence->active && !$usedSteps->has($step->id))
+<details id="rule-{{ $step->id }}" data-form-section><summary>Delivery rule</summary><form class="wb-sequence-form" method="post" action="{{ route('outreach.steps.routing',[$sequence->id,$step->id]) }}">@csrf
+    @include('outreach.timing-fields', ['delay' => $step->delay_hours, 'fixed' => $step->scheduled_at, 'description' => $step->position == 1 ? 'enrollment' : 'the previous send'])
+    <label>Delivery rule<select class="form-control" name="routing">@foreach($rules as $key=>$label)@if($step->position>1 || in_array($key,['standard','split']))<option value="{{ $key }}" @selected($step->routing===$key)>{{ $label }}</option>@endif @endforeach</select></label>
+    <label>Version B email<select class="form-control" name="alternate_campaign_id"><option value="">Choose an email</option>@foreach($campaigns->where('id','!=',$step->campaign_id) as $campaign)<option value="{{ $campaign->id }}" @selected($step->alternate_campaign_id==$campaign->id)>{{ $campaign->name }}</option>@endforeach</select></label>
+    <p>A/B testing splits recipients between versions. An engagement rule sends B when the previous email meets the condition, and A otherwise.</p><button class="btn btn-primary">Save rule</button>
+</form></details>
+@endif
+@endforeach
+@elseif($tableView === 'recipients')
 <details id="enroll-contacts" data-form-section><summary>Add recipients</summary><form method="post" class="wb-sequence-form" action="{{ route('outreach.enrollments.store',$sequence->id) }}">@csrf
     <p>Choose one email, list or segment. Only eligible leads are enrolled.</p>
     <div>Lead email
@@ -95,15 +111,5 @@
         @foreach(['tag_id'=>['Lists',$tags],'segment_id'=>['Segments',$segments]] as $type=>[$label,$choices])<optgroup label="{{ $label }}">@foreach($choices as $item)<option value="{{ $type }}:{{ $item->id }}" @selected($sourceKey===$type && $sequence->audience_source_id==$item->id)>{{ $item->name }}</option>@endforeach</optgroup>@endforeach
     </select></label><p>While active, this sequence enrolls eligible leads as they join the selected audience.</p><button class="btn btn-primary">Save enrollment rule</button>
 </form></details>
-@foreach($steps as $step)
-<details id="message-{{ $step->id }}" data-form-section><summary>Message preview</summary><h3>{{ $step->subject }}</h3><p>From {{ $step->from_name }} &lt;{{ $step->from_email }}&gt;</p>
-    <iframe title="Email body" sandbox referrerpolicy="no-referrer" class="wb-template-preview" srcdoc="&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; style-src 'unsafe-inline'; img-src https: data:;&quot;&gt;{{ $step->content }}"></iframe>
-</details>
-<details id="rule-{{ $step->id }}" data-form-section><summary>Delivery rule</summary><form class="wb-sequence-form" method="post" action="{{ route('outreach.steps.routing',[$sequence->id,$step->id]) }}">@csrf
-    @include('outreach.timing-fields', ['delay' => $step->delay_hours, 'fixed' => $step->scheduled_at, 'description' => $step->position == 1 ? 'enrollment' : 'the previous send'])
-    <label>Delivery rule<select class="form-control" name="routing">@foreach($rules as $key=>$label)@if($step->position>1 || in_array($key,['standard','split']))<option value="{{ $key }}" @selected($step->routing===$key)>{{ $label }}</option>@endif @endforeach</select></label>
-    <label>Version B email<select class="form-control" name="alternate_campaign_id"><option value="">Choose an email</option>@foreach($campaigns->where('id','!=',$step->campaign_id) as $campaign)<option value="{{ $campaign->id }}" @selected($step->alternate_campaign_id==$campaign->id)>{{ $campaign->name }}</option>@endforeach</select></label>
-    <p>A/B testing splits recipients between versions. An engagement rule sends B when the previous email meets the condition, and A otherwise.</p><button class="btn btn-primary">Save rule</button>
-</form></details>
-@endforeach
+@endif
 @endsection

@@ -2,13 +2,7 @@
 @section('title', 'Outreach')
 @section('heading', 'Outreach')
 @section('content')
-    @php
-        $status = request()->query('status');
-        $status = in_array($status, ['active', 'paused'], true) ? $status : 'all';
-        $visibleSequences = $status === 'all' ? $sequences : $sequences->where('active', $status === 'active');
-    @endphp
 <div class="wb-list-page">
-    @php $tableView = \App\Support\TableViews::active(); @endphp
 @if($tableView === 'senders')
 <section class="wb-list-section" id="outreach-senders">
         <header class="wb-section-heading"><h2>Sender profiles</h2><div class="wb-action-group">
@@ -33,6 +27,11 @@
         </div>
     </section>
     @elseif($tableView === 'sequences')
+    @php
+        $status = request()->query('status');
+        $status = in_array($status, ['active', 'paused'], true) ? $status : 'all';
+        $visibleSequences = $status === 'all' ? $sequences : $sequences->where('active', $status === 'active');
+    @endphp
 <section class="wb-list-section" id="outreach-sequences">
         <header class="wb-section-heading"><h2>Follow-up sequences</h2>
             <div class="wb-action-group">
@@ -50,9 +49,9 @@
             <thead><tr><th>Sequence</th><th>Status</th><th>Steps</th><th>Enrollments</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse($visibleSequences as $sequence)
-                <tr><th scope="row">{{ $sequence->name }}</th><td>@include('outreach.status',['hasSteps'=>$steps->get($sequence->id,collect())->isNotEmpty()])</td>
-                    <td>{{ $steps->get($sequence->id, collect())->count() }}</td>
-                    <td>{{ number_format($enrollments->get($sequence->id, collect())->sum('total')) }}</td>
+                <tr><th scope="row">{{ $sequence->name }}</th><td>@include('outreach.status',['hasSteps'=>$sequence->step_count > 0])</td>
+                    <td>{{ $sequence->step_count }}</td>
+                    <td>{{ number_format($sequence->enrollment_count) }}</td>
                     <td><div class="wb-inline-actions"><a class="btn btn-sm btn-light" href="{{ route('outreach.sequences.show', $sequence->id) }}">Open sequence</a>
 </div></td></tr>
             @empty
@@ -82,6 +81,7 @@
     </section>
 @endif
 </div>
+@if($tableView === 'senders')
 <details id="sender-create" data-form-section class="wb-disclosure" @if($senders->isEmpty() || $errors->hasAny(['reply_to', 'dkim_selector', 'email'])) open @endif>
 <summary>Add sender profile</summary>
 <form method="post" action="{{ route('outreach.senders.store') }}">@csrf
@@ -102,16 +102,17 @@
 </form>
 </details>
 
-@include('outreach.create-sequence')
-
 @if($senders->isEmpty())
 <details id="sender-example" data-form-section><summary>Example sender</summary>
     <dl><dt>From</dt><dd>Alex Morgan &lt;alex@example.test&gt;</dd><dt>Reply to</dt><dd>hello@example.test</dd><dt>Domain</dt><dd>example.test</dd></dl>
 </details>
 @endif
+@elseif($tableView === 'sequences')
+@include('outreach.create-sequence')
 @if($sequences->isEmpty())
 <details id="sequence-example" data-form-section><summary>Example sequence</summary>
     <ol><li>Product introduction &middot; On enrollment</li><li>Product follow-up &middot; 3 days later</li></ol>
 </details>
+@endif
 @endif
 @endsection

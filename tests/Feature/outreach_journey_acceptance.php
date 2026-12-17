@@ -60,6 +60,11 @@ DB::beginTransaction();
 try {
     $controller->storeSequence($post(['name'=>$run]));
     $sequence = DB::table('outreach_sequences')->where('name', $run)->sole()->id;
+    $openTab = static function (string $view) use ($controller, $sequence) {
+        request()->setRouteResolver(fn () => app('router')->getRoutes()->getByName('outreach.sequences.show'));
+        request()->query->set('view', $view);
+        return $controller->sequence($sequence);
+    };
     $tag = Tag::forceCreate(['workspace_id'=>$workspace, 'name'=>$run]);
     $compose = static function (string $subject, int $delay) use ($post, $service, $controller, $sequence, $run) {
         $controller->storeStep($post([
@@ -81,7 +86,7 @@ try {
         'routing'=>'split', 'alternate_campaign_id'=>$alternate->id, 'delay_hours'=>$hours,
     ]), $sequence, $steps[0]->id);
     $timing(2);
-    checkJourney($controller->sequence($sequence)->steps->first()->delay_hours === 2, 'Edited delay was lost');
+    checkJourney($openTab('steps')->steps->first()->delay_hours === 2, 'Edited delay was lost');
     $timing(0);
     $leads = [];
     foreach (['yes','no','reply','optout','blocked'] as $name) {
@@ -102,7 +107,7 @@ try {
     checkJourney($messages($steps[0])->count() === 3, 'Initial enrollment or opt-out failed');
     $tag->subscribers()->attach($leads['no']->id);
     $tick();
-    $queued = $controller->sequence($sequence);
+    $queued = $openTab('recipients');
     checkJourney($queued->recipients->count() === 4 && $queued->recipients->every(
         fn ($lead) => $lead->next_state === 'Queued' && str_starts_with($lead->next_subject, $run)
     ), 'Queued recipients missing their actual subject');
@@ -144,7 +149,7 @@ try {
             checkJourney($event($id, $type) === 'recorded' && $event($id, $type) === 'duplicate', 'Event deduplication failed');
             $tick();
             checkJourney($messages($steps[$index+1])->isEmpty(), 'Follow-up sent too soon');
-            $scheduled = $controller->sequence($sequence)->recipients->keyBy('email');
+            $scheduled = $openTab('recipients')->recipients->keyBy('email');
             foreach (['yes','no'] as $branch) {
                 $lead = $scheduled[$leads[$branch]->email];
                 $expectedSubject = $branch === 'yes' ? $alternate->subject : "$run ".$rules[$index+1];
@@ -159,8 +164,8 @@ try {
     $statuses = DB::table('outreach_enrollments')->where('sequence_id', $sequence)->pluck('status','subscriber_id');
     checkJourney($statuses[$leads['reply']->id] === 'replied' && $statuses[$leads['optout']->id] === 'stopped'
         && $statuses->filter(fn ($status) => $status === 'complete')->count() === 2, 'Wrong final enrollment states');
-    $view = $controller->sequence($sequence);
-    checkJourney($view->results->flatten()->sum('converted') === 1 && $view->replies->total() === 1, 'Missing attribution');
+    $view = $openTab('recipients');
+    checkJourney($openTab('performance')->results->flatten()->sum('converted') === 1 && $openTab('replies')->replies->total() === 1, 'Missing attribution');
     checkJourney($view->recipients->every(fn ($person) => !$person->next_subject && !$person->due_at),
         'Stopped or finished lead still shows a next email');
     $received = [];
