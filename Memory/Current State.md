@@ -6,6 +6,12 @@ updated: 2026-12-17
 
 # Email Marketing Current State
 
+## 2026-12-17 performance, infrastructure and browser icon
+
+Main (8443) and QA (19443) received the tested files in place. All six containers were healthy and SHA-256 checks matched all 22 deployed files per backend. Include these changes on the next image rebuild. One Caddy frontend, one PHP backend and one PostgreSQL database per stack. Database cache, sessions and queue remain in use. The optional two-web configuration passed isolated simulated removal and recovery. No change to active topology.
+
+Dashboard aggregate reuse is bounded by workspace, period, revision, month and a 60-second lifetime. QA confirmed no repeat aggregate queries. Browser tests passed for live first reads, on-demand campaign images, 100-row scrolling, tag display, the themed paper-plane favicon, recipient and follow-up reports. Rate policy and cache isolation passed offline focused checks. No external delivery or production load test. See [measurements and remaining issues](../docs/performance-checks.md). The latest nine-page sample improved dashboard and recipients, while other timings varied upwards. Leads still needs profiling on a quiet host. Four historical main SMTP failures remain untouched.
+
 ## Verified state
 
 The local stack is running. The owner logged into the Business workspace over verified HTTPS. A subscribed WebSocket client received a Laravel event. A queued job processed after a service restart and the campaign scheduler resumed. A fresh recovery project matched the original workspace timestamp and queued-job output file, and passed the same login and push checks. Recovery was tested at container level. Windows reboot and external sending were outside this installation drill.
