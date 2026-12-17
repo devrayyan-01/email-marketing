@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
@@ -44,6 +45,18 @@ class RouteServiceProvider extends ServiceProvider
      */
     public function map()
     {
+        // Container and proxy probes should never create guest sessions.
+        Route::get('/health/ready', static function () {
+            try {
+                DB::selectOne('SELECT 1 FROM workspace_activity LIMIT 1');
+                $status = 200;
+            } catch (\Illuminate\Database\QueryException $error) {
+                $status = 503;
+            }
+
+            return response('', $status, ['Cache-Control' => 'no-store']);
+        });
+
         $this->mapApiRoutes();
 
         $this->mapWebRoutes();

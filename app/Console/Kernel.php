@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
@@ -24,6 +25,15 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('outreach:dispatch-followups')->everyMinute()->withoutOverlapping(10);
+
+        // DatabaseStore drops expired keys on read. One-off keys may never be read again.
+        if (config('cache.default') === 'database') {
+            $schedule->call(static function () {
+                DB::connection(config('cache.stores.database.connection'))
+                    ->table(config('cache.stores.database.table'))
+                    ->where('expiration', '<=', time())->delete();
+            })->name('Prune expired cache keys')->hourly();
+        }
     }
 
     /**

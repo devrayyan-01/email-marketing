@@ -38,7 +38,7 @@ https://localhost {
     handle {
         reverse_proxy web_a:80 web_b:80 {
             lb_policy round_robin
-            health_uri /login
+            health_uri /health/ready
             health_interval 5s
             health_timeout 2s
             health_status 200

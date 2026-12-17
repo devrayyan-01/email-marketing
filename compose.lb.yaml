@@ -45,7 +45,7 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "--max-time", "2", "http://127.0.0.1/login", "-o", "/dev/null"]
+      test: ["CMD", "curl", "-fsS", "--max-time", "2", "http://127.0.0.1/health/ready", "-o", "/dev/null"]
       interval: 5s
       timeout: 3s
       retries: 12
