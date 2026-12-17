@@ -82,3 +82,5 @@ deployment.env
 **/delivery/policy.json
 **/imap-account.json
 **/imap-state.sqlite*
+**/delivery/*.token
+**/grant.json

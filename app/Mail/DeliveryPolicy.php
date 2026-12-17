@@ -34,10 +34,29 @@ final class DeliveryPolicy
         $tls = strtolower((string) ($settings['encryption'] ?? ''));
         if (!self::publicName($host) || $port < 1 || $port > 65535
             || !in_array($host.':'.$port, $this->rules['workspaces'][$workspace]['endpoints'] ?? [], true)
-            || !in_array($tls, ['ssl','smtps','tls','starttls'], true)
+            || !in_array($tls, ['ssl','smtps','tls','starttls','oauth2'], true)
             || empty($settings['username']) || empty($settings['password'])) {
             throw new DomainException('An approved workspace SMTP endpoint, TLS and credentials are required.');
         }
+        if ($tls === 'oauth2') {
+            $name = $settings['password'];
+            $binding = $this->rules['workspaces'][$workspace]['oauth2'][$name] ?? [];
+            if (!preg_match('/^[a-z0-9-]{1,48}$/D', $name) || ($binding['endpoint'] ?? null) !== $host.':'.$port
+                || ($binding['username'] ?? null) !== $settings['username']) {
+                throw new DomainException('OAuth profile does not match this workspace, endpoint and account.');
+            }
+        }
+    }
+
+    public function accessToken(int $workspace, array $settings): string
+    {
+        $this->service($workspace, $settings);
+        if (strtolower($settings['encryption']) !== 'oauth2') throw new DomainException('Expected an OAuth profile.');
+        $path = dirname(config('delivery.policy')).'/smtp-'.$workspace.'-'.$settings['password'].'.token';
+        $token = trim((string) @file_get_contents($path));
+        if (!$token || preg_match('/[\x00-\x20]/', $token)) throw new DomainException('Missing or invalid SMTP access token.');
+
+        return $token;
     }
 
     public function isPilotAddress(string $address): bool

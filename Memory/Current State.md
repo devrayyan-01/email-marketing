@@ -6,6 +6,12 @@ updated: 2026-12-18
 
 # Email Marketing Current State
 
+## 2026-12-18 external delivery preparation
+
+The [external runbook](../docs/external-delivery.md) supersedes external connection instructions in the mailbox PDF. The separate Compose profile starts disconnected. Existing main and QA remain private preview installations. No external deployment or provider connection was made.
+
+Fresh private boot using the cached PHP image plus updated source passed restricted database initialization, health, blocked preflight, consent import and rollback, STARTTLS with password and XOAUTH2, headers and hot stop. QA rollback tests covered signup, event correlation, alias handling, duplicate prevention, opt-out and ten local Mailpit sequence messages. Offline fixtures covered IMAP cursors, token rotation and SES mapping. The application graph was refreshed. Provider-specific authentication, public DNS and inbox acceptance remain unverified.
+
 ## 2026-12-18 mailbox setup guide
 
 [Mailbox setup and your first campaign](../docs/mailbox-setup.md) and its [PDF edition](../docs/mailbox-setup.pdf) cover the preview inbox, Google Workspace and Amazon SES example, external integration work, controlled tests and launch checks. This documentation update leaves live delivery, mailbox synchronization and launch pending.

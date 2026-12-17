@@ -1,11 +1,11 @@
 ---
 type: next-actions
 project: "Email Marketing"
-updated: 2026-12-08
+updated: 2026-12-18
 ---
 
 # Email Marketing Next Actions
 
 ## Prioritized actions
 
-For an external pilot, select a provider that accepts the intended outreach, connect its signed delivery and inbound-reply notifications, configure a publicly reachable campaign domain and verify results with controlled recipient inboxes. The installed transport captures mail locally.
+Keep sending disabled until the owner authorizes a connection. Use the [external delivery runbook](../docs/external-delivery.md) for a clean host and provider pilot. Before enabling live sends, verify identity and authentication, the callback adapter, actual inbox replies and follow-up stops, suppression, backup recovery and pending jobs. The local preview database must stay isolated.

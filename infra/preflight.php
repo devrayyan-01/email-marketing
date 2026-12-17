@@ -50,7 +50,11 @@ if (!in_array('--bootstrap', $argv, true)) {
     foreach (EmailService::query()->cursor() as $service) {
         $ok = (int) $service->type_id === EmailServiceType::SMTP;
         try {
-            DeliveryPolicy::current()->service((int) $service->workspace_id, $service->settings);
+            $policy = DeliveryPolicy::current();
+            $policy->service((int) $service->workspace_id, $service->settings);
+            if (strtolower($service->settings['encryption']) === 'oauth2') {
+                $policy->accessToken((int) $service->workspace_id, $service->settings);
+            }
         } catch (DomainException) {
             $ok = false;
         }

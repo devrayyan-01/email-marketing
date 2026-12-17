@@ -42,4 +42,11 @@ outcome(true, fn () => $live->recipient('other@recipient.org'));
 foreach (['nope','x@fake.test','x@localhost','x@domain.invalid','x@sub.example.com',"x@a.org\r\n"] as $bad) {
     outcome(false, fn () => $live->recipient($bad));
 }
+$rules['workspaces'][2]['oauth2']['marketing'] = ['username'=>'user','endpoint'=>'smtp.sender.org:587'];
+$oauth = ['encryption'=>'oauth2','password'=>'marketing']+$service;
+$bound = new DeliveryPolicy($rules);
+outcome(true, fn () => $bound->service(2,$oauth));
+outcome(false, fn () => $bound->service(2,['username'=>'wrong']+$oauth));
+outcome(false, fn () => $bound->service(2,['port'=>465]+$oauth));
+outcome(false, fn () => $bound->service(2,['password'=>'unknown']+$oauth));
 echo "PASS SMTP endpoints, TLS, sender, reply address, workspace isolation, pilot, live and reserved domains\n";

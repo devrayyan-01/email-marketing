@@ -50,7 +50,7 @@ final class SmtpAdapter extends BaseSmtpAdapter
 
     protected function resolveTransport(): EsmtpTransport
     {
-        if ($this->transport) {
+        if ($this->transport && !config('delivery.external')) {
             return $this->transport;
         }
 
@@ -58,13 +58,22 @@ final class SmtpAdapter extends BaseSmtpAdapter
         $encryption = strtolower(trim($this->config['encryption'] ?? ''));
         $scheme = match ($encryption) {
             'ssl', 'smtps' => 'smtps',
-            'tls', 'starttls' => $port === 465 ? 'smtps' : 'smtp',
+            'oauth2', 'tls', 'starttls' => $port === 465 ? 'smtps' : 'smtp',
             '', 'none' => 'smtp',
             default => throw new InvalidArgumentException('Unsupported SMTP encryption setting.'),
         };
 
-        $dsn = new Dsn($scheme, $this->config['host'], $this->config['username'] ?? null,
-            $this->config['password'] ?? null, $port, ['timeout' => 12, 'require_tls' => $scheme === 'smtps' || in_array($encryption, ['tls', 'starttls'], true)]);
-        return $this->transport = (new EsmtpTransportFactory())->create($dsn);
+        $oauth = $encryption === 'oauth2';
+        $password = $oauth
+            ? DeliveryPolicy::current()->accessToken($this->workspace, $this->config)
+            : ($this->config['password'] ?? null);
+        $dsn = new Dsn($scheme, $this->config['host'], $this->config['username'] ?? null, $password,
+            $port, ['timeout'=>12, 'require_tls'=>$scheme === 'smtps' || in_array($encryption, ['tls','starttls','oauth2'],true)]);
+        $transport = (new EsmtpTransportFactory())->create($dsn);
+        if ($oauth) {
+            $transport->setAuthenticators([new \Symfony\Component\Mailer\Transport\Smtp\Auth\XOAuth2Authenticator()]);
+        }
+
+        return $this->transport = $transport;
     }
 }

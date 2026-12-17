@@ -31,18 +31,21 @@ $context = stream_context_create(['ssl'=>[
 ]]);
 $server = stream_socket_server('tcp://127.0.0.1:0',$code,$error,STREAM_SERVER_BIND|STREAM_SERVER_LISTEN,$context);
 $port = (int) explode(':',stream_socket_get_name($server,false))[1];
+$oauth = in_array('--oauth', $argv, true);
 $recipient = 'reader@recipient.org';
 $from = 'news@sender.org';
 $policy = ['mode'=>'pilot','pilot'=>[$recipient],'workspaces'=>[1=>[
     'endpoints'=>['smtp.fixture.org:'.$port],'from'=>[$from],'reply_to'=>['replies@sender.org'],
 ]]];
+$policy['workspaces'][1]['oauth2']['campaigns'] = ['username'=>'test','endpoint'=>'smtp.fixture.org:'.$port];
 config(['delivery.policy'=>'/tmp/test-policy.json']);
 file_put_contents(config('delivery.policy'), json_encode($policy));
 $service = new EmailService();
 $service->workspace_id = 1;
 $service->type_id = EmailServiceType::SMTP;
 $pass = bin2hex(random_bytes(16));
-$service->settings = ['host'=>'smtp.fixture.org','port'=>$port,'username'=>'test','password'=>$pass,'encryption'=>'tls'];
+if ($oauth) file_put_contents('/tmp/smtp-1-campaigns.token',$pass);
+$service->settings = ['host'=>'smtp.fixture.org','port'=>$port,'username'=>'test','password'=>$oauth ? 'campaigns' : $pass,'encryption'=>$oauth ? 'oauth2' : 'tls'];
 $factory = app(MailAdapterFactory::class);
 $mailer = $factory->adapter($service);
 $source = new Message(['workspace_id'=>1,'id'=>20,'hash'=>bin2hex(random_bytes(20)),'recipient_email'=>$recipient]);
@@ -61,11 +64,14 @@ if (!$pid) {
     $tls = $auth = false;
     while (($line = fgets($client)) !== false) {
         if (str_starts_with($line,'EHLO ')) {
-            fwrite($client,$tls ? "250-local\r\n250 AUTH PLAIN\r\n" : "250-local\r\n250 STARTTLS\r\n");
+            fwrite($client,$tls ? "250-local\r\n250 AUTH PLAIN XOAUTH2\r\n" : "250-local\r\n250 STARTTLS\r\n");
         } elseif (trim($line) === 'STARTTLS') {
             fwrite($client,"220 Ready\r\n");
             $tls = stream_socket_enable_crypto($client,true,STREAM_CRYPTO_METHOD_TLS_SERVER);
-        } elseif (str_starts_with($line,'AUTH PLAIN ')) {
+        } elseif ($oauth && str_starts_with($line,'AUTH XOAUTH2 ')) {
+            $auth = $tls && str_contains(base64_decode(trim(substr($line,13))), "auth=Bearer ".$pass);
+            fwrite($client,$auth ? "235 OK\r\n" : "535 refused\r\n");
+        } elseif (!$oauth && str_starts_with($line,'AUTH PLAIN ')) {
             $auth = $tls && str_ends_with(base64_decode(trim(substr($line,11))), "test\0".$pass);
             fwrite($client,$auth ? "235 OK\r\n" : "535 refused\r\n");
         } elseif (trim($line) === 'DATA' && $auth) {
@@ -92,4 +98,4 @@ try {
     $send($recipient);
     exit(9);
 } catch (DomainException) {}
-echo "PASS SMTP pilot restriction, STARTTLS, authentication, headers, message ID and hot stop\n";
+echo ($oauth ? 'XOAUTH2 ' : 'PLAIN ')."PASS SMTP pilot restriction, STARTTLS, authentication, headers, message ID and hot stop\n";

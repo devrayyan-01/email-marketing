@@ -1,6 +1,7 @@
 """Rehearse a fresh private boot with the locally cached PHP dependencies, no egress or published ports."""
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import uuid
@@ -33,9 +34,14 @@ with tempfile.TemporaryDirectory() as work:
         run(*compose,'create','--no-build','--pull','never','backend')
         container = run(*compose,'ps','-aq','backend',capture_output=True,text=True).stdout.strip()
         assert container and '\n' not in container
-        for directory in ['app','config','database','infra','routes']:
-            # Overlay source files only. Do not copy host configuration or caches.
-            run('docker','cp',str(root/directory)+'/.',container+':/var/www/html/'+directory)
+        archive = Path(work)/'source.tar'
+        with tarfile.open(archive, 'w') as bundle:
+            for directory in ['app','config','database','infra','routes']:
+                for source in (root/directory).rglob('*'):
+                    if source.suffix in ('.php','.sh') and source.is_file() and not source.is_symlink():
+                        bundle.add(source,arcname=source.relative_to(root))
+        with archive.open('rb') as stream:
+            run('docker','cp','-',container+':/var/www/html/',stdin=stream)
         run(*compose,'start','backend')
         for _ in range(50):
             status = run('docker','inspect','--format','{{.State.Status}} {{.State.Health.Status}}',container,
@@ -53,8 +59,26 @@ with tempfile.TemporaryDirectory() as work:
         assert report.returncode == 1 and 'BLOCKED live mode selected' in report.stdout, report.stdout
         assert 'preview' not in app('supervisorctl','status',capture_output=True,text=True).stdout
         app('php','artisan','route:list','--path=mail/unsubscribe')
-        app('php','artisan','delivery:permissions','1',input=b'email,consented_at,evidence\n')
+        def sql(statement):
+            return run(*compose,'exec','-T','db','psql','-U','postgres','-d','marketing','-At','-v','ON_ERROR_STOP=1',
+                       '-c',statement,capture_output=True,text=True).stdout.strip()
+        sql("INSERT INTO sendportal_subscribers(workspace_id,email,hash,created_at,updated_at) VALUES "
+            "(1,'person@recipient.org',gen_random_uuid(),now(),now())")
+        command = ('php','artisan','delivery:permissions','1')
+        csv = b'email,consented_at,evidence\nperson@recipient.org,2026-01-01T10:00:00Z,fixture-consent\n'
+        app(*command,input=csv)
+        count = "SELECT count(*) FROM delivery_permissions"
+        assert sql(count) == '0'
+        invalid = csv+b'missing@recipient.org,2026-01-01T10:00:00Z,no-lead\n'
+        failed = subprocess.run(compose+['exec','-T','backend',*command,'--apply'],cwd=root,input=invalid)
+        assert failed.returncode == 1 and sql(count) == '0'
+        app(*command,'--apply',input=csv)
+        app(*command,'--apply',input=csv)
+        assert sql(count) == '1'
+        print('PASS permission dry run, atomic rollback, import and repeat')
         app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php')
+        app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php','--oauth')
+        app('php','infra/tests/delivery_policy.php')
         print('PASS fresh isolated startup, health, blocked preflight, routes and zero preview services')
     finally:
         subprocess.run(compose+['down','--volumes','--timeout','15'],cwd=root,check=True)

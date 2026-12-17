@@ -21,3 +21,5 @@ storage/logs/*
 bootstrap/cache/*.php
 storage/framework/sessions/*
 storage/framework/views/*.php
+**/delivery/*.token
+**/grant.json

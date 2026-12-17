@@ -97,6 +97,8 @@ Once the consent, unsubscribe, bounce and complaint processes work, open **Accou
 
 ## Application connection
 
+**For a new deployment**, use [the external delivery runbook](external-delivery.md) for the current host settings, workspace controls, permission import, OAuth, IMAP and signed event format. It supersedes the earlier PDF instructions for external connections.
+
 **Current installation** — The backend runs on a private Docker network. Its default SMTP destination is Mailpit on 127.0.0.1, port 1025. The main and QA applications use local URLs. Adding provider credentials alone cannot enable external delivery.
 
 ### 15. Prepare a separate live environment
@@ -108,7 +110,7 @@ The application administrator should complete these changes before enabling real
 - **Check public links.** From a phone on mobile data, test signup, confirmation, images, landing pages and unsubscribe links. A recipient cannot use a link pointing to localhost on your computer.
 
 ### 16. Add a dedicated email service
-Sign in as the owner and select the intended workspace. Open **Email services** and create a service. Select **SMTP** so the app can assign a sender profile. Keep the preview service available. Use the [endpoint for your region](https://docs.aws.amazon.com/general/latest/gr/ses.html).
+Sign in as the owner and select the intended workspace. Open **Email services** and create a service. Select **SMTP** so the app can assign a sender profile. Keep preview services in the local installation. Use the [endpoint for your region](https://docs.aws.amazon.com/general/latest/gr/ses.html).
 
 | Field | Example for us-east-1 |
 | --- | --- |
@@ -141,12 +143,12 @@ Choose **Save sender profile**, then **Check DNS**. This checks for published re
 After saving your SMTP draft in step 25, return to **Sender profiles > Assign campaign sender**. Choose the campaign and sender, then click **Assign sender**. The button appears when both records exist in that workspace.
 
 ### 19. Connect incoming replies to the app
-**Developer work remains.** Reply-To routes mail to the business inbox. A mailbox connector is needed to place real replies in **Replies**, show a notification and stop the corresponding follow-up.
+Reply-To routes responses to the business inbox. Use the [IMAP reply connector](external-delivery.md#3-connect-replies-and-feedback) or a trusted adapter that posts signed reply events.
 
-1. Create a Google Cloud project, enable the Gmail API and configure OAuth consent. Register the application’s HTTPS callback and authorize only the required mailbox access.
-2. Implement account connection, protected token storage and [Gmail push notifications](https://developers.google.com/workspace/gmail/api/guides/push) through Cloud Pub/Sub. Renew the mailbox watch and reconcile missed changes.
-3. Retrieve the incoming message. Match its reply headers to the original outbound email and workspace. Hold ambiguous matches for review.
-4. Send a signed reply event through the adapter in step 20. Check the lead, original campaign and reply text in the app.
+1. Choose a dedicated folder and authorize the mailbox reader. Keep its credentials in private files.
+2. Schedule the connector. Verify it reads the intended inbox and preserves unread flags.
+3. Check that the reply matches the sent message and recipient. A provider that rewrites Message-ID needs a verified mapping.
+4. Check the lead, original campaign and reply text in the app.
 
 **Pass condition** — Reply from your test inbox. Verify the business mailbox receives it, the correct record appears in **Replies** and the next automated email is stopped. Keep reply-dependent follow-ups paused until all three checks pass.
 
@@ -155,12 +157,12 @@ After saving your SMTP draft in step 25, return to **Sender profiles > Assign ca
 **Goal** — Distinguish a message submitted to SMTP from a message accepted by the recipient’s mail server. Verify that a failed address or complaint stops further marketing.
 
 ### 20. Connect Amazon SES events
-The application accepts signed events. A developer must connect the provider’s event format to the application. Do this before enabling unattended marketing.
+The application accepts signed events. Use the [provider bridge](external-delivery.md#signed-route-for-providers-and-stores) with the verified SES notification and original headers. Do this before enabling unattended marketing.
 
 1. In Amazon Simple Notification Service (SNS), create topics for deliveries, bounces and complaints in the SES region. In the verified identity, [configure SES notifications](https://docs.aws.amazon.com/ses/latest/dg/configure-sns-notifications.html) for the corresponding topics.
 2. Subscribe a protected HTTPS adapter to those topics. Confirm only expected subscriptions and [verify SNS signatures](https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message.html) before accepting messages.
 3. Map each provider message ID to the original workspace and message. Use a stable event ID so retries count once. Distinguish temporary failures from permanent bounces before reporting a suppression.
-4. Translate verified events and submit them to **POST /api/outreach/events**. The adapter signs each request according to the [project’s integration instructions](https://github.com/devrayyan-01/email-marketing/blob/main/LOCAL.md). Sending raw SNS payloads directly to this route will fail.
+4. Translate verified events and submit them to **POST /api/outreach/events**. The adapter signs each request according to the [project’s integration instructions](external-delivery.md#signed-route-for-providers-and-stores). Sending raw SNS payloads directly to this route will fail.
 5. For measured opens and clicks, configure tracking and [SES event publishing](https://docs.aws.amazon.com/ses/latest/dg/event-publishing-add-event-destination-sns.html) separately. Verify that the sending path uses the correct configuration set. Connect your store separately for purchases.
 
 ### Test the outcomes before increasing volume
