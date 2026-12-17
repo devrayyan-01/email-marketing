@@ -6,6 +6,10 @@ updated: 2026-12-18
 
 # Email Marketing Current State
 
+## 2026-12-18 mailbox setup guide
+
+[Mailbox setup and your first campaign](../docs/mailbox-setup.md) and its [PDF edition](../docs/mailbox-setup.pdf) cover the preview inbox, Google Workspace and Amazon SES example, external integration work, controlled tests and launch checks. This documentation update leaves live delivery, mailbox synchronization and launch pending.
+
 ## 2026-12-18 follow-up on navigation and Leads
 
 Main (8443) and QA (19443) received the workbench, Leads and bootstrap changes in place. Eight checked files matched per backend and all six containers were healthy. Laravel route and configuration caches are local to each container. Regenerate them after in-place route or configuration changes with the startup helper described in [[../docs/performance-checks]]. No Redis or topology change.

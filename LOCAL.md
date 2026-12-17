@@ -1,5 +1,7 @@
 # Private local installation
 
+For business email, see [Mailbox setup and your first campaign](docs/mailbox-setup.md) or [download the PDF](docs/mailbox-setup.pdf). The guide separates local practice from the setup required for external delivery.
+
 With Docker Desktop running in Linux container mode, open PowerShell in this project and run:
 
 ```powershell
