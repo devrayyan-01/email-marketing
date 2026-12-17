@@ -74,3 +74,11 @@ resources/views/vendor/sendportal/layouts/partials/*
 !resources/views/vendor/sendportal/tags/
 resources/views/vendor/sendportal/tags/*
 !resources/views/vendor/sendportal/tags/index.blade.php
+
+.env.*
+!.env.example
+deployment.env
+**/owner-password
+**/delivery/policy.json
+**/imap-account.json
+**/imap-state.sqlite*

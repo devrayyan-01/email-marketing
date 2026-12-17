@@ -1,0 +1,123 @@
+# Standalone profile. Never layer this over the local Compose project.
+name: email-marketing-external
+
+x-logging: &logging
+  driver: local
+  options: {max-size: "10m", max-file: "5"}
+
+services:
+  frontend:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge, private]
+    ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST}
+    volumes:
+      - ./infra/Caddyfile.external:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+
+  backend:
+    build: .
+    image: email-marketing-external:backend
+    command: ["sh", "infra/external-start.sh"]
+    restart: unless-stopped
+    stop_grace_period: 90s
+    stop_signal: SIGTERM
+    logging: *logging
+    networks: [private, outbound]
+    environment:
+      EXTERNAL_DEPLOYMENT: "true"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Missing app key}
+      APP_URL: https://${PUBLIC_HOST:?Missing host}
+      INITIAL_OWNER_EMAIL: ${INITIAL_OWNER_EMAIL:?Missing owner}
+      WEB_SETUP_ENABLED: "false"
+      SENDPORTAL_REGISTER: "false"
+      SENDPORTAL_PASSWORD_RESET: "false"
+      NATIVE_PROVIDER_WEBHOOKS: "false"
+      TRUSTED_GATEWAY: frontend
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      QUEUE_CONNECTION: database
+      CACHE_DRIVER: database
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_ENCRYPT: "true"
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: marketing
+      DB_USERNAME: marketing
+      DB_PASSWORD: ${DB_PASSWORD:?Missing database password}
+      OUTREACH_WEBHOOK_SECRET: ${OUTREACH_WEBHOOK_SECRET:?Missing webhook secret}
+      OUTREACH_DAILY_LIMIT: ${OUTREACH_DAILY_LIMIT:-100}
+      OUTREACH_MINUTE_LIMIT: ${OUTREACH_MINUTE_LIMIT:-10}
+      MAIL_MAILER: smtp
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAIL_FROM_NAME: Marketing
+      BROADCAST_DRIVER: reverb
+      REVERB_HOST: 127.0.0.1
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+      REVERB_APP_ID: campaigns
+      REVERB_APP_KEY: ${REVERB_APP_KEY:?Missing Reverb key}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET:?Missing Reverb secret}
+      REVERB_APP_RATE_LIMITING_ENABLED: "true"
+      REVERB_APP_MAX_CONNECTIONS: 500
+      REVERB_APP_MAX_CHANNELS_PER_CONNECTION: 8
+      REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM: none
+    volumes:
+      - files:/var/www/html/storage/app
+      - ${DELIVERY_DIRECTORY:?Missing config directory}/backups:/backup
+      - ${DELIVERY_DIRECTORY}/delivery:/run/delivery:ro
+      - ${DELIVERY_DIRECTORY}/owner-password:/run/secrets/owner-password:ro
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "sh", "infra/external-health.sh"]
+      interval: 15s
+      timeout: 7s
+      retries: 10
+      start_period: 20s
+
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    logging: *logging
+    networks: [private]
+    environment:
+      POSTGRES_DB: marketing
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Missing administrator password}
+      DB_PASSWORD: ${DB_PASSWORD:?Missing application password}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./infra/external-db.sh:/docker-entrypoint-initdb.d/create-marketing.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "marketing", "-d", "marketing"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  private: {internal: true}
+  edge: {}
+  outbound: {}
+
+volumes:
+  files: {}
+  database: {}
+  certificates: {}

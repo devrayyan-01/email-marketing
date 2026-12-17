@@ -12,3 +12,12 @@ node_modules
 **/__pycache__
 vendor
 storage/logs/*
+
+**/deployment.env
+**/owner-password
+**/delivery/policy.json
+**/imap-account.json
+**/imap-state.sqlite*
+bootstrap/cache/*.php
+storage/framework/sessions/*
+storage/framework/views/*.php

@@ -1,0 +1,36 @@
+{
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 30s
+            idle 120s
+        }
+    }
+}
+https://{$PUBLIC_HOST} {
+    request_body {
+        max_size 20MB
+    }
+    header {
+        -Server
+        -X-Powered-By
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+        Referrer-Policy no-referrer
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+    @internal path /preview-inbox* /local-preview-access /setup* /health/* /.git* /.env*
+    handle @internal {
+        respond 404
+    }
+    handle /app/* {
+        reverse_proxy backend:8080
+    }
+    handle {
+        reverse_proxy backend:80 {
+            header_up -X-Forwarded-Port
+            header_up X-Real-IP {remote_host}
+        }
+    }
+}
