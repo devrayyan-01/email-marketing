@@ -65,6 +65,38 @@
     const listeners = new Set();
 
     function resolvedMode() { return current.mode === 'system' ? systemMode() : current.mode; }
+    // The static icon covers the default palette and pages without the icon font.
+    // Reuse the already loaded brand glyph for custom palettes.
+    let iconTimer;
+    function updateTabIcon(accent, ink) {
+        clearTimeout(iconTimer);
+        const link = document.querySelector('link[data-brand-icon]');
+        if (!link || window.top !== window) return;
+        iconTimer = setTimeout(() => {
+            if (!document.querySelector('.wb-brandmark .fa-paper-plane')) return;
+            link.dataset.original ??= link.href;
+            if (accent === '#e6007e') {
+                if (link.href !== link.dataset.original) link.href = link.dataset.original;
+                return;
+            }
+            const font = '900 36px "Font Awesome 5 Free"';
+            if (!document.fonts.check(font, '\uf1d8')) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            if (!ctx?.roundRect) return;
+            ctx.fillStyle = accent;
+            ctx.roundRect(0, 0, 64, 64, 19);
+            ctx.fill();
+            ctx.fillStyle = ink;
+            ctx.font = font;
+            const plane = '\uf1d8';
+            const box = ctx.measureText(plane);
+            ctx.fillText(plane, 32 - box.width / 2, 32 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
+            link.href = canvas.toDataURL();
+        }, 120);
+    }
+
     function apply() {
         const mode = resolvedMode();
         const base = surfaces[mode];
@@ -81,8 +113,14 @@
         root.dataset.theme = mode;
         root.dataset.palette = current.palette;
         root.style.colorScheme = mode;
+        if (document.readyState === 'complete') updateTabIcon(accent, onAccent);
         return mode;
     }
+    window.addEventListener('load', () => {
+        if (root.style.getPropertyValue('--ui-accent') !== '#e6007e') {
+            updateTabIcon(root.style.getPropertyValue('--ui-accent'), root.style.getPropertyValue('--ui-on-accent'));
+        }
+    }, { once: true });
     function announce() {
         const mode = apply();
         const detail = Object.freeze({ ...current, resolvedMode: mode });

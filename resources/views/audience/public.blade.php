@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    @include('sendportal::layouts.partials.favicons')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $form->headline }}</title>
     <script src="{{ asset('workbench/appearance.js') }}"></script>

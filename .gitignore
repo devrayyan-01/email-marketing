@@ -69,6 +69,7 @@ resources/views/vendor/sendportal/subscribers/partials/*
 !resources/views/vendor/sendportal/layouts/partials/
 resources/views/vendor/sendportal/layouts/partials/*
 !resources/views/vendor/sendportal/layouts/partials/pagination.blade.php
+!resources/views/vendor/sendportal/layouts/partials/favicons.blade.php
 
 !resources/views/vendor/sendportal/tags/
 resources/views/vendor/sendportal/tags/*
