@@ -8,6 +8,8 @@ use App\Services\DashboardPerformance;
 use App\Services\LeadGeography;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Sendportal\Base\Http\Controllers\DashboardController;
 
@@ -27,8 +29,33 @@ final class PerformanceDashboardController extends DashboardController
         [$search, $period] = $this->filters($request);
         $workspace = $request->user()->currentWorkspaceId();
 
-        return app(DashboardPerformance::class)->data($workspace, $request->validate(['recipient' => 'nullable|string|max:255'])['recipient'] ?? '', $period)
-            + compact('search', 'period', 'workspace');
+        $recipient = $request->validate(['recipient' => 'nullable|string|max:255'])['recipient'] ?? '';
+        $performance = app(DashboardPerformance::class);
+        $context = compact('search', 'period', 'workspace');
+
+        // Live snapshots already run in a read-only repeatable-read transaction.
+        // Never cache filtered data, user-specific markup or data from a transaction.
+        if (DB::transactionLevel() > 0) {
+            return $performance->data($workspace, $recipient, $period) + $context;
+        }
+
+        $revision = (int) DB::table('workspace_activity')->where('workspace_id', $workspace)->value('revision');
+        $context['initialRevision'] = $revision;
+        if ($recipient !== '') {
+            return $performance->data($workspace, $recipient, $period) + $context;
+        }
+
+        // Keep only one aggregate per workspace and allowed period, even during large imports.
+        $key = "dashboard:v1:{$workspace}:{$period}";
+        $month = now()->format('Y-m');
+        $cached = Cache::get($key);
+        if (($cached['revision'] ?? null) === $revision && $cached['data']['current_month'] === $month) {
+            return $cached['data'] + $context;
+        }
+        $data = $performance->data($workspace, '', $period);
+        Cache::put($key, compact('revision', 'data'), 60);
+
+        return $data + $context;
     }
 
     public function export(Request $request, DashboardPerformance $performance)

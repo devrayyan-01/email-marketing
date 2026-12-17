@@ -14,6 +14,7 @@
             <div class="dashboard-welcome-live">
                 @unless(isset($revision))
                     <span id="overview-live" data-workspace="{{ $workspaceId }}"
+                        @isset($initialRevision) data-revision="{{ $initialRevision }}" data-initial-user="{{ auth()->id() }}" @endisset
                         data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
                         data-key="{{ config('broadcasting.connections.reverb.key') }}"
                         data-token="{{ csrf_token() }}"

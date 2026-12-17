@@ -25,7 +25,7 @@
                 <a class="nav-link{{ $tab === $group ? ' active' : '' }}" data-campaign-tab="{{ $group }}" href="{{ route($route, array_filter(['q' => $search, 'days' => $days], static fn ($value) => $value !== '')) }}" @if($tab === $group) aria-current="page" @endif>{{ __($label) }}</a>
             @endforeach
         </nav>
-        <span id="campaigns-live" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
+        <span id="campaigns-live" data-initial-user="{{ auth()->id() }}" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
             data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
             data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}"
             data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">

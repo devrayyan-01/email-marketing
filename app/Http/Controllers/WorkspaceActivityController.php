@@ -40,6 +40,10 @@ class WorkspaceActivityController extends Controller
             DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
             $revision = DB::table('workspace_activity')->where('workspace_id', $workspace->id)->value('revision') ?? 0;
             if ($request->boolean('dashboard')) {
+                $initial = $request->user()->getAuthIdentifier().':'.$revision;
+                if ($request->header('X-Initial-Panel') === $initial) {
+                    return response()->noContent()->header('Cache-Control', 'private, no-store');
+                }
                 return response()->view('workbench.dashboard-content', $dashboard->dashboardData($request) + ['revision' => $revision])
                     ->header('Cache-Control', 'private, no-store');
             }

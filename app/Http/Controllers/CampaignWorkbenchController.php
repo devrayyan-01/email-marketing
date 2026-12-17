@@ -66,18 +66,28 @@ final class CampaignWorkbenchController extends CampaignsController
         return view('workbench.campaign-status', compact('campaign', 'progress'));
     }
 
-    public function live(Request $request, Workspace $workspace): View
+    public function live(Request $request, Workspace $workspace): View|\Illuminate\Http\Response
     {
         $user = $request->user();
         abort_unless($user->currentWorkspaceId() === (int) $workspace->id
             && $user->workspaces()->whereKey($workspace->id)->exists(), 403);
 
+        $revision = $this->revision($workspace);
+        if ($request->header('X-Initial-Panel') === $user->getAuthIdentifier().':'.$revision) {
+            return response()->noContent()->header('Cache-Control', 'private, no-store');
+        }
+
         $tab = $request->query('tab') === 'sent' ? 'sent' : 'draft';
 
-        return view('workbench.campaigns-content', $this->viewData($request, $tab));
+        return view('workbench.campaigns-content', $this->viewData($request, $tab, $revision));
     }
 
-    private function viewData(Request $request, string $tab): array
+    private function revision(Workspace $workspace): int
+    {
+        return (int) DB::table('workspace_activity')->where('workspace_id', $workspace->id)->value('revision');
+    }
+
+    private function viewData(Request $request, string $tab, ?int $revision = null): array
     {
         $workspace = $request->user()->currentWorkspace();
         abort_unless($workspace, 403);
@@ -94,10 +104,13 @@ final class CampaignWorkbenchController extends CampaignsController
         $path = route($tab === 'sent' ? 'sendportal.campaigns.sent' : 'sendportal.campaigns.index');
         $statuses = $statusFilter === 'all' ? array_keys($options) : [(int) $statusFilter];
 
+        // A change during the query must still cause a refresh on connection.
+        $revision ??= $this->revision($workspace);
+
         return app(CampaignWorkbench::class)->data((int) $workspace->id, $search, $days, $statuses, $path)
             + [
                 'workspace' => $workspace,
-                'revision' => (int) (DB::table('workspace_activity')->where('workspace_id', $workspace->id)->value('revision') ?? 0),
+                'revision' => $revision,
                 'tab' => $tab,
                 'statusOptions' => $options,
                 'statusFilter' => $statusFilter,

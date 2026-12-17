@@ -71,8 +71,7 @@
             };
         }
 
-        function scrollable(node, axis) {
-            const style = getComputedStyle(node);
+        function scrollable(node, axis, style = getComputedStyle(node)) {
             return (node === root || /auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)) &&
                 (axis === 'y' ? node.scrollHeight > node.clientHeight + 1 : node.scrollWidth > node.clientWidth + 1);
         }
@@ -106,12 +105,20 @@
                 // The browser scrolls the viewport through scrollingElement even
                 // when the body supplies its overflow style.
                 if (node === document.body) node = root;
+                // Only walk clipping ancestors for actual scroll containers.
+                const style = getComputedStyle(node);
+                const canY = !next.y && scrollable(node, 'y', style);
+                const canX = !next.x && scrollable(node, 'x', style);
+                if (!canY && !canX) {
+                    node = node.parentElement;
+                    continue;
+                }
                 const rect = bounds(node);
-                if (!next.y && rect.bottom > rect.top && scrollable(node, 'y') &&
+                if (canY && rect.bottom > rect.top &&
                     (x === undefined || (x >= rect.right - 18 && x <= rect.right && y >= rect.top && y <= rect.bottom))) {
                     next.y = { node, axis: 'y' };
                 }
-                if (!next.x && rect.right > rect.left && scrollable(node, 'x') &&
+                if (canX && rect.right > rect.left &&
                     (y === undefined || (y >= rect.bottom - 18 && y <= rect.bottom && x >= rect.left && x <= rect.right))) {
                     next.x = { node, axis: 'x' };
                 }

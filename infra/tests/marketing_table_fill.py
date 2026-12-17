@@ -41,6 +41,21 @@ with sync_playwright() as pw:
     pager = page.locator('main .wb-record-pages')
     table = page.locator('main .wb-records table').first
     check_fill(page, pager, table)
+    result = page.locator('.wb-lead-list tbody tr:first-child td:first-child a').first.evaluate("""node=>{
+        const old=window.getComputedStyle;
+        let reads=0;
+        window.getComputedStyle=(...args)=>{reads++;return old(...args)};
+        try{node.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:500,clientY:360}));}
+        finally{window.getComputedStyle=old}
+        return reads
+    }""")
+    print("style reads per pointer move",result,flush=True)
+    assert 0 < result < 42
+    panel = page.locator('.wb-lead-panel')
+    rect = panel.bounding_box()
+    page.mouse.move(rect['x']+rect['width']-6,rect['y']+100)
+    expect(page.locator('.mail-scroll-handle[data-axis=y]')).to_be_visible(timeout=5000)
+    print("PASS vertical scroll handle")
     first = table.locator('tbody tr').first
     first.locator('.wb-tags-more').click()
     popup = first.locator('[popover]:popover-open')

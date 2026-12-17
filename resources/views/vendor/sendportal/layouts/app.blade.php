@@ -167,6 +167,6 @@
 <script defer src="{{ asset('workbench/people.js') }}"></script>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
-<script defer src="{{ asset('workbench/scroll.js') }}"></script>
-@if($workspace)<script defer src="{{ asset('js/workspace-activity.js') }}"></script>@endif
+<script defer src="{{ asset('workbench/scroll.js').'?v='.filemtime(public_path('workbench/scroll.js')) }}"></script>
+@if($workspace)<script defer src="{{ asset('js/workspace-activity.js').'?v='.filemtime(public_path('js/workspace-activity.js')) }}"></script>@endif
 @endsection

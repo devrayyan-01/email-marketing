@@ -20,6 +20,31 @@ const panelStatus = analytics ? status : document.getElementById(overview ? 'ove
 const pageUpdates = !root && !panel ? liveWorkspacePage(document.getElementById('workspace-main')) : null;
 const context = root || panel || pageUpdates?.context;
 
+// Native lazy loading can request every authenticated preview in a scroll
+// panel. Observe the actual clipped rows, including after a tab or live update.
+if (campaigns) {
+    const load = img => {
+        img.src = img.dataset.previewSrc;
+        img.removeAttribute('data-preview-src');
+    };
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting || !target.isConnected || !target.dataset.previewSrc) continue;
+            observer.unobserve(target);
+            load(target);
+        }
+    }) : null;
+    const watchPreviews = () => {
+        observer?.disconnect();
+        for (const img of document.querySelectorAll('.campaign-thumbnail img[data-preview-src]')) {
+            if (observer) observer.observe(img);
+            else load(img);
+        }
+    };
+    document.addEventListener('workspace:records-updated', watchPreviews);
+    watchPreviews();
+}
+
 function updateReport(updated) {
     const current = document.getElementById(updated.id);
     const active = document.activeElement;
@@ -330,7 +355,7 @@ if (context) {
         }
     }
 
-    function refreshPanel(force = false) {
+    function refreshPanel(force = false, initial = false) {
         if (!panel || !panel.dataset.workspace || !connected) return;
         if (campaigns && campaignNavigating) { panelPending = true; return; }
         if (force) panelPending = true;
@@ -344,10 +369,20 @@ if (context) {
         const controller = new AbortController();
         panelRequest = controller;
 
+        const headers = {Accept: 'text/html'};
+        if (initial && (dashboard || campaigns) && panel.dataset.initialUser && panelRevision >= 0) {
+            headers['X-Initial-Panel'] = panel.dataset.initialUser + ':' + panelRevision;
+        }
         fetch(analytics ? panel.dataset.analyticsSnapshot : panel.dataset.snapshot, {
-            headers: {Accept: 'text/html'}, cache: 'no-store', signal: controller.signal,
+            headers, cache: 'no-store', signal: controller.signal,
         }).then(async (response) => {
             if (!response.ok) throw new Error('Snapshot unavailable');
+            if (response.status === 204 && headers['X-Initial-Panel']) {
+                if (generation !== panelGeneration || panel.dataset.workspace !== workspace) return;
+                if (requestedPanelRevision > panelRevision) panelPending = true;
+                else if (panelStatus) panelStatus.textContent = 'Live';
+                return;
+            }
             const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
             const selector = overview ? '.workbench-overview' : analytics ? '#analytics-content' : campaigns ? '#campaign-list-content' : '#reply-list';
             const updated = fragment.querySelector(selector + '[data-workspace]');
@@ -457,7 +492,7 @@ if (context) {
             const generation = ++subscription;
             connected = true;
             pageUpdates?.connect();
-            refreshPanel(true);
+            refreshPanel(true, generation === 1);
             if (!root) return;
             try {
                 const response = await fetch(root.dataset.snapshot, {
