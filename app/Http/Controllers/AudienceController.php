@@ -302,14 +302,26 @@ final class AudienceController extends Controller
         $form = DB::table('audience_forms')->where('public_id', $publicId)->where('active', true)->first();
         abort_unless($form, 404);
         $email = Str::lower(trim($data['email']));
-        $existing = DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email)->orderByDesc('id')->first();
-        if ($existing && $existing->status === 'confirmed' && Subscriber::where('workspace_id', $form->workspace_id)->where('email', $email)->whereNull('unsubscribed_at')->exists()) {
-            return view('audience.result', ['message' => 'You are already subscribed.']);
-        }
+        $result = view('audience.result', ['message' => 'Check your inbox for a confirmation link.']);
         $token = Str::random(64);
         $hash = hash('sha256', $token);
-        DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email)->where('status', 'pending')->update(['token_hash' => null, 'status' => 'expired', 'updated_at' => now()]);
-        DB::table('audience_consents')->insert([
+        $created = DB::transaction(function () use ($email, $form, $data, $request, $hash): bool {
+            // Serialize simultaneous requests even when this email has no consent row yet.
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$form->workspace_id.'|'.$email]);
+            if (DB::table('outreach_suppressions')->where('workspace_id', $form->workspace_id)->where('email', $email)->exists()) {
+                return false;
+            }
+            $consents = DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email);
+            $existing = (clone $consents)->latest('id')->first();
+            if ($existing?->status === 'confirmed' && Subscriber::where('workspace_id', $form->workspace_id)
+                ->where('email', $email)->whereNull('unsubscribed_at')->exists()) {
+                return false;
+            }
+            if ($existing?->status === 'pending' && Carbon::parse($existing->requested_at)->gt(now()->subMinutes(5))) {
+                return false;
+            }
+            $consents->where('status', 'pending')->update(['token_hash'=>null, 'status'=>'expired', 'updated_at'=>now()]);
+            DB::table('audience_consents')->insert([
                 'form_id' => $form->id, 'email' => $email,
                 'source_message_id' => SignupAttribution::source($request->input('signup_ref'), $form, $email),
                 'workspace_id' => $form->workspace_id,
@@ -326,6 +338,11 @@ final class AudienceController extends Controller
                 'updated_at' => now(),
                 'created_at' => now(),
             ]);
+            return true;
+        });
+        if (!$created) {
+            return $result;
+        }
         $service = EmailService::where('workspace_id', $form->workspace_id)->findOrFail($form->email_service_id);
         $link = route('audience.public.confirm', $token);
         $options = (new MessageOptions())
@@ -334,8 +351,15 @@ final class AudienceController extends Controller
             ->setFromName($form->from_name)
             ->setSubject('Confirm your subscription')
             ->setBody('<p>Please confirm your subscription by opening this link:</p><p><a href="'.e($link).'">Confirm subscription</a></p>');
-        $sender->testService($form->workspace_id, $service, $options);
-        return view('audience.result', ['message' => 'Check your inbox for a confirmation link.']);
+        try {
+            $sender->testService($form->workspace_id, $service, $options);
+        } catch (\Throwable $error) {
+            DB::table('audience_consents')->where('token_hash', $hash)->where('status', 'pending')
+                ->update(['status'=>'expired', 'token_hash'=>null, 'updated_at'=>now()]);
+            throw $error;
+        }
+
+        return $result;
     }
 
     public function confirm(Request $request, string $token): View
@@ -346,6 +370,8 @@ final class AudienceController extends Controller
             abort_unless($record && $record->status === 'pending' && Carbon::parse($record->expires_at)->isFuture(), 404);
             $form = DB::table('audience_forms')->where('id', $record->form_id)->where('workspace_id', $record->workspace_id)->where('active', true)->first();
             abort_unless($form, 404);
+            abort_if(DB::table('outreach_suppressions')->where('workspace_id', $record->workspace_id)
+                ->where('email', $record->email)->exists(), 410);
             $subscriber = Subscriber::where('workspace_id', $record->workspace_id)->where('email', $record->email)->first();
             if (! $subscriber) {
                 $subscriber = new Subscriber(['email' => $record->email, 'first_name' => $record->first_name, 'last_name' => $record->last_name]);
