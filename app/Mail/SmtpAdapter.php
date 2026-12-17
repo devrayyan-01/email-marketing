@@ -13,11 +13,36 @@ use Symfony\Component\Mime\Email;
 
 final class SmtpAdapter extends BaseSmtpAdapter
 {
+    public function __construct(array $config = [], private readonly int $workspace = 0)
+    {
+        parent::__construct($config);
+    }
+
     protected function resolveMessage(string $subject, string $content, string $fromEmail, string $fromName, string $toEmail): Email
     {
+        $source = OutreachSenderContext::message();
+        if (config('delivery.external')) {
+            $policy = DeliveryPolicy::current();
+            $policy->service($this->workspace, $this->config);
+            $policy->envelope($this->workspace, $fromEmail, $toEmail, OutreachSenderContext::replyTo());
+            if ($source && ((int) $source->workspace_id !== $this->workspace || $source->recipient_email !== $toEmail)) {
+                throw new \DomainException('Mismatched campaign service or recipient.');
+            }
+            if (!$source && !OutreachSenderContext::isConfirmation() && !$policy->isPilotAddress($toEmail)) {
+                throw new \DomainException('Service and campaign tests require a pilot recipient.');
+            }
+        }
         $message = parent::resolveMessage($subject, $content, $fromEmail, $fromName, $toEmail);
         if ($replyTo = OutreachSenderContext::replyTo()) {
             $message->replyTo($replyTo);
+        }
+
+        if ($source) {
+            $url = route('delivery.unsubscribe', [$source->id, MessageReference::token($source, 'unsubscribe')]);
+            $headers = $message->getHeaders();
+            $headers->addIdHeader('Message-ID', MessageReference::id($source));
+            $headers->addTextHeader('List-Unsubscribe', '<'.$url.'>');
+            $headers->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
         }
 
         return $message;
@@ -39,7 +64,7 @@ final class SmtpAdapter extends BaseSmtpAdapter
         };
 
         $dsn = new Dsn($scheme, $this->config['host'], $this->config['username'] ?? null,
-            $this->config['password'] ?? null, $port, ['require_tls' => in_array($encryption, ['tls', 'starttls'], true)]);
+            $this->config['password'] ?? null, $port, ['timeout' => 12, 'require_tls' => $scheme === 'smtps' || in_array($encryption, ['tls', 'starttls'], true)]);
         return $this->transport = (new EsmtpTransportFactory())->create($dsn);
     }
 }

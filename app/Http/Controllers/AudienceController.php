@@ -352,7 +352,7 @@ final class AudienceController extends Controller
             ->setSubject('Confirm your subscription')
             ->setBody('<p>Please confirm your subscription by opening this link:</p><p><a href="'.e($link).'">Confirm subscription</a></p>');
         try {
-            $sender->testService($form->workspace_id, $service, $options);
+            \App\Mail\OutreachSenderContext::confirmation(fn () => $sender->testService($form->workspace_id, $service, $options));
         } catch (\Throwable $error) {
             DB::table('audience_consents')->where('token_hash', $hash)->where('status', 'pending')
                 ->update(['status'=>'expired', 'token_hash'=>null, 'updated_at'=>now()]);

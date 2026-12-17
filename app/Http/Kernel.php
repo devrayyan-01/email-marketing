@@ -38,6 +38,7 @@ class Kernel extends HttpKernel
             // \Illuminate\Session\Middleware\AuthenticateSession::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\PreventRequestForgery::class,
+            \App\Http\Middleware\ManageDelivery::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
 

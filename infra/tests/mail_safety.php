@@ -66,6 +66,64 @@ try {
     $pending->update(['requested_at'=>now()->subDay()]);
     $signup();
     checkMail($stub->calls === 1, 'suppressed lead receives no confirmations');
+    $sent = Message::query()->whereNotNull('sent_at')->whereHas('subscriber', fn ($query) =>
+        $query->whereNull('unsubscribed_at'))->firstOrFail();
+    $smtp = new App\Mail\SmtpAdapter(['host'=>'mailpit','port'=>1025]);
+    $build = fn () => (new ReflectionMethod($smtp, 'resolveMessage'))->invoke($smtp,
+        'Test', '<p>Hi</p>', 'news@example.test', 'QA', $sent->recipient_email);
+    $mail = App\Mail\OutreachSenderContext::withReplyTo(null, $build, $sent);
+    $headers = $mail->getHeaders();
+    checkMail($headers->has('List-Unsubscribe-Post') && $headers->has('List-Unsubscribe')
+        && $headers->has('Message-ID'), 'campaign has one-click headers and correlation');
+    checkMail(!$build()->getHeaders()->has('List-Unsubscribe'), 'no header leakage to confirmation mail');
+    if (!$headers->has('List-Unsubscribe')) exit(1);
+    if (!Illuminate\Support\Facades\Schema::hasColumn('outreach_events','provider_reference')) {
+        DB::statement('CREATE TEMP TABLE outreach_events (LIKE public.outreach_events INCLUDING ALL) ON COMMIT DROP');
+        (require $root.'/database/migrations/2026_12_21_000001_index_provider_references.php')->up();
+    }
+    DB::statement('CREATE TEMP TABLE delivery_permissions (workspace_id bigint, subscriber_id bigint, email varchar, consented_at timestamp, evidence varchar) ON COMMIT DROP');
+    $testLead = DB::table('sendportal_subscribers')->insertGetId([
+        'workspace_id'=>$space, 'email'=>'p'.$email, 'hash'=>(string)Str::uuid(), 'created_at'=>now(), 'updated_at'=>now(),
+    ]);
+    $contact = new Message(['workspace_id'=>$space,'subscriber_id'=>$testLead,'recipient_email'=>'p'.$email]);
+    checkMail(!App\Mail\Permission::confirmed($contact), 'lead import alone is not consent');
+    DB::table('delivery_permissions')->insert(['workspace_id'=>$space, 'subscriber_id'=>$testLead, 'email'=>'p'.$email]);
+    checkMail(App\Mail\Permission::confirmed($contact), 'documented permission matches the original address');
+    $contact->recipient_email = 'other@example.test';
+    checkMail(!App\Mail\Permission::confirmed($contact), 'permission never transfers to another address');
+    $ref = $headers->get('Message-ID')->getId();
+    $secret = bin2hex(random_bytes(32));
+    config(['outreach.webhook_secret'=>$secret, 'delivery.external'=>true]);
+    $sendEvent = function ($payload, $role='events') use ($secret, $sent, $app) {
+        $raw = json_encode($payload, JSON_THROW_ON_ERROR);
+        $key = hash_hmac('sha256', $role.':'.$sent->workspace_id, $secret);
+        $ts = (string)time();
+        $request = Request::create('/api/outreach/events','POST',[],[],[],[
+            'CONTENT_TYPE'=>'application/json','HTTP_ACCEPT'=>'application/json',
+            'HTTP_X_OUTREACH_TIMESTAMP'=>$ts,
+            'HTTP_X_OUTREACH_SIGNATURE'=>hash_hmac('sha256',$ts.'.'.$raw,$key),
+        ],$raw);
+        return $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request);
+    };
+    $payload = ['provider'=>'QA','event_id'=>$uuid,'event_type'=>'delivered','workspace_id'=>$sent->workspace_id,
+        'message_reference'=>$ref, 'provider_reference'=>$uuid.'@relay.test','recipient'=>$sent->recipient_email,'occurred_at'=>now()->toIso8601String()];
+    checkMail($sendEvent($payload,'replies')->getStatusCode() === 401, 'mailbox key cannot forge delivery events');
+    checkMail($sendEvent(['workspace_id'=>$sent->workspace_id+1]+$payload)->getStatusCode() === 401, 'event signature scoped to workspace');
+    checkMail($sendEvent(['recipient'=>'wrong@example.test']+$payload)->getStatusCode() === 404, 'mismatched recipient rejected');
+    checkMail($sendEvent($payload)->getStatusCode() === 200 && str_contains($sendEvent($payload)->getContent(),'duplicate'), 'signed event matched once');
+    $reply = ['message_reference'=>$uuid.'@relay.test','event_id'=>'reply-'.$uuid,'event_type'=>'reply','reply_from'=>$sent->recipient_email,'reply_text'=>'Yes']+$payload;
+    checkMail($sendEvent($reply,'replies')->getStatusCode() === 200 && DB::table('outreach_replies')
+        ->where('workspace_id',$sent->workspace_id)->where('email',strtolower($sent->recipient_email))->exists(), 'reply maps to the lead');
+    config(['delivery.external'=>false]);
+    $url = trim($headers->get('List-Unsubscribe')->getBodyAsString(), '<>');
+    $call = function ($url, $method='POST', $data=['List-Unsubscribe'=>'One-Click']) use ($app) {
+        $request = Request::create($url,$method,$data);
+        return $app->make(Illuminate\Contracts\Http\Kernel::class)->handle($request)->getStatusCode();
+    };
+    checkMail($call($url,'GET') === 405 && $call($url,'POST',[]) === 422
+        && $call($url.'a') === 404 && !$sent->subscriber->fresh()->unsubscribed_at, 'link scans and bad tokens have no effect');
+    checkMail($call($url) === 204 && $call($url) === 204 && $sent->fresh()->unsubscribed_at
+        && $sent->subscriber->fresh()->unsubscribed_at, 'one-click unsubscribe is stateless and idempotent');
 } finally {
     DB::rollBack();
 }

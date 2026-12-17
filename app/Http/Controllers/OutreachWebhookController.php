@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Mail\MessageReference;
 use App\Outreach\WebhookSignature;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,17 @@ final class OutreachWebhookController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        $valid = (new WebhookSignature((string) config('outreach.webhook_secret')))->valid(
+        abort_if(strlen($request->getContent()) > 1500000, 413);
+        $external = config('delivery.external');
+        $secret = (string) config('outreach.webhook_secret');
+        $data = $request->json()->all();
+        if ($external) {
+            $workspace = $data['workspace_id'] ?? null;
+            abort_unless(is_int($workspace) && $workspace > 0 && strlen($secret) >= 32, 401);
+            $scope = ($data['event_type'] ?? '') === 'reply' ? 'replies' : 'events';
+            $secret = hash_hmac('sha256', $scope.':'.$workspace, $secret);
+        }
+        $valid = (new WebhookSignature($secret))->valid(
             $request->getContent(),
             (string) $request->header('X-Outreach-Timestamp', ''),
             (string) $request->header('X-Outreach-Signature', '')
@@ -25,11 +36,14 @@ final class OutreachWebhookController extends Controller
             return response()->json(['error' => 'Invalid signature'], 401);
         }
 
-        $input = Validator::make($request->json()->all(), [
+        $input = Validator::make($data, [
             'provider' => ['required', 'string', 'max:80'],
             'event_id' => ['required', 'string', 'max:191'],
             'workspace_id' => ['required', 'integer', 'min:1'],
-            'message_id' => ['required', 'integer', 'min:1'],
+            'message_id' => [$external ? 'prohibited' : 'required', 'integer', 'min:1'],
+            'message_reference' => [$external ? 'required' : 'prohibited', 'string', 'max:255'],
+            'provider_reference' => ['sometimes', 'string', 'max:255'],
+            'recipient' => [$external ? 'required' : 'sometimes', 'email', 'max:255'],
             'event_type' => ['required', 'in:delivered,opened,clicked,reply,bounce,complaint,conversion'],
             'occurred_at' => ['required', 'date'],
             'reply_from' => ['exclude_unless:event_type,reply', 'nullable', 'email', 'max:255'],
@@ -37,12 +51,29 @@ final class OutreachWebhookController extends Controller
             'reply_text' => ['exclude_unless:event_type,reply', 'nullable', 'string', 'max:1000000'],
         ])->validate();
 
-        $message = Message::query()
-            ->whereKey($input['message_id'])
-            ->where('workspace_id', $input['workspace_id'])
-            ->first();
-        if (! $message) {
-            return response()->json(['error' => 'Message not found'], 404);
+        $query = Message::query()->where('workspace_id', $input['workspace_id']);
+        if ($external) {
+            $reference = trim($input['message_reference'], '<>');
+            $query->whereNotNull('sent_at');
+            if (preg_match('/^m([1-9]\d{0,17})\.[a-f0-9]{40}@/', $reference, $match)) {
+                $message = $query->whereKey($match[1])->first();
+                abort_unless($message && hash_equals(MessageReference::id($message), $reference), 404);
+            } else {
+                // Some relays rewrite Message-ID. A verified delivery can supply that alias.
+                $ids = DB::table('outreach_events')->where('workspace_id', $input['workspace_id'])
+                    ->where('provider_reference', $reference)->distinct()->limit(2)->pluck('message_id');
+                abort_unless($ids->count() === 1, 404);
+                $message = $query->whereKey($ids->first())->first();
+            }
+            abort_unless($message && strcasecmp($message->recipient_email, $input['recipient']) === 0, 404);
+            if ($input['event_type'] === 'reply') {
+                abort_unless(strcasecmp($input['reply_from'] ?? '', $message->recipient_email) === 0, 404);
+            }
+            $input['event_id'] = hash('sha256', json_encode([$input['workspace_id'], $input['event_type'],
+                $input['event_id'], $message->id], JSON_THROW_ON_ERROR));
+        } else {
+            $message = $query->whereKey($input['message_id'])->first();
+            if (!$message) return response()->json(['error'=>'Message not found'], 404);
         }
 
         $occurredAt = CarbonImmutable::parse($input['occurred_at'])->utc();
@@ -56,7 +87,11 @@ final class OutreachWebhookController extends Controller
             if (in_array($input['event_type'], ['reply', 'bounce', 'complaint'], true)) {
                 DB::table('outreach_quota_lock')->where('id', 1)->lockForUpdate()->first();
             }
-            $new = DB::table('outreach_events')->insertOrIgnore([
+            $alias = [];
+            if (config('delivery.external') && $input['event_type'] === 'delivered' && isset($input['provider_reference'])) {
+                $alias['provider_reference'] = trim($input['provider_reference'], '<>');
+            }
+            $new = DB::table('outreach_events')->insertOrIgnore($alias + [
                 'provider' => $input['provider'],
                 'external_event_id' => $input['event_id'],
                 'workspace_id' => $message->workspace_id,

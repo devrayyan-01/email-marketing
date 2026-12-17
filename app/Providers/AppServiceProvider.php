@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Sendportal\Base\Http\Controllers\Subscribers\SubscribersImportController::class, \App\Http\Controllers\CountryImportController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\Subscriptions\SubscriptionsController::class, \App\Http\Controllers\SubscriptionController::class);
         $this->app->bind(\Sendportal\Base\Services\Content\MergeContentService::class, \App\Mail\SafeContent::class);
+        $this->app->bind(MailAdapterFactory::class, \App\Mail\WorkspaceMailFactory::class);
         $this->app->bind(DispatchMessage::class, DispatchSubscribedMessage::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\DashboardController::class, \App\Http\Controllers\PerformanceDashboardController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\Campaigns\CampaignsController::class, \App\Http\Controllers\CampaignWorkbenchController::class);
@@ -86,6 +87,27 @@ class AppServiceProvider extends ServiceProvider
                 ->get()->keyBy('id');
             $view->with('outcomes', $outcomes);
         });
+        if (config('delivery.external')) {
+            view()->composer(['sendportal::email_services.create','sendportal::email_services.edit'], static function ($view) {
+                $view->with('emailServiceTypes', collect([EmailServiceType::SMTP=>'SMTP']));
+                if ($service = $view->getData()['emailService'] ?? null) {
+                    $copy = clone $service;
+                    $copy->settings = array_intersect_key($service->settings, array_flip(['host','port','username','encryption']));
+                    $view->with('emailService', $copy);
+                }
+            });
+            \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, static function ($event) {
+                $policy = \App\Mail\DeliveryPolicy::current();
+                $settings = config('mail.mailers.smtp');
+                if (!\App\Mail\DeliveryPolicy::publicName((string) $settings['host'])
+                    || !$settings['username'] || !$settings['password'] || !$settings['require_tls']) {
+                    throw new \DomainException('Configure authenticated system SMTP before sending account mail.');
+                }
+                foreach (array_merge($event->message->getTo(), $event->message->getCc(), $event->message->getBcc()) as $address) {
+                    $policy->recipient($address->getAddress());
+                }
+            });
+        }
         Paginator::useBootstrap();
         Paginator::defaultView('workbench.record-pages');
         MailAdapterFactory::$adapterMap[EmailServiceType::SMTP] = SmtpAdapter::class;

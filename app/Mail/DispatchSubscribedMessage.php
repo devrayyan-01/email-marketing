@@ -90,7 +90,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
                 ['sent_count' => $minuteCount + 1]
             );
 
-            $id = OutreachSenderContext::withReplyTo($sender?->reply_to, fn (): ?string => parent::handle($fresh));
+            $id = OutreachSenderContext::withReplyTo($sender?->reply_to, fn (): ?string => parent::handle($fresh), $fresh);
             DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->delete();
             if ($id !== null) {
                 DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)
@@ -99,7 +99,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
             }
 
             return $id;
-        }, 3);
+        });
     }
 
     protected function isValidMessage(Message $message): bool
@@ -114,6 +114,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
                 ->where('workspace_id', $message->workspace_id)
                 ->where('email', strtolower(trim($message->recipient_email)))
                 ->exists()
+            && (!config('delivery.external') || Permission::confirmed($message))
             && $this->sequenceMaySend($message)
             && $this->welcomeMaySend($message)
             && app(CampaignApprovalGate::class)->canDispatch($message);
@@ -122,6 +123,12 @@ final class DispatchSubscribedMessage extends DispatchMessage
     protected function getMergedContent(Message $message): string
     {
         $html = SignupAttribution::decorate(parent::getMergedContent($message), $message);
+        if (config('delivery.external')) {
+            $remove = route('sendportal.subscriptions.unsubscribe', $message->hash);
+            if (!str_contains($html, $remove)) {
+                $html .= '<p><a href="'.e($remove).'">Unsubscribe</a></p>';
+            }
+        }
         $message->submitted_html = $html;
         // MarkAsSent persists this field and the transport ID on the same instance.
         return $html;

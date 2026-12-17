@@ -57,6 +57,10 @@ class RouteServiceProvider extends ServiceProvider
             return response('', $status, ['Cache-Control' => 'no-store']);
         });
 
+        Route::post('/mail/unsubscribe/{id}/{token}', \App\Http\Controllers\OneClickController::class)
+            ->where(['id'=>'[1-9][0-9]{0,17}', 'token'=>'[a-f0-9]{40}'])
+            ->middleware('throttle:300,1')->name('delivery.unsubscribe');
+
         $this->mapApiRoutes();
 
         $this->mapWebRoutes();
