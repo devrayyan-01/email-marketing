@@ -16,7 +16,7 @@
         <h2 class="wb-detail-title" id="subscriber-profile-title">{{ $subscriber->email }}</h2>
         <div class="wb-inline-actions">
             <span>{{ $subscriber->full_name }}</span>
-            <span>{{ $subscriber->unsubscribed_at ? __('Unsubscribed') : __('Subscribed') }}
+            <span>{{ $subscriber->unsubscribed_at ? __('Unsubscribed') : ($subscriber->outreach_only ? __('Cold outreach') : __('Newsletter')) }}
                 {{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}</span>
             @if($subscriber->unsubscribed_at && isset(\Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id]))
                 <span>{{ \Sendportal\Base\Models\UnsubscribeEventType::$types[$subscriber->unsubscribe_event_id] }}</span>

@@ -42,7 +42,8 @@ if (!in_array('--bootstrap', $argv, true)) {
     $checks['live mode selected'] = $mode === 'live';
     $checks['provider authentication and feedback verified by operator'] = ($rules['feedback_verified'] ?? false) === true
         && ($rules['authentication_verified'] ?? false) === true;
-    $checks['test recipient configured'] = !empty($rules['pilot']);
+    $checks['workspace live mode selected'] = DB::table('workspaces')->where('delivery_mode', 'live')
+        ->whereIn('id', EmailService::query()->select('workspace_id'))->exists();
     $checks['campaign service exists'] = EmailService::query()->exists();
     $checks['system mail configured'] = DeliveryPolicy::publicName((string) config('mail.mailers.smtp.host'))
         && config('mail.mailers.smtp.require_tls') && config('mail.mailers.smtp.username') && config('mail.mailers.smtp.password')

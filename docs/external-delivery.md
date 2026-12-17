@@ -66,7 +66,9 @@ The preflight is read-only. Exit 1 and BLOCKED are expected before connection. B
 
 4. As the workspace owner open **Email services → Create Email Service → SMTP**. Use the exact approved host and port. Set Encryption to **tls** for STARTTLS, **smtps** for implicit TLS, or **oauth2** as described below. Save the username and SMTP credential. Re-enter the credential when editing. Repeat for each service. Choose the appropriate service in campaigns and signup forms.
 5. Under **Outreach → Sender profiles** add the approved From and Reply-To. Assign it to the campaign. Without a separate Reply-To, replies return to the From address. Verify where they actually arrive.
-6. When authorized for controlled tests, change mode to **pilot**. All recipients including account and signup emails must be in the pilot list. Use **Email services → Test** with your approved addresses. Service and campaign test buttons remain restricted to pilot addresses even in live mode.
+6. Choose the server limit in the private policy. **disabled** stops external handoffs. **pilot** permits approved test addresses only. **live** requires verified sender authentication and feedback. A live-capable server supports both Test and Live. The owner can go straight to Live without testing in the app. A pilot list is optional for direct Live, but necessary for Test and for the individual service or campaign test buttons.
+
+7. Sign in as the workspace owner. Open **Email services**, choose **Off**, **Test** or **Live** under **Workspace delivery**, and select **Save mode**. New workspaces start Off. This setting covers workspace SMTP, including campaigns, outreach and signup confirmations. Account mail follows the server policy separately. Local previews show external sending off and cannot enable it. Changes affect queued mail at handoff. Check the queue before changing modes, including when restoring a disabled server policy, because saved workspace choices persist.
 
 ### OAuth when required
 
@@ -129,31 +131,33 @@ For SES, enable original headers and use `--ses` with the **verified inner notif
 
 Accept recorded or duplicate as acknowledgment. Retry temporary failures and 429 with backoff and the same event ID. Investigate 401, 404 and 422. Never invent delivery, reply, conversion or permission data.
 
-## 4. Record permission and test a campaign
+## 4. Choose recipients and authorize delivery
 
-**Who can grant permission?** The recipient gives permission to receive marketing. The operator records it. The owner separately authorizes delivery for the installation. Assigning a lead status, list or tag does not capture consent. Changing a policy file cannot override a suppression.
+**Lead status** describes sales qualification. It defaults to Qualified. A CSV can mark every included lead Qualified or Unqualified, including existing matches. **New contacts** selects Cold outreach or Newsletter for new rows only. A matching address keeps its current subscription and opt-out state.
+
+**Cold outreach** is for introductions through an Outreach sequence where appropriate. **Newsletter** is for people who subscribed. A newsletter can be their first email. A list type filters targeting without changing the subscription of a member on any list. Existing lists remain Mixed. A separate evidence file is optional. The application cannot determine whether a recipient or provider permits a particular message. Check the applicable rules before sending.
 
 For new leads, open **Templates → Signup forms**, create a form that describes the emails you plan to send and share its public URL. The person must submit it and confirm via email. The app records the request, consent text and confirmation. A pending form is insufficient. A lead who opted out should confirm a fresh request themselves.
 
-For existing leads, prepare a private CSV from actual consent records. Here is a fictional example.
+For optional recordkeeping, prepare a private CSV from actual consent records. Here is a fictional example.
 
 ```csv
 email,consented_at,evidence
 person@example.test,2026-01-01T10:00:00Z,newsletter-form-4821
 ```
 
-The example domain is blocked from external delivery. Keep the actual evidence for that reference. If you have no record of consent, invite people to sign up on your website. There is no bulk permission override in the web interface.
+The example domain is blocked from external delivery. Keep the actual evidence for that reference in a protected system.
 
-1. Create a signup form, use an approved pilot address, then confirm the email. Verify the lead, tag and consent. Importing addresses alone does not grant marketing permission. For documented prior permission, use the operator command below after importing those leads. Keep proof in a protected system and use a reference in the evidence column. The CSV header is `email,consented_at,evidence` with a UTC timestamp such as `2026-12-01T10:00:00Z`. The first run validates all rows. The second writes them. Neither changes subscription or suppression status.
+The following optional commands validate records, then store them. Neither changes subscription, suppression or delivery eligibility. Use UTC for consented_at.
 
 ```sh
 marketing exec -T backend php artisan delivery:permissions 1 < permission.csv
 marketing exec -T backend php artisan delivery:permissions 1 --apply < permission.csv
 ```
 
-2. Create a pilot list and target only that list. Build the first email and its follow-up in Outreach. Set a delay longer than the reply polling interval. Review the final audience, links, From, Reply-To, service and time zone. Get approval where required.
-3. Check public assets, confirmation, unsubscribe and landing links from outside the host. Inspect delivered headers. Confirm a direct reply stops the sequence, a complaint and permanent bounce suppress future mail, and an unsubscribed lead receives no follow-up. Use provider simulators for adverse events. Check other pilot leads continue as intended.
-4. Review Jobs, failed jobs, scheduled campaigns, welcome steps and active enrollments before changing modes. The daily and per-minute campaign limits default to 100 and 10 across workspaces. System and confirmation messages are separate. Monitor provider quotas too.
-5. Only after actual authentication and feedback tests pass, record those two operator confirmations as true. Leave pilot mode active until the owner authorizes a live batch. On authorization switch to live and run preflight again before scheduling. Start small and review provider results. Only the receiving inbox can confirm placement.
+1. For an optional test run, choose Test, confirm a signup using an approved test address and target a list containing only your approved test addresses. Review the audience, From, Reply-To, links, service, time zone and any required campaign approval. Test mode blocks other recipients without redirecting their messages. Use the individual Test buttons for previews.
+2. Check public assets, confirmation, unsubscribe and landing links. Verify complaints, hard bounces and reply stops using controlled fixtures or provider test tools.
+3. Review jobs, failed jobs, scheduled campaigns, welcome steps and active enrollments before changing modes. Default campaign limits are 100 per day and 10 per minute across workspaces. Check provider quotas too.
+4. After verifying sender authentication and feedback, set both operator confirmations to true and the server limit to live. Choose Live and Save mode in Email services. Run preflight again before scheduling. Start small and review results. Switching to Live does not create a campaign.
 
 **Emergency stop** — Atomically replace the policy with `{"mode":"disabled"}`. New handoffs stop. An in-flight or provider-accepted email cannot be recalled. Pause automation, investigate failures, reconcile uncertain SMTP outcomes against the provider and review pending jobs before re-enabling. Do not blindly retry a batch. Restore code and database from a matched backup in isolation for rollback.

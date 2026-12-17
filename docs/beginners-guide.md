@@ -37,7 +37,7 @@ The example sender marked **Demo** is a sample. Configure your own identity befo
 
 ## 4. Add leads and honor consent
 
-Open **Leads** to see the people in the current workspace. Choose **Add lead** to open the form for an individual. Enter the name and email carefully. Select **Subscribed** only with permission and choose **Save**. Open a row to see lead details and message history. Use the **Import / export** menu for a CSV import or export when you have many records. Review the imported fields and a few resulting records before targeting them.
+Open **Leads** to see the people in the current workspace. Choose **Add lead** to open the form for an individual. Enter the name and email carefully. Choose **Cold outreach** for a first introduction or **Newsletter (subscribed)** for someone who already signed up. Choose **Save**. Open a row to see lead details and message history. Use the **Import / export** menu for a CSV import or export when you have many records. New leads start as **Qualified**. On a CSV upload, choose **Qualified** or **Unqualified** under **Lead status**. This applies to every row, including matching existing leads. Other leads and existing opt-outs stay unchanged. **New contacts** sets the email type only on new rows. Split mixed imports into separate files. Review the imported fields and a few resulting records before targeting them.
 
 Only add people to marketing audiences when you have permission to email them. A public signup form requests that permission and asks the person to confirm by email. A confirmed signup can add the lead to its list and start welcome messages. An unsubscribe changes the lead's email eligibility. Later campaign and sequence sends skip opted-out or suppressed addresses, including a person who opts out after a send has been queued.
 
@@ -48,10 +48,16 @@ Use **Create status** on Leads for labels such as New inquiry or Customer. Choos
 A list is useful for a known group such as newsletter readers. A segment narrows a source list using saved rules, such as an email domain. The audience shown in a campaign should always be checked before sending because membership and eligibility can change.
 
 1. Open **Leads**, then **Lists and tags**, and choose **Create list**. You can also open **Audience tools**, then **Audience lists**.
-2. Name the list. Search existing leads by name or email. Select the people you want, or select matching people and remove exceptions. Save.
+2. Name the list. Choose **Cold outreach**, **Newsletter** or **Mixed**. Search existing leads by name or email. Select the people you want, or select matching people and remove exceptions. Save.
 3. To narrow that list, open **Audience tools**, choose **Create segment**, select the source list and add the available rule. Save it.
 4. Choose **Refresh members** when you need the saved segment to reflect current lead data.
-5. Use **Target list** or **Target segment** on the group to start a campaign draft with that audience selected.
+5. For a newsletter, choose **Target list** to start a campaign draft. Only newsletter leads are included. For a cold list, choose a sequence and **Enroll list**. An active sequence can queue its first message as soon as it is due. A paused sequence lets you review the steps first.
+
+Changing a list type filters future targeting and preserves each member's individual subscription. A Cold outreach list selects cold leads for a sequence. A Newsletter list selects subscribers. Mixed lists allow either in sequences, while broadcast campaigns still exclude cold leads. Existing enrollments are separate. Pause the sequence before changing an active audience.
+
+**Example**. For 100 new prospects, upload the CSV as Qualified and Cold outreach. Tag them with a cold list. In Outreach, create a paused sequence with a short introduction and a follow-up. Enroll the list and review recipients before activation. Link to a signup form for people who want regular updates. A confirmed signup changes the lead to Newsletter. Add that lead to a newsletter list through the form's tag. An unsubscribe or suppression blocks future sends.
+
+On a connected installation the workspace owner opens **Email services**, selects **Off**, **Test** or **Live**, then chooses **Save mode**. Test accepts only approved test addresses. Live can be selected directly once the server permits it. Check scheduled work first. Local preview mail stays inside the test system.
 
 A lead may belong to more than one list. A segment only includes eligible members matching its rule. **Target list** and **Target segment** create a draft, so you still have time to check the recipient preview. Use an internal test list first if you are learning the workflow.
 

@@ -22,7 +22,7 @@ final class SmtpAdapter extends BaseSmtpAdapter
     {
         $source = OutreachSenderContext::message();
         if (config('delivery.external')) {
-            $policy = DeliveryPolicy::current();
+            $policy = DeliveryPolicy::forWorkspace($this->workspace);
             $policy->service($this->workspace, $this->config);
             $policy->envelope($this->workspace, $fromEmail, $toEmail, OutreachSenderContext::replyTo());
             if ($source && ((int) $source->workspace_id !== $this->workspace || $source->recipient_email !== $toEmail)) {

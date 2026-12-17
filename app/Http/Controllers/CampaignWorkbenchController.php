@@ -22,6 +22,7 @@ final class CampaignWorkbenchController extends CampaignsController
         $view = parent::create();
         if (!request()->has('target_list')) return $view;
         $target = Tag::where('workspace_id', Sendportal::currentWorkspaceId())->findOrFail(request()->integer('target_list'));
+        abort_if($target->purpose === 'cold', 422, 'Cold lists use Outreach sequences.');
         return view('workbench.targeted-campaign', $view->getData() + ['target' => $target]);
     }
 
@@ -31,6 +32,7 @@ final class CampaignWorkbenchController extends CampaignsController
         $workspace = Sendportal::currentWorkspaceId();
         $campaign = DB::transaction(function () use ($request, $workspace) {
             $target = Tag::where('workspace_id', $workspace)->lockForUpdate()->findOrFail($request->integer('target_list'));
+            abort_if($target->purpose === 'cold', 422, 'Cold lists use Outreach sequences.');
             $attributes = $request->validated();
             $attributes['is_open_tracking'] = $request->boolean('is_open_tracking');
             $attributes['is_click_tracking'] = $request->boolean('is_click_tracking');

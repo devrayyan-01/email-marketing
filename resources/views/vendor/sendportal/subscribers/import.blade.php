@@ -5,7 +5,7 @@
 @endpush
 
 @section('heading')
-    {{ __('Import Subscribers') }}
+    {{ __('Import leads') }}
 @stop
 
 @section('content')
@@ -60,6 +60,13 @@
                 @csrf
 
                 <x-sendportal.file-field name="file" :label="__('File')" required="required" />
+
+                <x-sendportal.select-field name="qualification" :label="__('Lead status')"
+                    :options="\App\Services\LeadQualification::OPTIONS" :value="old('qualification', 'qualified')" />
+
+                <x-sendportal.select-field name="contact_type" :label="__('New contacts')"
+                    :options="['prospect'=>'Cold outreach', 'subscribed'=>'Newsletter (subscribed)']"
+                    :value="old('contact_type', 'prospect')" />
 
                 <x-sendportal.select-field name="tags[]" :label="__('Tags')" :options="$tags" multiple />
 

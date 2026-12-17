@@ -76,6 +76,7 @@ final class AnalyticsRecordsController extends Controller
         } else {
             $event = $type === 'subscribed' ? 'created_at' : 'unsubscribed_at';
             $query = DB::table('sendportal_subscribers')->select('id', 'email');
+            if ($type === 'subscribed') $query->where('outreach_only', false);
         }
         $dateField = $messages && isset($filters['basis']) ? 'sent_at' : $event;
         if (!$combined) $query->where('workspace_id', $workspace)->whereNotNull($event);

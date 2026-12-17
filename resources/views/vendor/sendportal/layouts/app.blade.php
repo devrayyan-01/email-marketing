@@ -169,6 +169,9 @@
                     @endforeach
                 </nav>
             @endif
+            @if(request()->routeIs('sendportal.email_services.index') && auth()->user()->ownsCurrentWorkspace())
+                @include('workbench.delivery-mode')
+            @endif
             @yield('content')
         </main>
     </div>

@@ -97,7 +97,7 @@ Once the consent, unsubscribe, bounce and complaint processes work, open **Accou
 
 ## Application connection
 
-**For a new deployment**, use [the external delivery runbook](external-delivery.md) for the current host settings, workspace controls, permission import, OAuth, IMAP and signed event format. It supersedes the earlier PDF instructions for external connections.
+**For a new deployment**, use [the external delivery runbook](external-delivery.md) for the current host settings, workspace Off, Test and Live choices, optional permission records, OAuth, IMAP and signed event format. It supersedes the earlier PDF instructions for external connections.
 
 **Current installation** — The backend runs on a private Docker network. Its default SMTP destination is Mailpit on 127.0.0.1, port 1025. The main and QA applications use local URLs. Adding provider credentials alone cannot enable external delivery.
 

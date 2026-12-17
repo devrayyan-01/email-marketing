@@ -40,6 +40,7 @@ $policy = ['mode'=>'pilot','pilot'=>[$recipient],'workspaces'=>[1=>[
 $policy['workspaces'][1]['oauth2']['campaigns'] = ['username'=>'test','endpoint'=>'smtp.fixture.org:'.$port];
 config(['delivery.policy'=>'/tmp/test-policy.json']);
 file_put_contents(config('delivery.policy'), json_encode($policy));
+Illuminate\Support\Facades\DB::table('workspaces')->where('id',1)->update(['delivery_mode'=>'pilot']);
 $service = new EmailService();
 $service->workspace_id = 1;
 $service->type_id = EmailServiceType::SMTP;

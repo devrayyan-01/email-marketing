@@ -1,6 +1,14 @@
 # Email marketing system handoff
 
-Updated 16 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
+Updated 18 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
+
+## Latest targeting and delivery decisions
+
+- **Qualified / Unqualified** is the lead status. Qualified is the default. CSV selection applies to every row, including matching leads. No historical bulk reclassification runs.
+- **Cold outreach / Newsletter** is the email type. New contacts default to Cold outreach in Add lead and CSV import. Existing subscriptions survive re-import. No second evidence upload is required. Unsubscribed and suppressed leads remain blocked.
+- Set **List type** in either Lists and tags or Audience lists. Cold lists enroll prospects into outreach sequences. Newsletter lists select subscribers. Mixed preserves both groups for sequences. Broadcasts exclude cold contacts. Changing a list leaves individual subscriptions and existing enrollments unchanged.
+- The owner can save **Off**, **Test** or **Live** on Email services in an external installation. The installation policy sets the limit. Test is optional before Live. Check pending work first. No provider has been connected.
+- Apply the migrations and rebuild the backend before running new workers. See the [operator runbook](external-delivery.md) and [beginner guide](beginners-guide.md). The Markdown guides supersede earlier PDF instructions.
 
 ## Browser and load tests
 

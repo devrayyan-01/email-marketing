@@ -18,8 +18,9 @@
                 <div class="mr-2">
                     <select name="status" class="form-control form-control-sm">
                         <option value="all" {{ request('status') == 'all' ? 'selected' : '' }}>{{ __('All') }}</option>
+                        <option value="prospect" @selected(request('status') === 'prospect')>Cold outreach</option>
                         <option
-                            value="subscribed" {{ request('status') == 'subscribed' ? 'selected' : '' }}>{{ __('Subscribed') }}</option>
+                            value="subscribed" {{ request('status') == 'subscribed' ? 'selected' : '' }}>{{ __('Newsletter') }}</option>
                         <option
                             value="unsubscribed" {{ request('status') == 'unsubscribed' ? 'selected' : '' }}>{{ __('Unsubscribed') }}</option>
                     </select>
@@ -172,8 +173,10 @@
                         <td title="Since {{ \Sendportal\Base\Facades\Helper::displayDate($unsubscribed ?? $created)->format('d M Y') }}">
                             @if($unsubscribed)
                                 <span class="badge badge-danger">{{ __('Unsubscribed') }}</span>
+                            @elseif($subscriber->outreach_only)
+                                <span class="badge badge-secondary">Cold outreach</span>
                             @else
-                                <span class="badge badge-success">{{ __('Subscribed') }}</span>
+                                <span class="badge badge-success">{{ __('Newsletter') }}</span>
                             @endif
                         </td>
                         @if($deferControls)

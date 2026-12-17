@@ -38,7 +38,7 @@ final class AudienceController extends Controller
         $segments = DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderByDesc('id')->get();
         // Tag's default withCount issues a correlated count for every label.
         $tags = DB::table('sendportal_tags')->where('workspace_id', $workspaceId)
-            ->orderBy('name')->get(['id', 'name'])->keyBy('id');
+            ->orderBy('name')->get(['id', 'name', 'purpose'])->keyBy('id');
         $lists = \App\Support\TableViews::active() === 'lists';
         $ids = $segments->pluck('target_tag_id');
         $visible = $lists ? $tags->except($ids->all()) : $tags->only($ids->all());
@@ -205,10 +205,21 @@ final class AudienceController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    public function updatePurpose(Request $request, int $tag): RedirectResponse
+    {
+        $data = $request->validate(['purpose'=>['required', 'string', 'in:mixed,cold,newsletter']]);
+        $list = Tag::where('workspace_id', $this->workspaceId($request))->findOrFail($tag);
+        $list->purpose = $data['purpose'];
+        $list->save();
+
+        return back()->with('success', 'List type updated. Individual subscriptions are unchanged.');
+    }
+
     public function storeList(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required','string','max:120'], 'members' => ['nullable','string','max:100000'],
+            'purpose' => ['sometimes', 'required', 'in:mixed,cold,newsletter'],
             'lead_ids' => ['array'], 'lead_ids.*' => ['integer', 'min:1'],
             'all_matches' => ['boolean'], 'match_query' => ['nullable', 'string', 'max:255'],
             'except_ids' => ['array'], 'except_ids.*' => ['integer', 'min:1'],
@@ -229,6 +240,7 @@ final class AudienceController extends Controller
             $ids = array_merge($ids, $pasted->modelKeys());
             $tag = new Tag(['name' => $data['name']]);
             $tag->workspace_id = $workspace;
+            $tag->purpose = $data['purpose'] ?? 'mixed';
             $tag->save();
             if ($data['all_matches'] ?? false) {
                 // Keep the entire match set in SQL, including rows beyond the suggestion page.
@@ -386,6 +398,7 @@ final class AudienceController extends Controller
                 $subscriber->unsubscribed_at = null;
                 $subscriber->unsubscribe_event_id = null;
             }
+            $subscriber->outreach_only = false;
             $subscriber->save();
             $subscriber->tags()->syncWithoutDetaching([$form->tag_id]);
             DB::table('audience_consents')->where('id', $record->id)->update([

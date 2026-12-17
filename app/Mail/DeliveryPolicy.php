@@ -19,6 +19,36 @@ final class DeliveryPolicy
         return new self(is_array($rules) ? $rules : []);
     }
 
+    public function permitsMode(int $workspace, string $mode): bool
+    {
+        if ($mode === 'disabled') return true;
+        $profile = $this->rules['workspaces'][$workspace] ?? [];
+        if (empty($profile['endpoints']) || empty($profile['from'])) return false;
+
+        $server = $this->rules['mode'] ?? 'disabled';
+        if ($mode === 'pilot') {
+            return in_array($server, ['pilot', 'live'], true) && !empty($this->rules['pilot']);
+        }
+
+        return $mode === 'live' && $server === 'live' && $this->verified();
+    }
+
+    private function verified(): bool
+    {
+        return ($this->rules['feedback_verified'] ?? false) === true
+            && ($this->rules['authentication_verified'] ?? false) === true;
+    }
+
+    public static function forWorkspace(int $workspace): self
+    {
+        $server = self::current();
+        $mode = (string) \Illuminate\Support\Facades\DB::table('workspaces')->where('id', $workspace)->value('delivery_mode');
+        $rules = $server->rules;
+        $rules['mode'] = $server->permitsMode($workspace, $mode) ? $mode : 'disabled';
+
+        return new self($rules);
+    }
+
     public static function publicName(string $host): bool
     {
         return str_contains($host, '.') && !str_ends_with($host, '.')
@@ -68,8 +98,7 @@ final class DeliveryPolicy
     {
         $allowed = match ($this->rules['mode'] ?? null) {
             'pilot' => $this->isPilotAddress($to),
-            'live' => ($this->rules['feedback_verified'] ?? false) === true
-                && ($this->rules['authentication_verified'] ?? false) === true,
+            'live' => $this->verified(),
             default => false,
         };
         if (!$allowed || !filter_var($to, FILTER_VALIDATE_EMAIL)

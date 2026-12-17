@@ -25,7 +25,8 @@
                 <thead>
                 <tr>
                     <th>{{ __('Name') }}</th>
-                    <th>{{ __('Subscribers') }}</th>
+                    <th>Members</th>
+                    <th>List type</th>
                     <th>{{ __('Actions') }}</th>
                 </tr>
                 </thead>
@@ -39,8 +40,11 @@
                         </td>
                         <td>{{ $tag->subscribers_count }}</td>
                         <td>
+                            @include('workbench.list-type')
+                        </td>
+                        <td>
                             <div class="wb-inline-actions">
-                                <a class="btn btn-sm btn-light" href="{{ route('sendportal.campaigns.create', ['target_list' => $tag->id]) }}">Target list</a>
+                                @include('workbench.list-target')
                                 @include('sendportal::tags.partials.actions')
                             </div>
                         </td>

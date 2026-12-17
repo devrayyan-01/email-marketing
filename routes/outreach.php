@@ -21,6 +21,7 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class, OwnsCurrentWorks
         Route::post('senders', [OutreachController::class, 'storeSender'])->name('senders.store');
         Route::post('senders/{sender}/check-dns', [OutreachController::class, 'checkDns'])->name('senders.check-dns');
         Route::post('campaign-senders', [OutreachController::class, 'bindSender'])->name('campaign-senders.store');
+        Route::post('list-enrollments', [OutreachController::class, 'enrollList'])->name('lists.enroll');
         Route::post('sequences', [OutreachController::class, 'storeSequence'])->name('sequences.store');
         Route::get('sequences/{sequence}', [OutreachController::class, 'sequence'])->whereNumber('sequence')->name('sequences.show');
         Route::post('sequences/{sequence}/steps', [OutreachController::class, 'storeStep'])->name('steps.store');

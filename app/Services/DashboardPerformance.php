@@ -104,6 +104,7 @@ final class DashboardPerformance
     private function monthlyCounts(string $table, string $column, int $workspace, CarbonImmutable $start, CarbonImmutable $end): array
     {
         $rows = DB::table($table)
+            ->when($table === 'sendportal_subscribers' && $column === 'created_at', fn ($query) => $query->where('outreach_only', false))
             ->where('workspace_id', $workspace)
             ->where($column, '>=', $start)
             ->where($column, '<=', $end)

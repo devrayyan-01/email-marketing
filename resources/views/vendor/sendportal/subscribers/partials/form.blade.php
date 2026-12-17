@@ -10,7 +10,17 @@
 @endphp
 <x-sendportal.select-field name="country" :label="__('Country')" :options="$countryOptions" :value="$selectedCountry" />
 <x-sendportal.select-field name="tags[]" :label="__('Tags')" :options="$tags" :value="$selectedTags" multiple />
-<x-sendportal.checkbox-field name="subscribed" :label="__('Subscribed')" :checked="empty($subscriber->unsubscribed_at)" />
+@php
+    $contactType = !isset($subscriber) || $subscriber->outreach_only ? 'prospect' : 'subscribed';
+    $types = ['prospect'=>'Cold outreach', 'subscribed'=>'Newsletter (subscribed)', 'unsubscribed'=>'Unsubscribed'];
+    if (!empty($subscriber->unsubscribed_at)) {
+        $contactType = 'unsubscribed';
+        $types = ['unsubscribed'=>'Unsubscribed'];
+    }
+@endphp
+<x-sendportal.select-field name="contact_type" :label="__('Subscription')"
+    :options="$types"
+    :value="old('contact_type', $contactType)" />
 
 @push('css')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.12/dist/css/bootstrap-select.min.css">

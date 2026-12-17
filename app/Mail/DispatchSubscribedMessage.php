@@ -104,18 +104,21 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
     protected function isValidMessage(Message $message): bool
     {
-        return parent::isValidMessage($message)
-            && $message->subscriber()
-                ->where('workspace_id', $message->workspace_id)
-                ->where('email', $message->recipient_email)
-                ->whereNull('unsubscribed_at')
-                ->lockForUpdate()->first(['id']) !== null
+        if (!parent::isValidMessage($message)) {
+            return false;
+        }
+        $lead = $message->subscriber()
+            ->where('workspace_id', $message->workspace_id)
+            ->where('email', $message->recipient_email)
+            ->whereNull('unsubscribed_at')
+            ->lockForUpdate()->first(['id','outreach_only']);
+
+        return $lead !== null
             && ! DB::table('outreach_suppressions')
                 ->where('workspace_id', $message->workspace_id)
                 ->where('email', strtolower(trim($message->recipient_email)))
                 ->exists()
-            && (!config('delivery.external') || Permission::confirmed($message))
-            && $this->sequenceMaySend($message)
+            && $this->sequenceMaySend($message, (bool) $lead->outreach_only)
             && $this->welcomeMaySend($message)
             && app(CampaignApprovalGate::class)->canDispatch($message);
     }
@@ -134,16 +137,22 @@ final class DispatchSubscribedMessage extends DispatchMessage
         return $html;
     }
 
-    private function sequenceMaySend(Message $message): bool
+    private function sequenceMaySend(Message $message, bool $outreachOnly): bool
     {
         $enrollment = DB::table('outreach_sequence_messages as mapping')
             ->join('outreach_enrollments as enrollment', 'mapping.enrollment_id', '=', 'enrollment.id')
             ->join('outreach_sequences as sequence', 'sequence.id', '=', 'enrollment.sequence_id')
             ->where('mapping.message_id', $message->id)
-            ->select('enrollment.status', 'enrollment.workspace_id', 'sequence.active')
+            ->select('enrollment.subscriber_id', 'enrollment.status', 'enrollment.workspace_id', 'sequence.active')
             ->first();
 
-        return ! $enrollment || (
+        // Prospects can receive explicitly enrolled outreach, never a broadcast.
+        if (!$enrollment) {
+            return !$outreachOnly;
+        }
+
+        return (
+            (int) $enrollment->subscriber_id === (int) $message->subscriber_id &&
             (int) $enrollment->workspace_id === (int) $message->workspace_id
             && (bool) $enrollment->active
             && $enrollment->status === 'active'

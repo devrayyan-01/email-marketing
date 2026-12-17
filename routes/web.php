@@ -108,6 +108,10 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(
     }
 );
 
+Route::post('delivery-mode', [\App\Http\Controllers\DeliveryModeController::class, 'update'])
+    ->middleware(['auth', 'verified', RequireWorkspace::class, OwnsCurrentWorkspace::class])
+    ->name('delivery.mode');
+
 Sendportal::publicWebRoutes();
 
 require __DIR__.'/activity.php';

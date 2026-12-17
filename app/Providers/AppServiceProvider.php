@@ -63,6 +63,13 @@ class AppServiceProvider extends ServiceProvider
             }
             return Limit::perMinute(90)->by('write:'.($request->user()?->id ?? $ip));
         });
+        view()->composer(['sendportal::tags.index', 'audience.index'], static function ($view) {
+            $tags = $view->getData()['tags'];
+            $sequences = auth()->user()->ownsCurrentWorkspace() && $tags->contains('purpose', 'cold')
+                ? DB::table('outreach_sequences')->where('workspace_id', auth()->user()->currentWorkspaceId())
+                    ->orderBy('name')->get(['id','name','active']) : collect();
+            $view->with('sequences', $sequences);
+        });
         view()->composer(['workbench.campaigns-content', 'sendportal::subscribers.index', 'sendportal::subscribers.show'], static function ($view) {
             $scope = $view->name() === 'workbench.campaigns-content' ? 'campaign' : 'contact';
             $view->with('workflowStatuses', DB::table('workflow_statuses')

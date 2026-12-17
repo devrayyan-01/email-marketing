@@ -6,6 +6,12 @@ updated: 2026-12-18
 
 # Email Marketing Current State
 
+## 2026-12-18 lead types and delivery controls
+
+New leads default to Qualified. The CSV status choice includes matching rows. Cold outreach and Newsletter are separate from qualification. The new contact type defaults to Cold outreach on Add lead and CSV imports, with existing subscriptions preserved on import. List type filters targeting without changing individual subscriptions. The second permission import is optional. Off, Test and Live apply to external workspace mail under server limits. Test is optional before Live.
+
+Both local previews were updated, including additive migrations, route and configuration caches. All six containers reported healthy. Edge checked eight paths on both installations and dashboard and recipient hydration on QA. Rollback checks passed for lead types, opt-outs, eligibility, workflow labels, workspace delivery, signed events, one-click opt-out and replies. A fresh isolated external boot passed with simulated SMTP. No real service was connected. See [handoff](../docs/marketing-system-handoff.md).
+
 ## 2026-12-18 external delivery preparation
 
 The [external runbook](../docs/external-delivery.md) supersedes external connection instructions in the mailbox PDF. The separate Compose profile starts disconnected. Existing main and QA remain private preview installations. No external deployment or provider connection was made.

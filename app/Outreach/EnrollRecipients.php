@@ -48,8 +48,12 @@ final class EnrollRecipients
                         $query->whereRaw('LOWER(sendportal_subscribers.email) LIKE ?', ['%@'.strtolower($segment->email_domain)]);
                     }
                 }
-                if (! DB::table('sendportal_tags')->where('id', $tagId)->where('workspace_id', $workspaceId)->exists()) {
+                $purpose = DB::table('sendportal_tags')->where('id', $tagId)->where('workspace_id', $workspaceId)->value('purpose');
+                if (!$purpose) {
                     throw ValidationException::withMessages(['tag_id' => 'Choose a tag in this workspace.']);
+                }
+                if ($purpose !== 'mixed') {
+                    $query->where('sendportal_subscribers.outreach_only', $purpose === 'cold');
                 }
                 $query->whereExists(static function (Builder $member) use ($tagId): void {
                     $member->selectRaw('1')->from('sendportal_tag_subscriber as tagged')

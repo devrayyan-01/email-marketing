@@ -164,7 +164,7 @@ final class OutreachController extends Controller
                 ->orderBy('s.email')->select('e.id','e.subscriber_id','s.email','e.status','e.started_at')->paginate(\App\Support\TablePageSize::forRequest(25), ['*'], 'contacts');
             SequenceSchedule::describe($record, $recipients->getCollection(), $steps);
             $data['recipients'] = $recipients;
-            $data['tags'] = DB::table('sendportal_tags')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']);
+            $data['tags'] = DB::table('sendportal_tags')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name','purpose']);
             $data['segments'] = DB::table('audience_segments')->where('workspace_id', $workspace)->orderBy('name')->get(['id','name']);
         } elseif ($tableView === 'replies') {
             $data['replies'] = DB::table('outreach_sequence_messages as m')->join('outreach_enrollments as e','e.id','=','m.enrollment_id')
@@ -236,6 +236,15 @@ final class OutreachController extends Controller
         });
 
         return back()->with('success', 'Step added.');
+    }
+
+    public function enrollList(Request $request, EnrollRecipients $enroller): RedirectResponse
+    {
+        $data = $request->validate(['sequence_id'=>['required','integer','min:1'], 'tag_id'=>['required','integer','min:1']]);
+        $count = $enroller->enroll(Sendportal::currentWorkspaceId(), (int) $data['sequence_id'], ['tag_id'=>$data['tag_id']]);
+
+        return redirect()->route('outreach.sequences.show', [$data['sequence_id'], 'view'=>'recipients'])
+            ->with('success', $count.' leads enrolled.');
     }
 
     public function enroll(Request $request, int $sequence, EnrollRecipients $enroller): RedirectResponse
