@@ -37,10 +37,43 @@ with sync_playwright() as pw:
     page.locator('[name=password]').fill(Path('.local/qa-owner-password').read_text().strip())
     page.locator('button[type=submit]').click()
     expect(page.locator('main')).to_have_attribute('data-live-workspace','1')
+    # Establish workbench styles before the parser reaches any large tables.
+    page.add_init_script("""new MutationObserver((changes, observer) => {
+        if (!document.querySelector('.wb-lead-list')) return;
+        window.earlyStyles = [
+            document.body.classList.contains('mail-workbench'),
+            !matchMedia('(hover: hover) and (pointer: fine)').matches ||
+                document.documentElement.classList.contains('mail-custom-scrollbars')
+        ];
+        observer.disconnect();
+    }).observe(document, {subtree:true, childList:true});""")
     page.goto(base + '/subscribers?per_page=2')
+    assert page.evaluate('window.earlyStyles') == [True, True], 'Late workbench styling'
     pager = page.locator('main .wb-record-pages')
     table = page.locator('main .wb-records table').first
     check_fill(page, pager, table)
+    # Rendering every offscreen editor eagerly is expensive on large pages.
+    rows = table.locator('tbody tr')
+    expect(rows.first.locator('select')).to_be_visible()
+    last = rows.last
+    expect(last.locator('select')).to_have_count(0)
+    assert table.locator('select').count() < 40
+    assign_url = last.get_attribute('data-pending-controls')
+    status_id = last.get_attribute('data-status')
+    last.locator('a').first.focus()
+    expect(last.locator('select')).to_be_visible()
+    expect(last.get_by_role('button', name='Delete')).to_be_visible()
+    assert last.locator('select').input_value() == status_id
+    assert last.locator('select').evaluate("el => el.form.action") == assign_url
+    assert last.locator('form [name=_token]').count() == 2
+    assert last.locator('a').first.inner_text().strip() in last.locator('select').get_attribute('aria-label')
+    assert last.locator('form.wb-inline-actions').evaluate("el => el.action") == last.locator('a').first.evaluate("el => el.href")
+    assert last.get_by_role('link', name='Edit').evaluate("el => el.href") == last.locator('a').first.evaluate("el => el.href") + '/edit'
+    assert last.locator('form.wb-inline-actions [name=_method]').input_value() == 'DELETE'
+    panel = page.locator('.wb-lead-panel')
+    panel.evaluate("el => el.scrollTop = el.scrollHeight / 2")
+    expect(rows.nth(52).locator('select')).to_be_visible()
+    panel.evaluate("el => el.scrollTop = 0")
     result = page.locator('.wb-lead-list tbody tr:first-child td:first-child a').first.evaluate("""node=>{
         const old=window.getComputedStyle;
         let reads=0;

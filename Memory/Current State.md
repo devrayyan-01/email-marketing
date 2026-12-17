@@ -1,10 +1,16 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # Email Marketing Current State
+
+## 2026-12-18 follow-up on navigation and Leads
+
+Main (8443) and QA (19443) received the workbench, Leads and bootstrap changes in place. Eight checked files matched per backend and all six containers were healthy. Laravel route and configuration caches are local to each container. Regenerate them after in-place route or configuration changes with the startup helper described in [[../docs/performance-checks]]. No Redis or topology change.
+
+Leads keeps 100 rows and creates later controls on approach or focus. QA Edge verified search after live refresh, status and action targets, keyboard focus, row heights, scrolling, pagination, tags and the Messages dialog. The 50,528-lead fixture measured 572 ms median across six final loads versus a fresh 1,110 ms baseline. Host load varied. See the report for both nine-page runs and the separate rendering comparison. Main and QA browser checks also covered campaigns, recipients, outreach and step performance. No external delivery test.
 
 ## 2026-12-17 performance, infrastructure and browser icon
 

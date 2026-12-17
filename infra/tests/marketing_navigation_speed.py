@@ -16,17 +16,22 @@ with sync_playwright() as pw:
     page.locator("[name=password]").fill(Path(".local/qa-owner-password").read_text().strip())
     page.locator("button[type=submit]").click()
     expect(page.locator("main")).to_have_attribute("data-live-workspace", "1")
+    trace = page.context.new_cdp_session(page)
+    trace.send("Performance.enable")
     samples = {path: [] for path in paths}
     for _ in range(3):
         for path in paths:
             response = page.goto(base + path)
             assert response.status == 200 and "/login" not in page.url
             page.wait_for_function("performance.getEntriesByType('navigation')[0].loadEventEnd > 0")
-            samples[path].append(page.evaluate("""() => {
+            timing = page.evaluate("""() => {
                 const entry = performance.getEntriesByType('navigation')[0];
                 return [Math.round(entry.responseStart), Math.round(entry.loadEventEnd)];
-            }"""))
+            }""")
+            costs = {item["name"]: item["value"] for item in trace.send("Performance.getMetrics")["metrics"]}
+            style_layout = round(1000 * (costs["RecalcStyleDuration"] + costs["LayoutDuration"]))
+            samples[path].append([*timing, style_layout])
     for path, results in samples.items():
-        first, load = map(median, zip(*results))
-        print(path, "median first byte", first, "ms, load", load, "ms", results)
+        first, load, render = map(median, zip(*results))
+        print(path, "median first byte", first, "ms, load", load, "ms, style + layout", render, "ms", results)
     browser.close()

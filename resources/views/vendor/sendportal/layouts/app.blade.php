@@ -1,7 +1,19 @@
 @extends('sendportal::layouts.base')
 
 @prepend('css')
+    {{-- The base layout loads these sequential scripts after the last row. --}}
+    @foreach(['jquery-3.6.0.min.js', 'popper.min.js', 'bootstrap.min.js'] as $dependency)
+        <link rel="preload" as="script" href="{{ asset('vendor/sendportal/js/'.$dependency) }}">
+    @endforeach
     @include('workbench.styles')
+    <script>
+        // Apply the global selectors before the browser sees the first table row.
+        if (window.PointerEvent && matchMedia('(hover: hover) and (pointer: fine)').matches &&
+            !matchMedia('(forced-colors: active)').matches) {
+            document.documentElement.classList.add('mail-custom-scrollbars');
+        }
+    </script>
+    <script defer src="{{ asset('workbench/scroll.js').'?v='.filemtime(public_path('workbench/scroll.js')) }}" onerror="document.documentElement.classList.remove('mail-custom-scrollbars')"></script>
 @endprepend
 
 @section('htmlBody')
@@ -44,6 +56,7 @@
     if (request()->routeIs('workspaces.edit')) $parentRoute = 'workspaces.index';
     if ($isDashboardReport) $parentRoute = 'sendportal.dashboard';
 @endphp
+<script>document.body.classList.add('mail-workbench');</script>
 <div class="mail-workbench" data-workbench data-workspace-directory="{{ route('workspaces.index') }}">
     <a class="wb-skip" href="#workspace-main">Skip to content</a>
     <button class="wb-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
@@ -167,6 +180,5 @@
 <script defer src="{{ asset('workbench/people.js') }}"></script>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
-<script defer src="{{ asset('workbench/scroll.js').'?v='.filemtime(public_path('workbench/scroll.js')) }}"></script>
 @if($workspace)<script defer src="{{ asset('js/workspace-activity.js').'?v='.filemtime(public_path('js/workspace-activity.js')) }}"></script>@endif
 @endsection

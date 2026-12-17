@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd /var/www/html
+runuser -u www-data -- sh /var/www/html/infra/warm-bootstrap.sh
 runuser -u www-data -- php artisan migrate --force
 runuser -u www-data -- php infra/owner.php
 # Existing preview databases from the standalone container are owned by root.

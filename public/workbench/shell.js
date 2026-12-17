@@ -2,7 +2,6 @@
     'use strict';
     const shell = document.querySelector('[data-workbench]');
     if (!shell) return;
-    document.body.classList.add('mail-workbench');
     const root = document.documentElement;
     const nav = shell.querySelector('.mail-sidebar');
     const secondary = shell.querySelector('#workspace-secondary-navigation');

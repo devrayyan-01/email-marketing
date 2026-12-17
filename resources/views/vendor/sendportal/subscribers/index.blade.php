@@ -70,6 +70,50 @@
         @endslot
     @endcomponent
 
+    <script>
+        // Keep values searchable on all 100 rows. Reuse the native controls and
+        // workspace-specific options from the first row as others come into view.
+        (() => {
+            let observer;
+            function mount(row) {
+                if (!row?.hasAttribute('data-pending-controls')) return;
+                const first = row.parentElement.rows[0];
+                const contact = row.cells[0].querySelector('a');
+                const status = first.cells[5].querySelector('form').cloneNode(true);
+                status.action = row.dataset.pendingControls;
+                const select = status.querySelector('select');
+                select.setAttribute('aria-label', 'Custom status for ' + contact.title);
+                for (const option of select.options) {
+                    option.defaultSelected = option.selected = option.value === row.dataset.status;
+                }
+                const actions = first.cells[6].querySelector('form').cloneNode(true);
+                actions.action = row.dataset.destroy;
+                actions.querySelector('[aria-label="Messages"]').href = contact.href;
+                actions.querySelector('a:not([aria-label])').href = row.dataset.edit;
+                row.cells[5].replaceChildren(status);
+                row.cells[6].replaceChildren(actions);
+                row.removeAttribute('data-pending-controls');
+                observer?.unobserve(row);
+            }
+            function observeLeadRows() {
+                observer?.disconnect();
+                const panel = document.querySelector('.wb-lead-panel');
+                if (!panel) return;
+                const rows = panel.querySelectorAll('[data-pending-controls]');
+                if (!window.IntersectionObserver) return rows.forEach(mount);
+                observer = new IntersectionObserver(entries => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.isConnected) mount(entry.target);
+                    }
+                }, {root: panel, rootMargin: '320px 0px'});
+                rows.forEach(row => observer.observe(row));
+            }
+            document.addEventListener('DOMContentLoaded', observeLeadRows, {once:true});
+            document.addEventListener('workspace:records-updated', observeLeadRows);
+            document.addEventListener('focusin', event => mount(event.target.closest('[data-pending-controls]')));
+        })();
+    </script>
+    <noscript><form id="lead-delete" method="POST">@csrf @method('DELETE')</form></noscript>
     <div class="card">
         <div class="card-table table-responsive wb-lead-panel wb-records">
             <table class="table wb-lead-list">
@@ -85,39 +129,74 @@
                 </tr>
                 </thead>
                 <tbody>
+                @php
+                    // A bulk import often shares the same timestamp and list tag.
+                    // Reuse formatting within this response only.
+                    $relativeDates = [];
+                    $singleTags = [];
+                @endphp
                 @forelse($subscribers as $subscriber)
-                    <tr>
+                    @php
+                        // Read date casts and the display-name accessor only once per row.
+                        $created = $subscriber->created_at;
+                        $unsubscribed = $subscriber->unsubscribed_at;
+                        $leadName = $subscriber->full_name;
+                        $leadUrl = route('sendportal.subscribers.show', $subscriber->id);
+                        $editUrl = route('sendportal.subscribers.edit', $subscriber->id);
+                        $deleteUrl = route('sendportal.subscribers.destroy', $subscriber->id);
+                        $deferControls = $loop->iteration > 16;
+                    @endphp
+                    <tr @if($deferControls)
+                        data-pending-controls="{{ route('workflow-statuses.assign', ['contact', $subscriber->id]) }}"
+                        data-status="{{ $subscriber->workflow_status_id }}" data-edit="{{ $editUrl }}" data-destroy="{{ $deleteUrl }}"
+                    @endif>
                         <td>
-                            <a title="{{ $subscriber->email }}" href="{{ route('sendportal.subscribers.show', $subscriber->id) }}">
+                            <a title="{{ $subscriber->email }}" href="{{ $leadUrl }}">
                                 {{ $subscriber->email }}
                             </a>
                         </td>
-                        <td><span class="wb-lead-name" title="{{ $subscriber->full_name }}">{{ $subscriber->full_name ?: "\u{2014}" }}</span></td>
+                        <td><span class="wb-lead-name" title="{{ $leadName }}">{{ $leadName ?: "\u{2014}" }}</span></td>
                         <td>
-                            @include('workbench.lead-tags', ['compact' => true])
+                            @if($subscriber->tags->isEmpty())
+                                &mdash;
+                            @elseif($subscriber->tags->count() === 1)
+                                @php($tag = $subscriber->tags->first())
+                                <span class="wb-tags">{{ $singleTags[$tag->id] ??= new \Illuminate\Support\HtmlString(view('workbench.tag', ['tag' => $tag])->render()) }}</span>
+                            @else
+                                @include('workbench.lead-tags', ['compact' => true])
+                            @endif
                         </td>
                         <td><span
-                                title="{{ $subscriber->created_at }}">{{ $subscriber->created_at->diffForHumans() }}</span>
+                                title="{{ $created }}">{{ $relativeDates[$created->getTimestamp()] ??= $created->diffForHumans() }}</span>
                         </td>
-                        <td title="Since {{ \Sendportal\Base\Facades\Helper::displayDate($subscriber->unsubscribed_at ?? $subscriber->created_at)->format('d M Y') }}">
-                            @if($subscriber->unsubscribed_at)
+                        <td title="Since {{ \Sendportal\Base\Facades\Helper::displayDate($unsubscribed ?? $created)->format('d M Y') }}">
+                            @if($unsubscribed)
                                 <span class="badge badge-danger">{{ __('Unsubscribed') }}</span>
                             @else
                                 <span class="badge badge-success">{{ __('Subscribed') }}</span>
                             @endif
                         </td>
-                        <td>@include('workbench.status-select', ['scope' => 'contact', 'record' => $subscriber])</td>
-                        <td>
-                            <form class="wb-inline-actions" action="{{ route('sendportal.subscribers.destroy', $subscriber->id) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <a class="btn btn-xs btn-light" href="{{ route('sendportal.subscribers.show', $subscriber->id) }}" aria-label="Messages"><i class="far fa-envelope" aria-hidden="true"></i><span class="wb-message-label">Messages</span></a>
-                                <a href="{{ route('sendportal.subscribers.edit', $subscriber->id) }}"
-                                   class="btn btn-xs btn-light">{{ __('Edit') }}</a>
-                                <button type="submit"
-                                        class="btn btn-xs btn-light delete-subscriber">{{ __('Delete') }}</button>
-                            </form>
-                        </td>
+                        @if($deferControls)
+                            <td>{{ $workflowStatuses->get($subscriber->workflow_status_id, 'Unassigned') }}</td>
+                            <td><noscript>
+                                <a href="{{ $leadUrl }}">Messages</a>
+                                <a href="{{ $editUrl }}">{{ __('Edit') }}</a>
+                                <button form="lead-delete" formaction="{{ $deleteUrl }}">{{ __('Delete') }}</button>
+                            </noscript></td>
+                        @else
+                            <td>@include('workbench.status-select', ['scope' => 'contact', 'record' => $subscriber])</td>
+                            <td>
+                                <form class="wb-inline-actions" action="{{ $deleteUrl }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <a class="btn btn-xs btn-light" href="{{ $leadUrl }}" aria-label="Messages"><i class="far fa-envelope" aria-hidden="true"></i><span class="wb-message-label">Messages</span></a>
+                                    <a href="{{ $editUrl }}"
+                                       class="btn btn-xs btn-light">{{ __('Edit') }}</a>
+                                    <button type="submit"
+                                            class="btn btn-xs btn-light delete-subscriber">{{ __('Delete') }}</button>
+                                </form>
+                            </td>
+                        @endif
                     </tr>
                 @empty
                     <tr>

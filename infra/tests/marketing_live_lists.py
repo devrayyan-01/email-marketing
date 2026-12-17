@@ -27,5 +27,13 @@ with sync_playwright() as pw:
         page.evaluate("document.dispatchEvent(new Event('workspace:form-saved'))")
         page.wait_for_function('window.patches === 1', timeout=20000)
         assert snapshots[-1] == 200
+        if path == '/subscribers':
+            last = page.locator('.wb-lead-list tbody tr').last
+            address = last.locator('a').first.inner_text().strip()
+            search = page.locator('.wb-grid-search input')
+            search.fill(address)
+            expect(last.locator('select')).to_be_visible()
+            assert address in last.locator('select').get_attribute('aria-label')
+            search.fill('')
         print(path, 'unchanged first connection skipped, explicit refresh applied')
     browser.close()
