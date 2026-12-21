@@ -6,6 +6,12 @@ updated: 2026-12-21
 
 # Email Marketing Current State
 
+## 2026-12-21 first contact and subscription state
+
+New API leads and manual entries without tags start as Qualified prospects. The lead API reports prospect, subscribed or unsubscribed. A workspace email index supports case-insensitive matching. Existing duplicate addresses require manual review. A later opt-out invalidates an older pending signup. See the [operator guide](../docs/external-delivery.md).
+
+Both local previews ran the migration and matched the ten changed runtime files. All six containers reported healthy. Main Edge checks covered lead entry, imports, filtering, list pickers and disabled external sending. QA passed API, signup, opt-out, analytics, list, campaign, tag and local Mailpit sequence checks. No external connection or launch.
+
 ## 2026-12-21 lead tags and recipient filters
 
 This supersedes the separate lead status, CSV qualification and list type controls described below. Tags now holds Qualified or Unqualified, custom labels and the Cold outreach or Newsletter type. Existing status IDs are preserved. Campaign planning statuses stay separate. Filters offer At least one tag or All selected tags. Campaigns save explicit recipients at scheduling and recheck eligibility at dispatch. See the [beginner guide](../docs/beginners-guide.md).

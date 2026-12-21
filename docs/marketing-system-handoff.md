@@ -4,6 +4,8 @@ Updated 21 December 2026. Scope covers the requests in this conversation. Later 
 
 ## Latest targeting and delivery decisions
 
+- Add lead, CSV imports and API creation default to Qualified prospects. The lead API returns a subscription state. Address matching ignores capitalization inside a workspace. Older pending confirmation links expire on opt-out. Run the lead email index migration before updating workers.
+
 - **Qualified** and **Unqualified** now appear as editable lead tags. Qualified remains the default. The former status IDs preserve existing assignments. Custom labels on leads and lists are stored separately. Campaign planning statuses are unchanged.
 - On campaign preview and Outreach recipient forms, **Filters** supports multiple lists and **At least one tag** or **All selected tags**. Pick individuals or use **Select all** and remove exceptions. Campaign picks are frozen at scheduling and membership, opt-outs and suppressions are checked at dispatch. Recipient counts and draft generation use the same eligibility rules.
 - **Cold outreach** and **Newsletter** are email type tags. New contacts default to Cold outreach in Add lead and CSV import. Existing subscriptions survive re-import. No second evidence upload is required. Unsubscribed and suppressed leads remain blocked.

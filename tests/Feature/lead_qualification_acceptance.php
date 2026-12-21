@@ -147,6 +147,22 @@ try {
         $page = $repo->paginate($workspace, 'email', [], 50, ['name'=>$email,'filter_tags'=>[$tag]]);
         if ($page->getCollection()->contains('id',$lead->id) !== (bool) $count) throw new Exception("Wrong tag filter $tag");
     }
+    $bare = \Sendportal\Base\Http\Requests\SubscriberRequest::create('/subscribers','POST',['email'=>'BARE-'.strtoupper($email), 'country'=>'GB']);
+    $bare->setContainer($app)->setRedirector(app('redirect'));
+    $editor = app(App\Http\Controllers\SubscriberCountryController::class);
+    $editor->store($bare);
+    $prospect = $assertStatus('bare-'.$email,'qualified');
+    if (!$prospect->outreach_only || $prospect->unsubscribed_at) throw new Exception('Missing tags caused an opt-out');
+    if (DB::table('sendportal_subscribers')->where('id',$prospect->id)->value('meta->country_code') !== 'GB') {
+        throw new Exception('Case normalization lost country');
+    }
+    $import(['labels'=>'Newsletter, Unqualified'],strtoupper($prospect->email));
+    if (!$assertStatus($prospect->email,'unqualified')->outreach_only) throw new Exception('CSV case variant changed email type');
+    $bare->merge(['email'=>$prospect->email,'first_name'=>'Jo']);
+    $bare->setValidator(validator($bare->all(),['email'=>'required|email','first_name'=>'string']));
+    $editor->update($bare,$prospect->id);
+    if ($prospect->refresh()->unsubscribed_at) throw new Exception('Profile-only update caused an opt-out');
+    echo "PASS: untagged manual entry, country and case-insensitive reimport\n";
     echo "PASS CSV and manual label changes preserve opt-outs and filter results\n";
     echo "PASS manual entry, existing opt-out, broadcast binding and lead filters\n";
     echo "PASS individual and CSV defaults, both choices, updates, opt-outs, invalid input and untouched rows\n";

@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(\Sendportal\Base\Http\Controllers\Api\SubscribersController::class, \App\Http\Controllers\LeadApiController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\Subscribers\SubscribersController::class, \App\Http\Controllers\SubscriberCountryController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\Subscribers\SubscribersImportController::class, \App\Http\Controllers\CountryImportController::class);
         $this->app->bind(\Sendportal\Base\Http\Controllers\Subscriptions\SubscriptionsController::class, \App\Http\Controllers\SubscriptionController::class);

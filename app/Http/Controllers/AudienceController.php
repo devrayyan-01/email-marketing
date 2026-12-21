@@ -330,7 +330,7 @@ final class AudienceController extends Controller
             $consents = DB::table('audience_consents')->where('form_id', $form->id)->where('email', $email);
             $existing = (clone $consents)->latest('id')->first();
             if ($existing?->status === 'confirmed' && Subscriber::where('workspace_id', $form->workspace_id)
-                ->where('email', $email)->whereNull('unsubscribed_at')->exists()) {
+                ->whereRaw('lower(email) = ?', [$email])->where('outreach_only',false)->whereNull('unsubscribed_at')->exists()) {
                 return false;
             }
             if ($existing?->status === 'pending' && Carbon::parse($existing->requested_at)->gt(now()->subMinutes(5))) {
@@ -388,7 +388,13 @@ final class AudienceController extends Controller
             abort_unless($form, 404);
             abort_if(DB::table('outreach_suppressions')->where('workspace_id', $record->workspace_id)
                 ->where('email', $record->email)->exists(), 410);
-            $subscriber = Subscriber::where('workspace_id', $record->workspace_id)->where('email', $record->email)->first();
+            // The lead might have opted out after requesting this link.
+            \App\Services\LeadRepository::lockIdentityWrites($record->workspace_id);
+            $matches = Subscriber::where('workspace_id', $record->workspace_id)
+                ->whereRaw('lower(email) = lower(?)', [$record->email])->limit(2)->lockForUpdate()->get();
+            abort_if($matches->count() > 1, 410);
+            $subscriber = $matches->first();
+            abort_if($subscriber?->unsubscribed_at && $subscriber->unsubscribed_at->gte($record->requested_at), 410);
             if (! $subscriber) {
                 $subscriber = new Subscriber(['email' => $record->email, 'first_name' => $record->first_name, 'last_name' => $record->last_name]);
                 $subscriber->workspace_id = $record->workspace_id;

@@ -193,8 +193,8 @@ try {
 
     $geo = App\Services\LeadGeography::class;
     $assert($geo::summary($workspace)['unknown'] === 1, 'unknown lead location was inferred');
-    $geo::storeCountry($workspace, "analytics-{$workspace}@example.invalid", $geo::validateCountry('uk'));
-    $geo::storeCountry($other, "analytics-{$other}@example.invalid", $geo::validateCountry('United States'));
+    $geo::storeCountry($workspace, $left['subscriber'], $geo::validateCountry('uk'));
+    $geo::storeCountry($other, $right['subscriber'], $geo::validateCountry('United States'));
     $mapped = $geo::summary($workspace);
     $assert(array_keys($mapped['countries']) === ['GB'] && $mapped['unknown'] === 0, 'geography exposed another workspace or omitted the UK');
     $assert($geo::leads($workspace, 'GB')->pluck('id')->all() === [$left['subscriber']],

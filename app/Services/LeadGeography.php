@@ -49,13 +49,13 @@ final class LeadGeography
         return $code;
     }
 
-    public static function storeCountry(int $workspace, string $email, ?string $code): void
+    public static function storeCountry(int $workspace, int $leadId, ?string $code): void
     {
         // Merge this field atomically while preserving other subscriber metadata.
         DB::update("UPDATE sendportal_subscribers
             SET meta = (coalesce(meta, '{}'::jsonb) - 'country' - 'country_code') ||
                 jsonb_strip_nulls(jsonb_build_object('country_code', cast(? as text))), updated_at = now()
-            WHERE workspace_id = ? AND email = ?", [$code, $workspace, $email]);
+            WHERE workspace_id = ? AND id = ?", [$code, $workspace, $leadId]);
     }
 
     public static function summary(int $workspace): array

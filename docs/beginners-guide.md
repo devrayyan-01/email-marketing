@@ -39,11 +39,13 @@ The example sender marked **Demo** is a sample. Configure your own identity befo
 
 Open **Leads** and choose **Add lead**. Enter their name and email. In **Tags**, new leads start with **Qualified** and **Cold outreach**. Type **Unqualified** and press Enter to replace Qualified. Type **Retail** and press Enter to add a custom label. Choose the cross on a tag to remove it. Select any lists, then save. Use **Edit** on a lead to change their tags.
 
+The Subscription column shows **Prospect** for a new cold lead, **Subscribed** for a newsletter reader and **Unsubscribed** after an opt-out. A lead can be Qualified in any of these states. Changing the email address starts the replacement address as a prospect. An existing opt-out stays in place.
+
 **Cold outreach** and **Newsletter** describe how you can contact someone. Use Newsletter for someone who already subscribed. A new prospect may never have received an email and still be eligible for an introduction in Outreach. **Unsubscribed** means the person opted out. Changing their tags cannot undo that.
 
 For a CSV, use **Import / export** and open **Import leads**. Choose tags for the batch. The qualification tag applies to matching leads too. Existing contacts keep their email type and opt-outs. Split batches when different people need different tags.
 
-Only add people to marketing audiences when you have permission to email them. A public signup form requests that permission and asks the person to confirm by email. A confirmed signup can add the lead to its list and start welcome messages. An unsubscribe changes the lead's email eligibility. Later campaign and sequence sends skip opted-out or suppressed addresses, including a person who opts out after a send has been queued.
+Only add people to marketing audiences when you have permission to email them. A public signup form requests that permission and asks the person to confirm by email. A confirmed signup can add the lead to its list and start welcome messages. A signup link requested before an opt-out expires when the person opts out. They can request a fresh link through the signup form. An unsubscribe changes the lead's email eligibility. Later campaign and sequence sends skip opted-out or suppressed addresses, including a person who opts out after a send has been queued.
 
 In **Leads > Filters**, select a list and tags. For example, select the Retailers list, then select Qualified and Lahore. **All selected tags** finds people with both labels. **At least one tag** finds people with either label or both. Custom labels on a selected list also match its members.
 

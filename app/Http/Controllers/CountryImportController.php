@@ -35,12 +35,14 @@ final class CountryImportController extends SubscribersImportController
                 'contact_type'=>in_array('Newsletter', $names, true) ? 'subscribed' : 'prospect',
             ]);
         }
+        \App\Services\LeadRepository::validateLists($workspace, $request->input('tags'));
         $qualification = app(LeadQualification::class);
         $row = 1;
         $created = $updated = 0;
         $file = $request->file('file')->storeAs('imports', Str::uuid().'.csv', 'local');
         try {
             DB::transaction(function () use ($names, $qualification, $file, $request, $workspace, &$row, &$created, &$updated) {
+                \App\Services\LeadRepository::lockIdentityWrites($workspace);
                 $statusId = $qualification->beginImport(
                     $workspace, $request->input('qualification', 'qualified'), $request->input('contact_type', 'prospect') === 'prospect'
                 );
@@ -63,7 +65,7 @@ final class CountryImportController extends SubscribersImportController
                         DB::table('sendportal_subscribers')->where('workspace_id', $workspace)
                             ->where('id', $subscriber->id)->update(['workflow_status_id'=>$statusId]);
                     }
-                    if ($code) LeadGeography::storeCountry($workspace, $data['email'], $code);
+                    if ($code) LeadGeography::storeCountry($workspace, $subscriber->id, $code);
                     $subscriber->wasRecentlyCreated ? $created++ : $updated++;
                 });
             });

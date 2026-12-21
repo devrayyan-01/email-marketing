@@ -41,7 +41,7 @@ final class DispatchWelcomeStep implements ShouldQueue
                 return null;
             }
             $subscriber = Subscriber::where('workspace_id', $delivery->workspace_id)->whereKey($consent->subscriber_id)
-                ->where('email', $consent->email)->whereNull('unsubscribed_at')->first();
+                ->whereRaw('lower(email) = lower(?)', [$consent->email])->whereNull('unsubscribed_at')->where('outreach_only',false)->first();
             if (! $subscriber || (class_exists(ReplyState::class) && app(ReplyState::class)->hasReplied($delivery->workspace_id, $consent->email))) {
                 $this->stop();
                 return null;
