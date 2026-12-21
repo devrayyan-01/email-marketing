@@ -6,6 +6,12 @@ updated: 2026-12-21
 
 # Email Marketing Current State
 
+## 2026-12-21 external SMTP retry protection
+
+Campaign, follow-up and welcome submissions now reserve the message on an independent connection before SMTP body streaming. The record survives a worker rollback or a lost response. Preflight reports holds. Resolve only confirmed outcomes using the [recovery guide](../docs/external-delivery.md#5-review-uncertain-smtp-submissions) with workspace delivery disabled.
+
+Offline loopback SMTP tests covered password and OAuth authentication, recipient refusal, lost acknowledgment and rollback. Disposable PostgreSQL 16 tests passed for dispatch through a fake relay, duplicate jobs, opt-outs, held attempts, recovery and quota accounting. No live provider or production rollout. Apply the migration before restarting external workers. Real provider validation remains pending.
+
 ## 2026-12-21 first contact and subscription state
 
 New API leads and manual entries without tags start as Qualified prospects. The lead API reports prospect, subscribed or unsubscribed. A workspace email index supports case-insensitive matching. Existing duplicate addresses require manual review. A later opt-out invalidates an older pending signup. See the [operator guide](../docs/external-delivery.md).

@@ -165,3 +165,29 @@ marketing exec -T backend php artisan delivery:permissions 1 --apply < permissio
 4. After verifying sender authentication and feedback, set both operator confirmations to true and the server limit to live. Choose Live and Save mode in Email services. Run preflight again before scheduling. Start small and review results. Switching to Live does not create a campaign.
 
 **Emergency stop** — Atomically replace the policy with `{"mode":"disabled"}`. New handoffs stop. An in-flight or provider-accepted email cannot be recalled. Pause automation, investigate failures, reconcile uncertain SMTP outcomes against the provider and review pending jobs before re-enabling. Do not blindly retry a batch. Restore code and database from a matched backup in isolation for rollback.
+
+## 5. Review uncertain SMTP submissions
+
+Run migrations before restarting workers. The external deployment uses PostgreSQL's default READ COMMITTED isolation and a separate database connection for each sending worker's journal. Allow capacity for that extra connection. Drain old workers before upgrading. Review any outstanding jobs from before the upgrade separately.
+
+For external campaigns, follow-ups and welcome messages, a short-lived record protects each message after the relay accepts the SMTP DATA command and before the body leaves the worker. A successful transaction saves the sent timestamp and removes the record together. If the connection drops or the transaction fails, the record survives. An automatic retry of that message stops. A rejection before DATA leaves the message eligible for a normal retry. Individual service tests and signup confirmation emails have no campaign message ID and are outside this protection.
+
+Full preflight reports outstanding records. An active submission can appear briefly. For a persistent record, pause automation, disable workspace delivery under Email services, let active workers finish and list the outstanding attempts. Replace 1 with the workspace ID.
+
+```sh
+marketing exec -T backend php artisan delivery:handoffs 1
+```
+
+Match the original Message-ID and UTC time against the provider logs. Keep the attempt on hold if the outcome is unclear. Never treat a missing response or a missing log entry as a rejection. Do not duplicate the campaign to work around a hold.
+
+- If the provider confirms acceptance, use `--accepted=ATTEMPT_UUID`. This records the submission at the attempt time, updates the shared sending counters and completes any queued welcome step. Delivery and engagement still require provider feedback. Replay any feedback that arrived before reconciliation.
+- Only if the provider confirms it never accepted the email, use `--rejected=ATTEMPT_UUID`. This releases the hold. The command queues nothing. Check for existing retries and review recipient eligibility before resubmitting.
+
+Run only the command matching the confirmed outcome, substituting the exact attempt UUID from the table.
+
+```sh
+marketing exec -T backend php artisan delivery:handoffs 1 --accepted=ATTEMPT_UUID
+marketing exec -T backend php artisan delivery:handoffs 1 --rejected=ATTEMPT_UUID
+```
+
+Review the queue and run preflight again before resuming. Keep pending messages and their campaigns intact until review is complete. Rolling back the journal migration with outstanding attempts is blocked.

@@ -4,6 +4,8 @@ Updated 21 December 2026. Scope covers the requests in this conversation. Later 
 
 ## Latest targeting and delivery decisions
 
+- External campaign, welcome and sequence sends now keep a durable record during SMTP submission. An uncertain result blocks another submission of that message. Run the migration before workers restart. Full preflight reports unresolved attempts. See [operator recovery steps](external-delivery.md#5-review-uncertain-smtp-submissions). This change leaves the provider disconnected and delivery settings unchanged.
+
 - Add lead, CSV imports and API creation default to Qualified prospects. The lead API returns a subscription state. Address matching ignores capitalization inside a workspace. Older pending confirmation links expire on opt-out. Run the lead email index migration before updating workers.
 
 - **Qualified** and **Unqualified** now appear as editable lead tags. Qualified remains the default. The former status IDs preserve existing assignments. Custom labels on leads and lists are stored separately. Campaign planning statuses are unchanged.

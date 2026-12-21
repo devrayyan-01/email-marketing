@@ -35,6 +35,11 @@ final class DispatchSubscribedMessage extends DispatchMessage
                 return null;
             }
 
+            if (config('delivery.external') && SmtpHandoff::pending($fresh)->exists()) {
+                DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->delete();
+                return null;
+            }
+
             $binding = DB::table('outreach_campaign_senders')->where('campaign_id', $fresh->source_id)
                 ->where('workspace_id', $fresh->workspace_id)->first();
             $sender = null;
@@ -93,6 +98,12 @@ final class DispatchSubscribedMessage extends DispatchMessage
             $id = OutreachSenderContext::withReplyTo($sender?->reply_to, fn (): ?string => parent::handle($fresh), $fresh);
             DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->delete();
             if ($id !== null) {
+                if (config('delivery.external')) {
+                    // Commit the guard removal together with sent_at, never before.
+                    if (SmtpHandoff::pending($fresh)->delete() !== 1) {
+                        throw new \LogicException('Expected an SMTP handoff for this message.');
+                    }
+                }
                 DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)
                     ->where('workspace_id', $fresh->workspace_id)
                     ->where('status', 'queued')->update(['status' => 'sent', 'updated_at' => now('UTC')]);

@@ -61,9 +61,10 @@ if (!in_array('--bootstrap', $argv, true)) {
         }
         $checks['service '.(int)$service->id.' endpoint and sender policy'] = $ok && !empty($rules['workspaces'][$service->workspace_id]['from']);
     }
-    foreach (['jobs','failed_jobs','outreach_deferred_messages'] as $table) {
+    foreach (['jobs','failed_jobs','outreach_deferred_messages','smtp_handoffs'] as $table) {
         echo $table.' awaiting review: '.DB::table($table)->count().PHP_EOL;
     }
+    $checks['SMTP handoffs reconciled'] = !DB::table('smtp_handoffs')->exists();
     $checks['failed queue reviewed'] = !DB::table('failed_jobs')->exists();
 }
 foreach ($checks as $name=>$ok) echo ($ok ? 'PASS ' : 'BLOCKED ').$name.PHP_EOL;

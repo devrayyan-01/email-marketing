@@ -78,6 +78,8 @@ with tempfile.TemporaryDirectory() as work:
         print('PASS permission dry run, atomic rollback, import and repeat')
         app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php')
         app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php','--oauth')
+        for scenario in ['--lost', '--reject']:
+            app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php',scenario)
         app('php','infra/tests/delivery_policy.php')
         print('PASS fresh isolated startup, health, blocked preflight, routes and zero preview services')
     finally:

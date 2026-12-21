@@ -6,9 +6,7 @@ namespace App\Mail;
 
 use InvalidArgumentException;
 use Sendportal\Base\Adapters\SmtpAdapter as BaseSmtpAdapter;
-use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
-use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransportFactory;
 use Symfony\Component\Mime\Email;
 
 final class SmtpAdapter extends BaseSmtpAdapter
@@ -27,6 +25,9 @@ final class SmtpAdapter extends BaseSmtpAdapter
             $policy->envelope($this->workspace, $fromEmail, $toEmail, OutreachSenderContext::replyTo());
             if ($source && ((int) $source->workspace_id !== $this->workspace || $source->recipient_email !== $toEmail)) {
                 throw new \DomainException('Mismatched campaign service or recipient.');
+            }
+            if ($source && SmtpHandoff::pending($source)->exists()) {
+                throw new \DomainException('SMTP handoff requires reconciliation.');
             }
             if (!$source && !OutreachSenderContext::isConfirmation() && !$policy->isPilotAddress($toEmail)) {
                 throw new \DomainException('Service and campaign tests require a pilot recipient.');
@@ -67,9 +68,12 @@ final class SmtpAdapter extends BaseSmtpAdapter
         $password = $oauth
             ? DeliveryPolicy::current()->accessToken($this->workspace, $this->config)
             : ($this->config['password'] ?? null);
-        $dsn = new Dsn($scheme, $this->config['host'], $this->config['username'] ?? null, $password,
-            $port, ['timeout'=>12, 'require_tls'=>$scheme === 'smtps' || in_array($encryption, ['tls','starttls','oauth2'],true)]);
-        $transport = (new EsmtpTransportFactory())->create($dsn);
+        $class = config('delivery.external') ? GuardedSmtpTransport::class : EsmtpTransport::class;
+        $transport = new $class($this->config['host'], $port, $scheme === 'smtps' ? true : null);
+        $transport->setRequireTls($scheme === 'smtps' || in_array($encryption, ['tls','starttls','oauth2'], true));
+        $transport->getStream()->setTimeout(12);
+        $transport->setUsername($this->config['username'] ?? '');
+        $transport->setPassword($password ?? '');
         if ($oauth) {
             $transport->setAuthenticators([new \Symfony\Component\Mailer\Transport\Smtp\Auth\XOAuth2Authenticator()]);
         }
