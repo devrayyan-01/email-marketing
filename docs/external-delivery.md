@@ -133,9 +133,9 @@ Accept recorded or duplicate as acknowledgment. Retry temporary failures and 429
 
 ## 4. Choose recipients and authorize delivery
 
-**Lead status** describes sales qualification. It defaults to Qualified. A CSV can mark every included lead Qualified or Unqualified, including existing matches. **New contacts** selects Cold outreach or Newsletter for new rows only. A matching address keeps its current subscription and opt-out state.
+**Tags** holds Qualified or Unqualified, optional custom labels and the email type. New leads default to Qualified and Cold outreach. CSV qualification applies to all included rows. A matching address keeps its current subscription and opt-out state.
 
-**Cold outreach** is for introductions through an Outreach sequence where appropriate. **Newsletter** is for people who subscribed. A newsletter can be their first email. A list type filters targeting without changing the subscription of a member on any list. Existing lists remain Mixed. A separate evidence file is optional. The application cannot determine whether a recipient or provider permits a particular message. Check the applicable rules before sending.
+**Cold outreach** is for introductions through an Outreach sequence where appropriate. **Newsletter** is for people who subscribed. A newsletter can be their first email. An email tag on a list filters targeting without changing the subscription of a member on any list. Existing lists remain Mixed. A separate evidence file is optional. The application cannot determine whether a recipient or provider permits a particular message. Check the applicable rules before sending.
 
 For new leads, open **Templates → Signup forms**, create a form that describes the emails you plan to send and share its public URL. The person must submit it and confirm via email. The app records the request, consent text and confirmation. A pending form is insufficient. A lead who opted out should confirm a fresh request themselves.
 

@@ -9,18 +9,12 @@
     $selectedCountry = old('country', \App\Services\LeadGeography::code($metadata['country_code'] ?? $metadata['country'] ?? null));
 @endphp
 <x-sendportal.select-field name="country" :label="__('Country')" :options="$countryOptions" :value="$selectedCountry" />
-<x-sendportal.select-field name="tags[]" :label="__('Tags')" :options="$tags" :value="$selectedTags" multiple />
-@php
-    $contactType = !isset($subscriber) || $subscriber->outreach_only ? 'prospect' : 'subscribed';
-    $types = ['prospect'=>'Cold outreach', 'subscribed'=>'Newsletter (subscribed)', 'unsubscribed'=>'Unsubscribed'];
-    if (!empty($subscriber->unsubscribed_at)) {
-        $contactType = 'unsubscribed';
-        $types = ['unsubscribed'=>'Unsubscribed'];
-    }
-@endphp
-<x-sendportal.select-field name="contact_type" :label="__('Subscription')"
-    :options="$types"
-    :value="old('contact_type', $contactType)" />
+<x-sendportal.select-field name="tags[]" :label="__('Lists')" :options="$tags" :value="$selectedTags" multiple />
+@include('workbench.tag-editor', ['initial'=>isset($subscriber)
+    ? \App\Services\Audience\AudienceTags::names($subscriber, $workflowStatuses->get($subscriber->workflow_status_id))
+    : \App\Services\Audience\AudienceTags::DEFAULTS])
+<label class="form-group"><input type="checkbox" name="opt_out" value="1"
+    @checked(old('opt_out', !empty($subscriber->unsubscribed_at))) @disabled(!empty($subscriber->unsubscribed_at))> Unsubscribed</label>
 
 @push('css')
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.12/dist/css/bootstrap-select.min.css">

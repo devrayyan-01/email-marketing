@@ -16,7 +16,7 @@ final class EnrollRecipients
      */
     public function enroll(int $workspaceId, int $sequenceId, array $selection, bool $automatic = false): int
     {
-        $selected = array_filter(['subscriber_id', 'email', 'tag_id', 'segment_id'],
+        $selected = array_filter(['subscriber_id', 'email', 'tag_id', 'segment_id', 'picker'],
             static fn (string $key): bool => isset($selection[$key]) && $selection[$key] !== '');
         if (count($selected) !== 1) {
             throw ValidationException::withMessages(['recipients' => 'Choose one lead, email, list or saved segment.']);
@@ -30,7 +30,10 @@ final class EnrollRecipients
                 ($selection[$sequence->audience_source_type] ?? null) != $sequence->audience_source_id)) return 0;
 
             $query = $this->eligibleSubscribers($workspaceId, $sequenceId);
-            if (isset($selection['subscriber_id'])) {
+            if (isset($selection['picker'])) {
+                $picked = \App\Services\Audience\RecipientPicker::selected($workspaceId, $selection['picker'], 'outreach', $sequenceId);
+                $query->whereIn('sendportal_subscribers.id', $picked->select('id'));
+            } elseif (isset($selection['subscriber_id'])) {
                 $query->where('sendportal_subscribers.id', (int) $selection['subscriber_id']);
             } elseif (isset($selection['email'])) {
                 $email = strtolower(trim($selection['email']));
@@ -84,7 +87,7 @@ final class EnrollRecipients
         }, 3);
     }
 
-    private function eligibleSubscribers(int $workspaceId, int $sequenceId): Builder
+    public function eligibleSubscribers(int $workspaceId, int $sequenceId): Builder
     {
         return DB::table('sendportal_subscribers')
             ->where('sendportal_subscribers.workspace_id', $workspaceId)

@@ -34,7 +34,7 @@
         <a class="btn btn-primary wb-form-launch" href="#list-create" data-form-title="Create list" aria-haspopup="dialog">Create list</a>
     </header>
     <div class="wb-records" tabindex="0" aria-label="Audience lists"><table class="table">
-        <thead><tr><th>List</th><th>Members</th><th>List type</th><th>Actions</th></tr></thead>
+        <thead><tr><th>List</th><th>Members</th><th>Tags</th><th>Actions</th></tr></thead>
         <tbody>
         @forelse($tags->except($segments->pluck('target_tag_id')->all()) as $tag)
             <tr><th scope="row">@include('workbench.tag')</th><td>{{ number_format($tag->subscribers_count) }}</td>

@@ -136,6 +136,18 @@ try {
         $page = $repo->paginate($workspace, 'email', [], 50, ['name'=>$manual->email,'status'=>$status]);
         if ($page->total() !== $expected) throw new Exception("Incorrect filter $status");
     }
+    $import(['labels'=>'Newsletter, Unqualified, Retail'], $email);
+    $updated = $assertStatus($email,'unqualified');
+    if (!$updated->unsubscribed_at || $updated->labels !== '["Retail"]') throw new Exception('CSV tags lost opt-out or label');
+    $form->merge(['labels'=>'Qualified, Newsletter, Wholesale']);
+    app(App\Http\Controllers\SubscriberCountryController::class)->update($form,$lead->id);
+    $updated = $assertStatus($email,'qualified');
+    if (!$updated->unsubscribed_at || $updated->labels !== '["Wholesale"]') throw new Exception('Lead tag edit lost opt-out or label');
+    foreach (['Wholesale'=>1,'Qualified'=>1,'Unqualified'=>0] as $tag=>$count) {
+        $page = $repo->paginate($workspace, 'email', [], 50, ['name'=>$email,'filter_tags'=>[$tag]]);
+        if ($page->getCollection()->contains('id',$lead->id) !== (bool) $count) throw new Exception("Wrong tag filter $tag");
+    }
+    echo "PASS CSV and manual label changes preserve opt-outs and filter results\n";
     echo "PASS manual entry, existing opt-out, broadcast binding and lead filters\n";
     echo "PASS individual and CSV defaults, both choices, updates, opt-outs, invalid input and untouched rows\n";
 } finally {

@@ -1,9 +1,14 @@
-<form method="post" class="wb-inline-actions" action="{{ route('audience.lists.purpose', $tag->id) }}">
-    @csrf
-    <select class="form-control wb-status-select" name="purpose" aria-label="List type for {{ $tag->name }}">
-        @foreach(['mixed'=>'Mixed','cold'=>'Cold outreach','newsletter'=>'Newsletter'] as $value=>$label)
-            <option value="{{ $value }}" @selected($tag->purpose === $value)>{{ $label }}</option>
+@php($names = \App\Services\Audience\AudienceTags::listNames($tag))
+<details class="wb-list-tags">
+    <summary class="wb-tags" aria-label="Edit tags for {{ $tag->name }}">
+        @foreach($names as $name)
+            @include('workbench.tag', ['tag'=>(object)['name'=>$name,'id'=>crc32($name)]])
         @endforeach
-    </select>
-    <button type="submit" class="btn btn-sm btn-light">Save</button>
-</form>
+        <span class="btn btn-light btn-sm">{{ $names ? 'Edit tags' : 'Add tags' }}</span>
+    </summary>
+    <form method="post" action="{{ route('audience.lists.purpose', $tag->id) }}">
+        @csrf
+        @include('workbench.tag-editor', ['initial'=>$names,'inline'=>true])
+        <button type="submit" class="btn btn-sm btn-light">Save tags</button>
+    </form>
+</details>

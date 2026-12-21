@@ -61,14 +61,8 @@
 
                 <x-sendportal.file-field name="file" :label="__('File')" required="required" />
 
-                <x-sendportal.select-field name="qualification" :label="__('Lead status')"
-                    :options="\App\Services\LeadQualification::OPTIONS" :value="old('qualification', 'qualified')" />
-
-                <x-sendportal.select-field name="contact_type" :label="__('New contacts')"
-                    :options="['prospect'=>'Cold outreach', 'subscribed'=>'Newsletter (subscribed)']"
-                    :value="old('contact_type', 'prospect')" />
-
-                <x-sendportal.select-field name="tags[]" :label="__('Tags')" :options="$tags" multiple />
+                @include('workbench.tag-editor', ['initial'=>\App\Services\Audience\AudienceTags::DEFAULTS])
+                <x-sendportal.select-field name="tags[]" :label="__('Lists')" :options="$tags" multiple />
 
                 <div class="form-group row">
                     <div class="offset-sm-3 col-sm-9">

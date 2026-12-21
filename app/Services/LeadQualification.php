@@ -35,7 +35,7 @@ final class LeadQualification
         $lead->workflow_status_id ??= $this->imports[$workspace]['id'] ?? $this->resolve($workspace, 'qualified');
     }
 
-    private function resolve(int $workspace, string $choice): int
+    public function resolve(int $workspace, string $choice): int
     {
         $key = ['workspace_id'=>$workspace, 'scope'=>'contact', 'normalized'=>$choice];
         $status = DB::table('workflow_statuses')->where($key);

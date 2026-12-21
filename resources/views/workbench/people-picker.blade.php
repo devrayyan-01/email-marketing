@@ -1,5 +1,27 @@
 <div class="wb-people" data-people="{{ $kind }}"
      @if($kind !== 'team') data-url="{{ route('audience.leads') }}" @endif>
+    @if(in_array($kind, ['campaign','outreach','leads']))
+        <details class="wb-recipient-filters" @if(!empty($preset)) open @endif>
+            <summary class="btn btn-light"><i class="fas fa-filter" aria-hidden="true"></i> Filters <span data-count></span></summary>
+            <input type="hidden" name="target_kind" value="{{ $kind }}">
+            @if($kind === 'outreach')
+                <input type="hidden" name="sequence_id" value="{{ $sequence->id }}">
+            @endif
+            <div class="wb-recipient-choices">
+                @if(isset($lists) && $lists->isNotEmpty())
+                    <fieldset class="wb-filter-options">
+                        <legend>Lists</legend>
+                        @foreach($lists as $list)
+                            <label><input name="{{ $kind === 'campaign' ? 'tags[]' : 'filter_lists[]' }}" type="checkbox" value="{{ $list->id }}"
+                                @checked(in_array($list->id, $preset ?? []))> {{ $list->name }}
+                                @isset($list->eligible_count) ({{ $list->eligible_count }}) @endisset</label>
+                        @endforeach
+                    </fieldset>
+                @endif
+                @include('workbench.tag-filter')
+            </div>
+        </details>
+    @endif
     <div class="wb-people-input">
         <input type="search" class="form-control" autocomplete="off" maxlength="255"
             aria-label="{{ $kind === 'team' ? 'Find teammates' : 'Find leads' }}"

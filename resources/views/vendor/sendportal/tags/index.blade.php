@@ -11,10 +11,7 @@
 
         @slot('right')
             <div class="wb-action-group wb-list-actions" role="group" aria-label="List actions">
-                <a class="btn btn-light wb-form-launch" href="#list-create" data-form-title="Create list" aria-haspopup="dialog">Create list</a>
-                <a class="btn btn-primary" href="{{ route('sendportal.tags.create') }}">
-                    <i class="fa fa-plus" aria-hidden="true"></i> {{ __('New Tag') }}
-                </a>
+                <a class="btn btn-primary wb-form-launch" href="#list-create" data-form-title="Create list" aria-haspopup="dialog">Create list</a>
             </div>
         @endslot
     @endcomponent
@@ -26,7 +23,7 @@
                 <tr>
                     <th>{{ __('Name') }}</th>
                     <th>Members</th>
-                    <th>List type</th>
+                    <th>Tags</th>
                     <th>{{ __('Actions') }}</th>
                 </tr>
                 </thead>

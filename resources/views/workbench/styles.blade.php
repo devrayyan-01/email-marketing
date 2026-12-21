@@ -7,5 +7,5 @@
 <link rel="stylesheet" href="{{ asset('workbench/records.css') }}">
 <link rel="stylesheet" href="{{ asset('workbench/notifications.css') }}">
 <script>if (window.frameElement?.hasAttribute('data-workbench-form-frame')) document.documentElement.dataset.formFrame = '';</script>
-<link rel="stylesheet" href="{{ asset('workbench/forms.css') }}">
+<link rel="stylesheet" href="{{ asset('workbench/forms.css') . '?v=' . filemtime(public_path('workbench/forms.css')) }}">
 <link rel="stylesheet" href="{{ asset('workbench/rate-radar.css') }}">

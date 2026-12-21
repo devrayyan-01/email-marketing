@@ -98,12 +98,8 @@
 @endforeach
 @elseif($tableView === 'recipients')
 <details id="enroll-contacts" data-form-section><summary>Add recipients</summary><form method="post" class="wb-sequence-form" action="{{ route('outreach.enrollments.store',$sequence->id) }}">@csrf
-    <p>Choose one email, list or segment. Only eligible leads are enrolled.</p>
-    <div>Lead email
-        @include('workbench.people-picker', ['kind' => 'single'])
-    </div>
-    <label>List<select class="form-control" name="tag_id"><option value="">Choose list</option>@foreach($tags as $tag)<option value="{{ $tag->id }}">{{ $tag->name }}{{ $tag->purpose === 'mixed' ? '' : ($tag->purpose === 'cold' ? ' (Cold outreach)' : ' (Newsletter)') }}</option>@endforeach</select></label>
-    <label>Segment<select class="form-control" name="segment_id"><option value="">Choose segment</option>@foreach($segments as $segment)<option value="{{ $segment->id }}">{{ $segment->name }}</option>@endforeach</select></label>
+    @include('workbench.people-picker', ['kind'=>'outreach', 'lists'=>$tags])
+    <label>Or use a saved segment<select class="form-control" name="segment_id"><option value="">Choose segment</option>@foreach($segments as $segment)<option value="{{ $segment->id }}">{{ $segment->name }}</option>@endforeach</select></label>
     <button class="btn btn-primary">Enroll recipients</button>
 </form></details>
 <details id="auto-audience" data-form-section><summary>Automatic enrollment</summary><form class="wb-sequence-form" method="post" action="{{ route('outreach.audience.save',$sequence->id) }}">@csrf

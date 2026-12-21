@@ -12,6 +12,8 @@ final class AudienceServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(\Sendportal\Base\Http\Requests\CampaignDispatchRequest::class, \App\Http\TargetedDispatchRequest::class);
+        $this->app->bind(\Sendportal\Base\Http\Controllers\Campaigns\CampaignDispatchController::class, \App\Http\Controllers\TargetedDispatchController::class);
         $this->app->bind(CampaignDispatchService::class, AudienceCampaignDispatchService::class);
     }
 }

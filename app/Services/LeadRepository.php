@@ -11,6 +11,7 @@ final class LeadRepository extends PostgresSubscriberTenantRepository
 {
     protected function applyStatusFilter(Builder $instance, array $filters): void
     {
+        \App\Services\Audience\AudienceTags::filter($instance, \Sendportal\Base\Facades\Sendportal::currentWorkspaceId(), $filters);
         $status = $filters['status'] ?? null;
         if (in_array($status, ['prospect', 'subscribed'], true)) {
             $instance->whereNull('unsubscribed_at')->where('outreach_only', $status === 'prospect');

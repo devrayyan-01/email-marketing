@@ -50,7 +50,14 @@ final class NewsletterAudience
     {
         $workspace = (int) $campaign->workspace_id;
         $query = self::eligible($workspace);
-        if ($campaign->send_to_all) return $query;
+        if ($campaign->picked_leads !== null) {
+            // Frozen selection, with subscription and suppression checks repeated at dispatch.
+            $query->whereIn('sendportal_subscribers.id', \Illuminate\Support\Facades\DB::query()
+                ->selectRaw('jsonb_array_elements_text(?::jsonb)::bigint', [$campaign->picked_leads]));
+            if (!$campaign->tags()->exists()) return $query;
+        } elseif ($campaign->send_to_all) {
+            return $query;
+        }
 
         // A semi-join keeps overlapping lists unique without accumulating IDs in PHP.
         $selected = self::lists($workspace)->select('id')

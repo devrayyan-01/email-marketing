@@ -1,4 +1,8 @@
-@php($leadTags = $subscriber->tags->unique('id')->values())
+@php
+    $names = \App\Services\Audience\AudienceTags::names($subscriber, $workflowStatuses->get($subscriber->workflow_status_id));
+    $leadTags = collect($names)->map(fn ($name) => (object)['id'=>crc32($name), 'name'=>$name])
+        ->concat($subscriber->tags)->unique(fn ($tag) => mb_strtolower($tag->name))->values();
+@endphp
 <span class="wb-tags">
     @forelse(($compact ?? false) ? $leadTags->take(1) : $leadTags as $tag)
         @include('workbench.tag')

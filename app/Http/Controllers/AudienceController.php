@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Audience\AudienceTags;
+use App\Services\Audience\RecipientPicker;
+
 use App\Services\Audience\SignupAttribution;
 use App\Jobs\DispatchWelcomeStep;
 use App\Services\Audience\SegmentMembership;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +40,7 @@ final class AudienceController extends Controller
         $segments = DB::table('audience_segments')->where('workspace_id', $workspaceId)->orderByDesc('id')->get();
         // Tag's default withCount issues a correlated count for every label.
         $tags = DB::table('sendportal_tags')->where('workspace_id', $workspaceId)
-            ->orderBy('name')->get(['id', 'name', 'purpose'])->keyBy('id');
+            ->orderBy('name')->get(['id', 'name', 'purpose', 'labels'])->keyBy('id');
         $lists = \App\Support\TableViews::active() === 'lists';
         $ids = $segments->pluck('target_tag_id');
         $visible = $lists ? $tags->except($ids->all()) : $tags->only($ids->all());
@@ -179,21 +181,12 @@ final class AudienceController extends Controller
         return back()->with('success', 'Welcome step saved for future confirmations.');
     }
 
-    private function matchingLeads(int $workspace, string $search): Builder
-    {
-        $query = Subscriber::query()->where('workspace_id', $workspace);
-        if (trim($search) !== '') {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::lower(trim($search))).'%';
-            $query->whereRaw("lower(concat_ws(' ', first_name, last_name, email)) like ? escape '!'", [$pattern]);
-        }
-
-        return $query;
-    }
-
     public function leads(Request $request): JsonResponse
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:255'], 'page' => ['integer', 'min:1', 'max:1000000']]);
-        $query = $this->matchingLeads($this->workspaceId($request), $data['q'] ?? '');
+        $request->validate(['target_kind'=>'in:leads,campaign,outreach', 'sequence_id'=>'integer|min:1']);
+        $query = RecipientPicker::matches($this->workspaceId($request), $request->all(),
+            $request->input('target_kind','leads'), $data['q'] ?? '', $request->integer('sequence_id'));
         $page = $query->orderByDesc('id')->paginate(25, ['id', 'email', 'first_name', 'last_name', 'unsubscribed_at'], 'page', $data['page'] ?? 1);
 
         return response()->json([
@@ -207,18 +200,25 @@ final class AudienceController extends Controller
 
     public function updatePurpose(Request $request, int $tag): RedirectResponse
     {
+        $request->validate(['labels'=>'nullable|string|max:3500']);
+        if ($request->has('labels')) {
+            $values = AudienceTags::listData(AudienceTags::parse($request->input('labels'), false));
+            $request->merge(['purpose'=>$values['purpose']]);
+        }
         $data = $request->validate(['purpose'=>['required', 'string', 'in:mixed,cold,newsletter']]);
         $list = Tag::where('workspace_id', $this->workspaceId($request))->findOrFail($tag);
         $list->purpose = $data['purpose'];
+        if (isset($values)) $list->labels = $values['labels'];
         $list->save();
 
-        return back()->with('success', 'List type updated. Individual subscriptions are unchanged.');
+        return back()->with('success', 'List tags updated.');
     }
 
     public function storeList(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required','string','max:120'], 'members' => ['nullable','string','max:100000'],
+            'labels'=>['nullable','string','max:3500'],
             'purpose' => ['sometimes', 'required', 'in:mixed,cold,newsletter'],
             'lead_ids' => ['array'], 'lead_ids.*' => ['integer', 'min:1'],
             'all_matches' => ['boolean'], 'match_query' => ['nullable', 'string', 'max:255'],
@@ -228,6 +228,7 @@ final class AudienceController extends Controller
         if ($request->has('list_workspace') && $request->integer('list_workspace') !== $workspace) {
             throw ValidationException::withMessages(['members' => 'The workspace changed. Reopen Create list.']);
         }
+        $data += $request->only(['filter_lists','filter_tags','tag_mode']);
         $addresses = array_unique(preg_split('/[\s,;]+/', strtolower(trim($data['members'] ?? '')), -1, PREG_SPLIT_NO_EMPTY));
         DB::transaction(function () use ($data, $workspace, $addresses) {
             $leads = Subscriber::query()->where('workspace_id', $workspace);
@@ -241,10 +242,13 @@ final class AudienceController extends Controller
             $tag = new Tag(['name' => $data['name']]);
             $tag->workspace_id = $workspace;
             $tag->purpose = $data['purpose'] ?? 'mixed';
+            if (array_key_exists('labels', $data)) {
+                $tag->forceFill(AudienceTags::listData(AudienceTags::parse($data['labels'], false)));
+            }
             $tag->save();
             if ($data['all_matches'] ?? false) {
                 // Keep the entire match set in SQL, including rows beyond the suggestion page.
-                $members = $this->matchingLeads($workspace, $data['match_query'] ?? '')
+                $members = RecipientPicker::matches($workspace, $data, 'leads', $data['match_query'] ?? '')
                     ->whereNotIn('id', $data['except_ids'] ?? []);
                 if ($ids) {
                     $members->union((clone $leads)->whereKey($ids)->selectRaw('cast(? as integer) as tag_id, id', [$tag->id]));

@@ -10,7 +10,7 @@ This guide walks through the local Email Marketing system from your first sign i
 
 A **workspace** keeps one business or client's leads, campaigns, forms, reports and team members together. Check the workspace name before editing or sending. A **lead** is a person in that workspace. A **list** is a named group you select. A **segment** is a group selected by rules from a list. A **campaign** is one email sent to an audience. A **welcome step** follows a confirmed signup. An **Outreach sequence** sends timed follow-ups to enrolled leads.
 
-The system has two separate kinds of status. A custom Lead status describes your relationship with a person. A custom Campaign planning status helps organize work. Neither changes whether an address has subscribed, opted out or received a message. Always use subscription state to decide whether marketing email is allowed.
+**Tags** describe your leads and lists. **Qualified** and **Unqualified** help you filter people by sales fit. **Planning status** organizes campaign work. Qualification and planning labels have no effect on subscriptions or delivery.
 
 Begin with a small internal list. Build the email, preview its recipients and content, then use a local test service before any wider send. This installation is for local operation and preview. Public launch and external delivery have been deferred.
 
@@ -37,23 +37,27 @@ The example sender marked **Demo** is a sample. Configure your own identity befo
 
 ## 4. Add leads and honor consent
 
-Open **Leads** to see the people in the current workspace. Choose **Add lead** to open the form for an individual. Enter the name and email carefully. Choose **Cold outreach** for a first introduction or **Newsletter (subscribed)** for someone who already signed up. Choose **Save**. Open a row to see lead details and message history. Use the **Import / export** menu for a CSV import or export when you have many records. New leads start as **Qualified**. On a CSV upload, choose **Qualified** or **Unqualified** under **Lead status**. This applies to every row, including matching existing leads. Other leads and existing opt-outs stay unchanged. **New contacts** sets the email type only on new rows. Split mixed imports into separate files. Review the imported fields and a few resulting records before targeting them.
+Open **Leads** and choose **Add lead**. Enter their name and email. In **Tags**, new leads start with **Qualified** and **Cold outreach**. Type **Unqualified** and press Enter to replace Qualified. Type **Retail** and press Enter to add a custom label. Choose the cross on a tag to remove it. Select any lists, then save. Use **Edit** on a lead to change their tags.
+
+**Cold outreach** and **Newsletter** describe how you can contact someone. Use Newsletter for someone who already subscribed. A new prospect may never have received an email and still be eligible for an introduction in Outreach. **Unsubscribed** means the person opted out. Changing their tags cannot undo that.
+
+For a CSV, use **Import / export** and open **Import leads**. Choose tags for the batch. The qualification tag applies to matching leads too. Existing contacts keep their email type and opt-outs. Split batches when different people need different tags.
 
 Only add people to marketing audiences when you have permission to email them. A public signup form requests that permission and asks the person to confirm by email. A confirmed signup can add the lead to its list and start welcome messages. An unsubscribe changes the lead's email eligibility. Later campaign and sequence sends skip opted-out or suppressed addresses, including a person who opts out after a send has been queued.
 
-Use **Create status** on Leads for labels such as New inquiry or Customer. Choose an existing status in the same dialog and **Rename status** if the wording changes. These labels help your team organize work. They do not subscribe someone or undo an opt-out. Lists appear as colored tags on lead records and can be changed independently of the lead's custom status.
+In **Leads > Filters**, select a list and tags. For example, select the Retailers list, then select Qualified and Lahore. **All selected tags** finds people with both labels. **At least one tag** finds people with either label or both. Custom labels on a selected list also match its members.
 
 ## 5. Organize lists and segments
 
 A list is useful for a known group such as newsletter readers. A segment narrows a source list using saved rules, such as an email domain. The audience shown in a campaign should always be checked before sending because membership and eligibility can change.
 
 1. Open **Leads**, then **Lists and tags**, and choose **Create list**. You can also open **Audience tools**, then **Audience lists**.
-2. Name the list. Choose **Cold outreach**, **Newsletter** or **Mixed**. Search existing leads by name or email. Select the people you want, or select matching people and remove exceptions. Save.
+2. Name the list. Add tags. Leave both Cold outreach and Newsletter off the list for a mixed audience. Search existing leads by name or email. Select the people you want, or select matching people and remove exceptions. Save.
 3. To narrow that list, open **Audience tools**, choose **Create segment**, select the source list and add the available rule. Save it.
 4. Choose **Refresh members** when you need the saved segment to reflect current lead data.
 5. For a newsletter, choose **Target list** to start a campaign draft. Only newsletter leads are included. For a cold list, choose a sequence and **Enroll list**. An active sequence can queue its first message as soon as it is due. A paused sequence lets you review the steps first.
 
-Changing a list type filters future targeting and preserves each member's individual subscription. A Cold outreach list selects cold leads for a sequence. A Newsletter list selects subscribers. Mixed lists allow either in sequences, while broadcast campaigns still exclude cold leads. Existing enrollments are separate. Pause the sequence before changing an active audience.
+Changing the email tag on a list filters future targeting and preserves each member's individual subscription. A Cold outreach list selects cold leads for a sequence. A Newsletter list selects subscribers. Mixed lists allow either in sequences, while broadcast campaigns still exclude cold leads. Existing enrollments are separate. Pause the sequence before changing an active audience.
 
 **Example**. For 100 new prospects, upload the CSV as Qualified and Cold outreach. Tag them with a cold list. In Outreach, create a paused sequence with a short introduction and a follow-up. Enroll the list and review recipients before activation. Link to a signup form for people who want regular updates. A confirmed signup changes the lead to Newsletter. Add that lead to a newsletter list through the form's tag. An unsubscribe or suppression blocks future sends.
 
@@ -103,7 +107,7 @@ Open **Outreach**, then **Follow-up sequences** and choose **Create sequence**. 
 
 1. Under **Messages and timing**, choose **Add step** to write the first email. Choose a sender, subject, content and delay. You can also choose **Use existing email**.
 2. Add further steps in order. The first delay starts when a lead enrolls. Later delays start after the previous email is sent.
-3. Open **Recipients** and choose **Add recipients** for a person, list or segment. For ongoing entry, choose **Automatic enrollment**, select a list or segment and **Save enrollment rule**.
+3. Open **Recipients > Add recipients**. Use **Filters**, then pick people or **Select all**. Alternatively, choose one saved segment. Click **Enroll recipients**. For ongoing entry, choose **Automatic enrollment**, select a list or segment and **Save enrollment rule**.
 4. Set the sequence to **Active** when its steps, audience and timing are ready. **Pause** it to stop further processing while you revise it.
 5. Check the Recipients page for the next subject, UTC due time and each person's state. Check **Step performance** for sends, confirmed signups and recorded conversions.
 
@@ -187,7 +191,7 @@ Start in **Leads**. Your first test should use addresses you control in a local 
 
 - **Add lead** opens the individual entry form. Enter the email and names. Check **Subscribed** only with permission, then choose **Save**. Search that email to verify the record. Check consent separately.
 - **Import / export** opens **Import leads** and **Export leads**. Import brings in a file of people. Start with a few records and check the mapping. Export makes a copy of personal data. Store it privately.
-- **Create status** adds a team label. Name one “Interested” for leads who request details. **Rename status** changes an existing label. Use the row's **Lead status** selector to apply one.
+- **Tags** in Add lead, Edit lead and CSV import lets you choose a suggested label or type your own. Select **Add tags** or **Edit tags** on a list to label that group.
 - **Email address or Messages** opens the lead's details and mail history. Use it when someone asks what they received. **Edit** corrects their details. **Delete** permanently removes the lead and associated data after confirmation. Preserve opt-outs.
 - **Lists and tags** opens named groups. **Create list** starts a group. Enter a recognizable name and open the lead picker with its arrow.
 - **Show more** loads more suggestions. **Select all** includes all matches for the current search where available. Check the count. Clear a mistaken selection with **Clear**. **Done** closes the picker. Save the list separately.
@@ -237,7 +241,7 @@ Use **Campaigns** for a one-time announcement. Use **Outreach** for a series tie
 
 On the campaign preview, inspect the audience before touching **Send campaign**. The two selectors for schedule and sending behaviour answer different questions.
 
-- **Recipients > Select Tags** lets you tick the specific list or segment. Check its name and count. **All subscribers** targets the whole eligible workspace audience. Avoid that choice during practice.
+- **Recipients > Filters** narrows the available people by lists and tags. Open the search box, tick individuals or use **Select all**, then untick exceptions. **Done** closes the picker. Changing a filter clears previous selections. A filter alone never selects people. The campaign saves the selected people when queued and rechecks eligibility before delivery.
 - **Dispatch now** makes the job due immediately. **Dispatch at a specific time** opens the calendar. Choose a month, day, hour and minute, then recheck the complete value.
 - **Date and time (UTC)** uses universal time. For a clock five hours ahead of UTC, 10:00 on 21 January is 05:00 UTC on 21 January. At 02:00 the UTC date is still the previous day, at 21:00.
 - **Queue draft** creates draft messages for a further check. Under **Messages**, choose **Preview** to check a draft. **Send Now** releases one. **Select All** and **Send Selected** can release many. Review the selection first. If you only want to keep editing the campaign, return to its saved draft.
@@ -315,7 +319,7 @@ Build these workflows before sending the invitation. Each delay uses the reader'
 
 **Action**  “Join Cedar Notes” opens the newsletter signup page. Keep one clear invitation, identify the sender and check the unsubscribe link. Test on a phone. Make sure the text appears once in the saved preview.
 
-1. **Before dispatch.** Use **Send Test Email** with an internal test address. Verify the button, content, form and sender in the captured message. In **Recipients**, confirm only Studio prospects is selected. Expect Lina and Amir, a total of two.
+1. **Before dispatch.** Use **Send Test Email** with an internal test address. Verify the button, content, form and sender in the captured message. In **Recipients**, open **Filters**, choose Studio prospects, open the lead picker and choose **Select all**. Expect Lina and Amir, a total of two.
 2. **Practice dispatch.** In the local workspace, choose **Dispatch now > Send automatically > Send campaign** only after checking the preview service. Open **Campaign status** and check the two recipient rows under **Campaign report**.
 3. **Day 16.** From Lina's captured invitation, join Cedar Notes and confirm by email. From Amir's invitation, unsubscribe. Verify Jo received nothing. Check Lina's next scheduled email under the sequence's **Recipients** tab.
 4. **Days 17 to 21.** Check Lina's first lesson after 48 hours and the second 72 hours later. Open the workshop link, register and confirm. Check the workshop list and seat email. Investigate any extra messages before adding more recipients.

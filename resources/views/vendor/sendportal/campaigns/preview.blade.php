@@ -80,32 +80,8 @@
                 <div class="card-body">
 
                     <div class="pb-2"><b>{{ __('RECIPIENTS') }}</b></div>
-                    <div class="form-group row form-group-recipients">
-                        <div class="col-sm-12">
-                            <select id="id-field-recipients" class="form-control" name="recipients">
-                                <option value="send_to_all" {{ (old('recipients') ? old('recipients') == 'send_to_all' : $campaign->send_to_all) ? 'selected' : '' }}>
-                                    {{ __('All newsletter subscribers') }} ({{ $subscriberCount }})
-                                </option>
-                                <option value="send_to_tags" {{ (old('recipients') ? old('recipients') == 'send_to_tags' : !$campaign->send_to_all) ? 'selected' : '' }}>
-                                    {{ __('Selected lists') }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="tags-container {{ (old('recipients') ? old('recipients') == 'send_to_tags' : !$campaign->send_to_all) ? '' : 'hide' }}">
-                        @forelse($tags as $tag)
-                            <div class="checkbox">
-                                <label>
-                                    <input name="tags[]" type="checkbox" value="{{ $tag->id }}"
-                                        @checked(session()->hasOldInput('recipients') ? in_array($tag->id, old('tags', [])) : $campaign->tags->contains($tag->id))>
-                                    @include('workbench.tag') ({{ $tag->eligible_count }} {{ __('subscribers') }})
-                                </label>
-                            </div>
-                        @empty
-                            <div>{{ __('No newsletter or mixed lists') }}</div>
-                        @endforelse
-                    </div>
+                    <input type="hidden" name="recipients" value="picked">
+                    @include('workbench.people-picker', ['kind'=>'campaign', 'lists'=>$tags, 'preset'=>$campaign->tags->modelKeys()])
 
                     <div class="pb-2"><b>{{ __('SCHEDULE') }}</b></div>
                     <div class="form-group row form-group-schedule">
@@ -155,15 +131,6 @@
 
 @push('js')
     <script>
-        var target = $('.tags-container');
-        $('#id-field-recipients').change(function() {
-            if (this.value == 'send_to_all') {
-                target.addClass('hide');
-            } else {
-                target.removeClass('hide');
-            }
-        });
-
         var element = $('#scheduled-at-field');
         $('#id-field-schedule').change(function() {
             if (this.value == 'now') {

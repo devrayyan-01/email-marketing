@@ -1,10 +1,16 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-18
+updated: 2026-12-21
 ---
 
 # Email Marketing Current State
+
+## 2026-12-21 lead tags and recipient filters
+
+This supersedes the separate lead status, CSV qualification and list type controls described below. Tags now holds Qualified or Unqualified, custom labels and the Cold outreach or Newsletter type. Existing status IDs are preserved. Campaign planning statuses stay separate. Filters offer At least one tag or All selected tags. Campaigns save explicit recipients at scheduling and recheck eligibility at dispatch. See the [beginner guide](../docs/beginners-guide.md).
+
+Both local previews ran the migration. Edge checked Leads, imports, list filters and the disabled external delivery state on both. QA also covered campaign preview and Outreach selection, desktop and mobile list pickers, and rollback tests for tag matching, exceptions, draft recipients and opt-outs. No external delivery or public deployment.
 
 ## 2026-12-18 lead types and delivery controls
 

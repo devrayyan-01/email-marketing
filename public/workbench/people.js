@@ -5,6 +5,7 @@
         const get = selector => root.querySelector(selector);
         const input = get('input[type=search]');
         const form = input.form;
+        const filters = get('.wb-recipient-filters');
         const team = root.dataset.people === 'team';
         const single = root.dataset.people === 'single';
         const people = team ? JSON.parse(form.querySelector('[data-team]').textContent) : [];
@@ -131,6 +132,9 @@
                     const url = new URL(root.dataset.url);
                     url.searchParams.set('q', q);
                     url.searchParams.set('page', next ? page + 1 : 1);
+                    for (const field of filters?.querySelectorAll('input:checked, select, input[type=hidden]') || []) {
+                        url.searchParams.append(field.name === 'tags[]' ? 'filter_lists[]' : field.name, field.value);
+                    }
                     const headers = {Accept:'application/json'};
                     if (form.elements.list_workspace) headers['X-Workspace-Snapshot'] = form.elements.list_workspace.value;
                     const response = await fetch(url, {headers, signal:request.signal});
@@ -147,6 +151,19 @@
             } catch {
                 if (!request.signal.aborted) options.textContent = 'Could not load suggestions. Reopen to retry.';
             }
+        }
+        if (filters) {
+            const count = () => {
+                const n = filters.querySelectorAll('input:checked').length;
+                get('[data-count]').textContent = n ? '(' + n + ')' : '';
+            };
+            count();
+            filters.onchange = () => {
+                count();
+                close();
+                clear();
+                load();
+            };
         }
         input.onfocus = () => { if (panel.hidden) load(); };
         input.onclick = () => { if (panel.hidden) load(); };
@@ -205,6 +222,67 @@
             form.querySelector('[type=submit]').disabled = false;
         }
     }
+    function initTags(root) {
+        const field = root.querySelector('[name=labels]');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'form-control';
+        input.placeholder = 'Add a tag';
+        input.autocomplete = 'off';
+        input.maxLength = 100;
+        input.setAttribute('list', 'wb-tag-options');
+        const chips = document.createElement('div');
+        chips.className = 'wb-tags';
+        field.type = 'hidden';
+        field.after(input);
+        root.append(chips);
+        const names = new Map();
+        const pairs = new Map([['qualified','unqualified'],['unqualified','qualified'],
+            ['newsletter','cold outreach'],['cold outreach','newsletter']]);
+        function render() {
+            field.value = [...names.values()].join(', ');
+            chips.replaceChildren();
+            for (const [key,name] of names) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'wb-tag';
+                chip.dataset.tone = String(name.charCodeAt(0) % 6);
+                chip.setAttribute('aria-label','Remove tag ' + name);
+                chip.textContent = name + ' \u00d7';
+                chip.onclick = () => { names.delete(key); render(); input.focus(); };
+                chips.append(chip);
+            }
+        }
+        function add(value) {
+            for (const part of value.split(',')) {
+                const name = part.trim();
+                if (!name) continue;
+                const key = name.toLowerCase();
+                names.delete(pairs.get(key));
+                names.set(key,name);
+            }
+            input.value = '';
+            render();
+        }
+        add(field.value);
+        input.onkeydown = event => {
+            if (event.isComposing || !['Enter',','].includes(event.key)) return;
+            event.preventDefault();
+            add(input.value);
+        };
+        input.onchange = () => add(input.value);
+        input.oninput = event => {
+            if (event.inputType === 'insertReplacementText' || input.value.includes(',')) add(input.value);
+        };
+        field.form.addEventListener('submit', () => add(input.value));
+    }
+    function initEditors() {
+        for (const root of document.querySelectorAll('[data-tag-editor]')) {
+            if (root.querySelector('[name=labels][type=text]')) initTags(root);
+        }
+    }
+    initEditors();
+    document.addEventListener('workspace:records-updated', initEditors);
     document.querySelectorAll('[data-people]').forEach(init);
     document.querySelectorAll('[data-role-update]').forEach(form => {
         const person = form.querySelector('[data-person]');

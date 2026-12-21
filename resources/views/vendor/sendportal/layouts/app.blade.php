@@ -180,7 +180,7 @@
 @include('workbench.form-dialog')
 <script defer src="{{ asset('workbench/filters.js') }}"></script>
 <script defer src="{{ asset('workbench/forms.js') }}"></script>
-<script defer src="{{ asset('workbench/people.js') }}"></script>
+<script defer src="{{ asset('workbench/people.js') . '?v=' . filemtime(public_path('workbench/people.js')) }}"></script>
 <script defer src="{{ asset('workbench/shell.js') }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
 @if($workspace)<script defer src="{{ asset('js/workspace-activity.js').'?v='.filemtime(public_path('js/workspace-activity.js')) }}"></script>@endif

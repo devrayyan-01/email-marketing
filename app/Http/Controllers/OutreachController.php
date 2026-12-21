@@ -256,6 +256,10 @@ final class OutreachController extends Controller
             'tag_id' => ['nullable', 'integer', 'min:1'],
             'segment_id' => ['nullable', 'integer', 'min:1'],
         ]);
+        if ($request->input('target_kind') === 'outreach' &&
+            (!$request->filled('segment_id') || $request->hasAny(['lead_ids','all_matches','filter_tags','filter_lists']))) {
+            $input['picker'] = $request->all();
+        }
         $count = $enroller->enroll(Sendportal::currentWorkspaceId(), $sequence, $input);
 
         return back()->with('success', $count.' eligible contact'.($count === 1 ? '' : 's').' enrolled. The scheduler will queue due steps.');

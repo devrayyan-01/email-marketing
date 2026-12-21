@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audience\AudienceTags;
+
 use App\Services\LeadGeography;
 use App\Services\LeadQualification;
 use Illuminate\Validation\Rule;
@@ -25,16 +27,24 @@ final class CountryImportController extends SubscribersImportController
             'contact_type' => ['sometimes', 'required', 'string', 'in:prospect,subscribed'],
             'qualification' => ['sometimes', 'required', 'string', Rule::in(array_keys(LeadQualification::OPTIONS))],
         ]);
+        $request->validate(['labels'=>['nullable','string','max:3500']]);
+        $names = $request->has('labels') ? AudienceTags::parse($request->input('labels')) : null;
+        if ($names !== null) {
+            $request->merge([
+                'qualification'=>in_array('Unqualified', $names, true) ? 'unqualified' : 'qualified',
+                'contact_type'=>in_array('Newsletter', $names, true) ? 'subscribed' : 'prospect',
+            ]);
+        }
         $qualification = app(LeadQualification::class);
         $row = 1;
         $created = $updated = 0;
         $file = $request->file('file')->storeAs('imports', Str::uuid().'.csv', 'local');
         try {
-            DB::transaction(function () use ($qualification, $file, $request, $workspace, &$row, &$created, &$updated) {
+            DB::transaction(function () use ($names, $qualification, $file, $request, $workspace, &$row, &$created, &$updated) {
                 $statusId = $qualification->beginImport(
                     $workspace, $request->input('qualification', 'qualified'), $request->input('contact_type', 'prospect') === 'prospect'
                 );
-                (new FastExcel())->configureCsv(',')->import(Storage::disk('local')->path($file), function (array $line) use ($statusId, $request, $workspace, &$row, &$created, &$updated) {
+                (new FastExcel())->configureCsv(',')->import(Storage::disk('local')->path($file), function (array $line) use ($names, $statusId, $request, $workspace, &$row, &$created, &$updated) {
                     $row++;
                     $data = Arr::only($line, ['id', 'email', 'first_name', 'last_name']);
                     if (empty($data['id'])) unset($data['id']);
@@ -46,7 +56,10 @@ final class CountryImportController extends SubscribersImportController
                     }
                     $data['tags'] = $request->input('tags', []);
                     $subscriber = $this->subscriberService->import($workspace, $data);
-                    if ((int) $subscriber->workflow_status_id !== $statusId) {
+                    if ($names !== null && (array_diff($names, AudienceTags::TYPES, LeadQualification::OPTIONS)
+                        || !array_intersect($names, LeadQualification::OPTIONS))) {
+                        AudienceTags::saveLead($workspace, $subscriber->id, $names, $subscriber->workflow_status_id, !$subscriber->wasRecentlyCreated);
+                    } elseif ((int) $subscriber->workflow_status_id !== $statusId) {
                         DB::table('sendportal_subscribers')->where('workspace_id', $workspace)
                             ->where('id', $subscriber->id)->update(['workflow_status_id'=>$statusId]);
                     }
