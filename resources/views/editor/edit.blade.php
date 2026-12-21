@@ -50,7 +50,9 @@
             <form method="post" action="{{ route('editor.reviews.request', $campaign->id) }}" class="mb-3">@csrf <button class="btn btn-outline-primary" type="submit">Request review of saved version</button></form>
         @endif
         @if ($campaign->draft && $reviewCurrent && $review && $review->status === 'requested' && $canReview && (int) $version->created_by !== (int) auth()->id() && (int) $review->requested_by !== (int) auth()->id())
+            @if (\App\Http\Controllers\AutomationController::allowed(auth()->user()))
             <form method="post" action="{{ route('editor.reviews.approve', $campaign->id) }}" class="mb-2">@csrf <label for="approve-note">Review note (optional)</label><input id="approve-note" class="form-control mb-2" name="note" maxlength="1000"><button class="btn btn-success" type="submit">Approve current version</button></form>
+            @endif
             <form method="post" action="{{ route('editor.reviews.reject', $campaign->id) }}">@csrf <label for="change-note">Reason for changes</label><input id="change-note" class="form-control mb-2" name="note" maxlength="1000"><button class="btn btn-outline-danger" type="submit">Request changes</button></form>
         @endif
     </aside>

@@ -298,6 +298,9 @@ final class AudienceController extends Controller
     {
         $form = DB::table('audience_forms')->where('public_id', $publicId)->where('active', true)->first();
         abort_unless($form, 404);
+        if ($source = SignupAttribution::reference(request()->query('signup_ref'),$form)) {
+            DB::table('automation_visits')->insertOrIgnore(['message_id'=>$source,'visited_at'=>now('UTC')]);
+        }
         if ($form->design ?? null) {
             $design = json_decode($form->design, true);
             [$r, $g, $b] = array_map(fn ($value) => (hexdec($value) / 255) ** 2.2, str_split(substr($design['accent'], 1), 2));

@@ -24,7 +24,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('mailboxes:check-credentials')->hourly()->withoutOverlapping();
+        $schedule->command('automations:process')->everyMinute()->withoutOverlapping(10);
         $schedule->command('outreach:dispatch-followups')->everyMinute()->withoutOverlapping(10);
+        $schedule->command('conversations:remind')->everyMinute()->withoutOverlapping(10);
 
         // DatabaseStore drops expired keys on read. One-off keys may never be read again.
         if (config('cache.default') === 'database') {

@@ -8,6 +8,8 @@
         'user-friends' => 'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M5 21v-2a7 7 0 0 1 14 0v2 M18 4a3 3 0 0 1 0 6 M20 13a5 5 0 0 1 3 5',
         'envelope' => 'M3 5h18v14H3z M3 6l9 7 9-7',
         'bell' => 'M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8 M10 20a2.5 2.5 0 0 0 4 0',
+        'inbox' => 'M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5',
+        'project-diagram' => 'M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z',
         'reply' => 'M10 5 3 11l7 6v-4h3c4 0 7 2 8 5 0-7-3-10-10-10h-1z',
         'share-alt' => 'M8 12H3m5 0c5 0 3-7 8-7h4m-3-3 3 3-3 3 M8 12c5 0 3 7 8 7h4m-3-3 3 3-3 3',
         'address-book' => 'M5 3h15v18H5z M3 7h4m-4 5h4m-4 5h4 M15 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M9 17a4 4 0 0 1 8 0',

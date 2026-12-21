@@ -1,0 +1,107 @@
+(() => {
+  'use strict';
+  const form = document.getElementById('automation-editor');
+  if (!form) return;
+  const options = JSON.parse(document.getElementById('automation-options').textContent);
+  const source = document.getElementById('automation-definition');
+  const flow = document.getElementById('ae-flow');
+  const viewport = document.querySelector('.ae-flow-scroll');
+  const zoomLevel = document.getElementById('ae-zoom-level');
+  const fields = document.getElementById('ae-inspector-fields');
+  const title = document.getElementById('ae-inspector-title');
+  const desc = document.getElementById('ae-inspector-desc');
+  const remove = document.getElementById('ae-remove');
+  const status = document.getElementById('ae-status');
+  const types = {send:['Send email','fa-envelope'],wait:['Wait','fa-clock'],until:['Wait until','fa-calendar'],if:['Decision','fa-code-branch'],add_tag:['Add tag','fa-tag'],remove_tag:['Remove tag','fa-tag'],notify:['Notify team','fa-bell'],approval:['Approval','fa-check-circle'],stop:['Stop path','fa-stop-circle']};
+  const conditions = {replied:'Contact replied',opened:'Email opened',clicked:'Link clicked',signup:'Signed up',purchase:'Purchased',visited:'Visited site',unsubscribed:'Unsubscribed',complaint:'Reported spam',tag_added:'Tag added',tag_removed:'Tag removed',listed:'On list',eligible:'Eligible to receive'};
+  let nodes;
+  try { nodes = JSON.parse(source.value); if (!Array.isArray(nodes)) nodes = []; } catch (_) { nodes = []; }
+  let selected = null;
+  let zoom = 1;
+  let centered = false;
+  const centerFlow = () => {
+    const root = flow.querySelector('.ae-root');
+    if (!root) return;
+    const rootBox = root.getBoundingClientRect();
+    const viewBox = viewport.getBoundingClientRect();
+    viewport.scrollLeft += rootBox.left + rootBox.width / 2 - viewBox.left - viewport.clientWidth / 2;
+    centered = true;
+  };
+  const setZoom = value => {
+    zoom = Math.max(.5, Math.min(1.5, Math.round(value * 10) / 10));
+    flow.style.zoom = String(zoom);
+    zoomLevel.value = `${Math.round(zoom * 100)}%`;
+    document.getElementById('ae-zoom-out').disabled = zoom <= .5;
+    document.getElementById('ae-zoom-in').disabled = zoom >= 1.5;
+    requestAnimationFrame(centerFlow);
+  };
+  const key = path => JSON.stringify(path);
+  const parse = value => JSON.parse(value);
+  const locate = path => { let list = nodes; for (let i = 0; i < path.length - 1; i += 2) list = list[path[i]][path[i + 1]]; return {list,index:path[path.length - 1]}; };
+  const get = path => { const at = locate(path); return at.list[at.index]; };
+  const sync = () => { source.value = JSON.stringify(nodes); };
+  const announce = message => { status.textContent = message; };
+  const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node; };
+  const option = (value, label) => { const item = document.createElement('option'); item.value = value; item.textContent = label; return item; };
+  const select = (name, label, values, current, placeholder) => { const wrap = el('label','ae-field',label); const control = el('select'); control.name = name; if (placeholder) control.append(option('',placeholder)); values.forEach(v => control.append(option(v.id,v.name))); control.value = current == null ? '' : String(current); wrap.append(control); return wrap; };
+  const tagField = value => { const wrap = input('tag_id','Tag',value); const control = wrap.querySelector('input'); control.setAttribute('list','ae-tag-options'); control.placeholder = 'Choose or enter a tag'; const list = el('datalist'); list.id = 'ae-tag-options'; options.tags.forEach(tag => list.append(option(tag.name,tag.name))); wrap.append(list); return wrap; };
+  const input = (name, label, value, type = 'text') => { const wrap = el('label','ae-field',label); const control = el('input'); control.name = name; control.type = type; control.value = value ?? ''; if (type === 'number') { control.min = '1'; control.step = '1'; } wrap.append(control); return wrap; };
+  const choose = (name, label, dictionary, current) => select(name,label,Object.entries(dictionary).map(([id,name])=>({id,name})),current);
+  const newNode = type => ({send:{type,campaign_id:null},wait:{type,minutes:1440},until:{type,at:''},if:{type,condition:'replied',yes:[],no:[]},add_tag:{type,tag_id:null},remove_tag:{type,tag_id:null},notify:{type,text:''},approval:{type},stop:{type}})[type];
+  const summary = node => {
+    if (node.type === 'send') { const item = options.campaigns.find(x => String(x.id) === String(node.campaign_id)); return item ? item.name : 'Choose an email campaign'; }
+    if (node.type === 'wait') { const days = node.minutes / 1440; return Number.isInteger(days) ? `Wait ${days} ${days === 1 ? 'day' : 'days'}` : `Wait ${node.minutes || 0} minutes`; }
+    if (node.type === 'until') return node.at ? `Until ${node.at.replace('T',' ')} UTC` : 'Choose date and time';
+    if (node.type === 'if') return conditions[node.condition] || 'Choose a condition';
+    if (node.type === 'add_tag' || node.type === 'remove_tag') return node.tag_id || 'Choose a tag';
+    if (node.type === 'notify') return node.text || 'Write a team notification';
+    if (node.type === 'approval') return 'Pause for approval';
+    return 'End this path';
+  };
+  const insertion = path => { const slot = el('div','ae-insertion'); const button = el('button','ae-add','+ Add step'); button.type = 'button'; button.setAttribute('aria-label','Add step here'); button.dataset.insert = key(path); slot.append(button); return slot; };
+  const sequence = (list, prefix = []) => {
+    const stack = el('div','ae-stack');
+    list.forEach((node,i) => {
+      const path = [...prefix,i]; stack.append(insertion(path));
+      const card = el('button',`ae-node ae-node-${node.type}${key(path) === key(selected) ? ' is-selected' : ''}`); card.type = 'button'; card.dataset.path = key(path); card.setAttribute('aria-label',`${types[node.type]?.[0] || 'Step'}: ${summary(node)}. Edit step`);
+      const icon = el('span','ae-node-icon'); const glyph = el('i',`fas ${types[node.type]?.[1] || 'fa-circle'}`); glyph.setAttribute('aria-hidden','true'); icon.append(glyph);
+      const copy = el('span','ae-node-copy'); copy.append(el('strong','',types[node.type]?.[0] || 'Step'),el('small','',summary(node)));
+      card.append(icon,copy,el('i','fas fa-chevron-right ae-node-chevron')); stack.append(card);
+      if (node.type === 'if') { const branch = el('div','ae-branches'); for (const side of ['yes','no']) { const arm = el('div',`ae-branch ae-branch-${side}`); arm.append(el('span','ae-branch-label',side === 'yes' ? 'YES' : 'NO'),sequence(Array.isArray(node[side]) ? node[side] : [],[...path,side])); branch.append(arm); } stack.append(branch); }
+    });
+    stack.append(insertion([...prefix,list.length])); return stack;
+  };
+  const renderFlow = () => { flow.replaceChildren(); const root = el('div','ae-root'); root.append(el('span','ae-root-icon','◎'),el('span','',document.getElementById('ae-list').selectedOptions[0]?.textContent || 'Choose a starting list')); flow.append(root,sequence(nodes)); if (!centered) requestAnimationFrame(centerFlow); };
+  const renderInspector = () => {
+    fields.replaceChildren(); if (!selected) { title.textContent = 'Select a step'; desc.textContent = 'Choose any card in the flow to edit it.'; remove.hidden = true; return; }
+    const node = get(selected); if (!node) { selected = null; renderInspector(); return; }
+    title.textContent = types[node.type]?.[0] || 'Step'; desc.textContent = 'Changes appear in the journey as you edit.'; remove.hidden = false;
+    if (node.type === 'send') fields.append(select('campaign_id','Email campaign',options.campaigns,node.campaign_id,'Choose a campaign'));
+    if (node.type === 'wait') { const unit = node.minutes % 1440 === 0 ? 'days' : node.minutes % 60 === 0 ? 'hours' : 'minutes'; const value = unit === 'days' ? node.minutes / 1440 : unit === 'hours' ? node.minutes / 60 : node.minutes; fields.append(input('duration','Duration',value,'number'),choose('unit','Unit',{minutes:'Minutes',hours:'Hours',days:'Days'},unit)); }
+    if (node.type === 'until') { fields.append(input('at','Date and time (UTC)',node.at,'datetime-local')); fields.append(el('p','ae-help','Contacts wait until this UTC time before continuing.')); }
+    if (node.type === 'if') { fields.append(choose('condition','If…',conditions,node.condition)); if (['tag_added','tag_removed'].includes(node.condition)) fields.append(tagField(node.tag_id)); fields.append(el('p','ae-help','Each contact follows Yes or No. Both paths rejoin after this decision unless a Stop step ends that path.')); }
+    if (node.type === 'add_tag' || node.type === 'remove_tag') fields.append(tagField(node.tag_id));
+    if (node.type === 'notify') { const wrap = el('label','ae-field','Message for your team'); const area = el('textarea'); area.name = 'text'; area.rows = 4; area.maxLength = 240; area.value = node.text || ''; wrap.append(area); fields.append(wrap); }
+    if (node.type === 'approval') fields.append(el('p','ae-help','This path pauses until a team member approves it.'));
+    if (node.type === 'stop') fields.append(el('p','ae-help','Contacts on this path leave the automation here.'));
+  };
+  const render = () => { sync(); renderFlow(); renderInspector(); };
+  flow.addEventListener('click', event => {
+    const add = event.target.closest('[data-insert]'); if (add) { const path = parse(add.dataset.insert); const at = locate(path); const menu = el('div','ae-picker'); menu.setAttribute('role','group'); menu.setAttribute('aria-label','Choose a step'); Object.entries(types).forEach(([type,data]) => { const button = el('button','',data[0]); button.type='button'; button.addEventListener('click', () => { at.list.splice(at.index,0,newNode(type)); selected = path; render(); announce(`${data[0]} added`); }); menu.append(button); }); document.querySelectorAll('.ae-picker').forEach(x=>x.remove()); add.parentElement.append(menu); menu.querySelector('button')?.focus(); return; }
+    const card = event.target.closest('[data-path]'); if (card) { selected = parse(card.dataset.path); render(); }
+  });
+  fields.addEventListener('input', event => { if (!selected) return; const node = get(selected); const control = event.target; if (!control.name) return; if (control.name === 'duration' || control.name === 'unit') { const duration = Number(fields.querySelector('[name=duration]').value); const unit = fields.querySelector('[name=unit]').value; node.minutes = Math.max(1,Math.round(duration * ({minutes:1,hours:60,days:1440}[unit] || 1))); } else if (control.name === 'campaign_id') node[control.name] = control.value ? Number(control.value) : null; else if (control.name === 'tag_id') node.tag_id = control.value.trim(); else node[control.name] = control.value; if (control.name === 'condition' && !['tag_added','tag_removed'].includes(control.value)) delete node.tag_id; sync(); renderFlow(); if (control.name === 'condition') renderInspector(); });
+  fields.addEventListener('change', event => { if (event.target.name === 'unit') renderInspector(); });
+  remove.addEventListener('click', () => { if (!selected) return; const at = locate(selected); at.list.splice(at.index,1); selected = null; render(); announce('Step removed'); });
+  document.getElementById('ae-list').addEventListener('change',renderFlow);
+  document.getElementById('ae-load-template').addEventListener('click', () => { const id = document.getElementById('ae-template').value; const template = options.templates.find(x => String(x.id) === id); if (!template) return; nodes = structuredClone(template.definition || []); selected = null; centered = false; render(); document.querySelector('.ae-template-menu').open = false; announce(`Loaded ${template.name}`); });
+  document.getElementById('ae-zoom-out').addEventListener('click', () => setZoom(zoom - .1));
+  document.getElementById('ae-zoom-in').addEventListener('click', () => setZoom(zoom + .1));
+  document.getElementById('ae-center').addEventListener('click', centerFlow);
+  if ('ResizeObserver' in window) { let width = 0; new ResizeObserver(entries => { const next = entries[0].contentRect.width; if (Math.abs(next - width) > 1) { width = next; requestAnimationFrame(centerFlow); } }).observe(viewport); }
+  else window.addEventListener('resize', () => requestAnimationFrame(centerFlow));
+  document.getElementById('ae-save-template').addEventListener('click', () => { if (!form.elements.namedItem('name').reportValidity()) return; document.getElementById('automation-intent').value = 'template'; document.getElementById('ae-list').required = false; form.requestSubmit(); });
+  form.addEventListener('submit', event => { sync(); if (document.getElementById('automation-intent').value !== 'template' && !document.getElementById('ae-list').value) { event.preventDefault(); document.getElementById('ae-list').focus(); return; } });
+  document.addEventListener('click', event => { if (!event.target.closest('.ae-insertion')) document.querySelectorAll('.ae-picker').forEach(x=>x.remove()); });
+  render();
+})();

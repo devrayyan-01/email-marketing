@@ -24,6 +24,7 @@ set_exception_handler(static function (Throwable $e): void {
 
 if (DB::getDriverName() === 'sqlite') {
     DB::statement('PRAGMA journal_mode=WAL');
+    DB::statement('CREATE TABLE IF NOT EXISTS conversation_outbox (message_id INTEGER, workspace_id INTEGER)');
     DB::statement('CREATE TABLE IF NOT EXISTS workspaces (id INTEGER PRIMARY KEY, delivery_mode TEXT)');
     DB::table('workspaces')->insertOrIgnore(['id'=>1]);
     if (!Illuminate\Support\Facades\Schema::hasTable('smtp_handoffs')) {

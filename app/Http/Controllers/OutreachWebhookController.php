@@ -112,13 +112,18 @@ final class OutreachWebhookController extends Controller
                 $column = $input['event_type'].'_at';
                 Message::whereKey($message->id)->whereNull($column)->update([$column => $occurredAt]);
             } elseif ($input['event_type'] === 'reply') {
+                $away = app(\App\Services\ConversationReplies::class)->ingested(
+                    (int) $message->workspace_id, $email,
+                    $input['reply_subject'] ?? null, $input['reply_text'] ?? null
+                );
+                if ($away) return true;
                 DB::table('outreach_replies')->updateOrInsert(
                     ['workspace_id' => $message->workspace_id, 'email' => $email],
                     ['last_replied_at' => $occurredAt]
                 );
                 DB::table('outreach_enrollments')->where('workspace_id', $message->workspace_id)
                     ->where('subscriber_id', $message->subscriber_id)
-                    ->where('status', 'active')->update(['status' => 'replied', 'updated_at' => now('UTC')]);
+                    ->whereIn('status', ['active','paused'])->update(['status' => 'replied', 'updated_at' => now('UTC')]);
             } elseif (in_array($input['event_type'], ['bounce', 'complaint'], true)) {
                 $column = $input['event_type'] === 'bounce' ? 'bounced_at' : 'complained_at';
                 Message::whereKey($message->id)->whereNull($column)->update([$column => $occurredAt]);

@@ -78,7 +78,7 @@
                             </label>
                             <script type="application/json" data-team>@json($members)</script>
                             @include('workbench.people-picker', ['kind' => 'team'])
-                            <p>Additional reviewers for this draft. Workspace owners and reviewers already have access.</p>
+                            <p>Reviewers can request changes. Only the owner and designated managers can approve.</p>
                             <button class="btn btn-primary" type="submit" disabled>Save reviewers</button>
                         </form>
                     @elseif ($members->isEmpty())

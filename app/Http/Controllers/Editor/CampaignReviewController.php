@@ -63,7 +63,8 @@ final class CampaignReviewController extends Controller
                 ->where('user_id', $actor)->value('role');
             $assigned = $role === 'member' && DB::table('campaign_reviewers')->where('workspace_id', $workspaceId)
                 ->where('campaign_id', $id)->where('user_id', $actor)->exists();
-            abort_unless(in_array($role, ['owner', 'reviewer'], true) || $assigned, 403);
+            $manager = \App\Http\Controllers\AutomationController::allowed($request->user());
+            abort_unless($manager || ($decision === 'rejected' && ($role === 'reviewer' || $assigned)), 403);
             $review = DB::table('campaign_review_requests')->where('workspace_id', $workspaceId)
                 ->where('campaign_id', $id)->orderByDesc('id')->first();
             $version = DB::table('campaign_design_versions')->where('workspace_id', $workspaceId)

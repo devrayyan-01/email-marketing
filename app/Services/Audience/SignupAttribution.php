@@ -42,6 +42,14 @@ final class SignupAttribution
     /** Unmatched links remain usable as ordinary, unattributed signup forms. */
     public static function source(mixed $ref, object $form, string $email): ?int
     {
+        $id = self::reference($ref,$form);
+        if (!$id) return null;
+        return DB::table('sendportal_messages')->where('id',$id)
+            ->whereRaw('lower(trim(recipient_email)) = ?', [Str::lower(trim($email))])->value('id');
+    }
+
+    public static function reference(mixed $ref, object $form): ?int
+    {
         if (!is_string($ref) || $ref === '' || strlen($ref) > 1024) {
             return null;
         }
@@ -60,7 +68,6 @@ final class SignupAttribution
         }
 
         return DB::table('sendportal_messages')->where('workspace_id', $form->workspace_id)
-            ->where('id', $id)->whereNotNull('sent_at')->whereNotNull('subscriber_id')
-            ->whereRaw('lower(trim(recipient_email)) = ?', [Str::lower(trim($email))])->value('id');
+            ->where('id', $id)->whereNotNull('sent_at')->whereNotNull('subscriber_id')->value('id');
     }
 }

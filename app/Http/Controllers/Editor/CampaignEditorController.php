@@ -51,7 +51,7 @@ final class CampaignEditorController extends Controller
         $reviewRequired = (bool) DB::table('workspaces')->where('id', $workspaceId)->value('campaign_review_required');
         $role = DB::table('workspace_users')->where('workspace_id', $workspaceId)
             ->where('user_id', $request->user()->id)->value('role');
-        $canReview = in_array($role, ['owner', 'reviewer'], true) || ($role === 'member' &&
+        $canReview = \App\Http\Controllers\AutomationController::allowed($request->user()) || in_array($role, ['owner', 'reviewer'], true) || ($role === 'member' &&
             DB::table('campaign_reviewers')->where('workspace_id', $workspaceId)
                 ->where('campaign_id', $id)->where('user_id', $request->user()->id)->exists());
         $reviewCurrent = $review && $version

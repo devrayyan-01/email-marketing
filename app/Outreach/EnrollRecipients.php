@@ -93,6 +93,11 @@ final class EnrollRecipients
             ->where('sendportal_subscribers.workspace_id', $workspaceId)
             ->whereNull('sendportal_subscribers.unsubscribed_at')
             ->whereNotExists(static function (Builder $query) use ($workspaceId): void {
+                $query->selectRaw('1')->from('conversation_crm as crm')
+                    ->where('crm.workspace_id',$workspaceId)->where('crm.follow_up_paused',true)
+                    ->whereColumn('crm.subscriber_id','sendportal_subscribers.id');
+            })
+            ->whereNotExists(static function (Builder $query) use ($workspaceId): void {
                 $query->selectRaw('1')->from('outreach_replies as reply')
                     ->where('reply.workspace_id', $workspaceId)
                     ->whereRaw('reply.email = LOWER(TRIM(sendportal_subscribers.email))');

@@ -61,6 +61,20 @@ final class DispatchSubscribedMessage extends DispatchMessage
             }
 
             $now = CarbonImmutable::now('UTC');
+            if ($fresh->isCampaign()) {
+                $serviceId = DB::table('sendportal_campaigns')->where('id', $fresh->source_id)
+                    ->where('workspace_id', $fresh->workspace_id)->value('email_service_id');
+                if ($serviceId) {
+                    $hold = app(MailboxSafety::class)->check((int) $fresh->workspace_id, (int) $serviceId, (string) $fresh->from_email, $now);
+                    if ($hold) {
+                        DB::table('outreach_deferred_messages')->updateOrInsert(
+                            ['message_id' => $fresh->id],
+                            ['retry_at' => $hold['retry_at'], 'reason' => $hold['reason'], 'created_at' => $now, 'updated_at' => $now]
+                        );
+                        return null;
+                    }
+                }
+            }
             $deferred = DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->first();
             // For a dispatched retry, retry_at is the scheduler's lease expiry.
             if ($deferred && $deferred->reason !== 'dispatched'
@@ -136,12 +150,16 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
     protected function getMergedContent(Message $message): string
     {
-        $html = SignupAttribution::decorate(parent::getMergedContent($message), $message);
+        $entry = ConversationOutbox::entry($message);
+        $html = $entry ? '<p>'.nl2br(e($entry->body)).'</p>' : SignupAttribution::decorate(parent::getMergedContent($message), $message);
         if (config('delivery.external')) {
             $remove = route('sendportal.subscriptions.unsubscribe', $message->hash);
             if (!str_contains($html, $remove)) {
                 $html .= '<p><a href="'.e($remove).'">Unsubscribe</a></p>';
             }
+        }
+        if (config('delivery.external')) {
+            $html .= '<p><a href="'.e(route('conversations.preferences',$message->hash)).'">Email preferences</a></p>';
         }
         $message->submitted_html = $html;
         // MarkAsSent persists this field and the transport ID on the same instance.
@@ -150,6 +168,10 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
     private function sequenceMaySend(Message $message, bool $outreachOnly): bool
     {
+        if ($entry = ConversationOutbox::entry($message)) return ConversationOutbox::permits($message,$entry);
+        $permitted = \App\Automation\Engine::permits($message);
+        if ($permitted !== null) return $permitted;
+
         $enrollment = DB::table('outreach_sequence_messages as mapping')
             ->join('outreach_enrollments as enrollment', 'mapping.enrollment_id', '=', 'enrollment.id')
             ->join('outreach_sequences as sequence', 'sequence.id', '=', 'enrollment.sequence_id')
@@ -167,6 +189,8 @@ final class DispatchSubscribedMessage extends DispatchMessage
             (int) $enrollment->workspace_id === (int) $message->workspace_id
             && (bool) $enrollment->active
             && $enrollment->status === 'active'
+            && !DB::table('conversation_crm')->where('workspace_id',$message->workspace_id)
+                ->where('subscriber_id',$message->subscriber_id)->where('follow_up_paused',true)->exists()
             && ! app(ReplyState::class)->hasReplied($message->workspace_id, $message->recipient_email)
         );
     }

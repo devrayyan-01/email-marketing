@@ -1,10 +1,16 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Email Marketing Current State
+
+## 2026-12-22 visual journeys and inbox
+
+Local previews on 8443 and 19443 have the new migrations and cached routes. Owners and designated managers publish list journeys, approve and queue replies. Existing members enter by default. Revisions can hold existing runs or keep them moving on their saved path. Inbox includes assigned drafts, CRM stages, alerts and away holds. Mailbox setup uses an existing workspace SMTP service. See the [walkthrough and open work](../docs/automation-and-inbox.md).
+
+QA Edge saved an inactive journey and template. A pre-send check counted 50,515 selected, 1,524 opted out and 48,991 eligible. Rollback checks, local provider fixtures, loopback SMTP and isolated PostgreSQL handoff tests passed. App graph refreshed. No external connection or launch. Next work includes provider onboarding, live diagnostics, deliverability, event enrollment and load rehearsal. Keep external delivery off until separately authorized.
 
 ## 2026-12-21 external SMTP retry protection
 

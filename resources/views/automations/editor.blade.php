@@ -1,0 +1,58 @@
+@extends('sendportal::layouts.app')
+@section('title', $automation?->id ? 'Edit automation' : 'New automation')
+@section('heading', $automation?->id ? 'Edit automation' : 'New automation')
+
+@push('css')<link rel="stylesheet" href="{{ asset('workbench/automation-editor.css') }}">@endpush
+
+@section('content')
+@php
+    $starter = [
+        ['type'=>'send','campaign_id'=>null],
+        ['type'=>'wait','minutes'=>4320],
+        ['type'=>'if','condition'=>'replied','yes'=>[['type'=>'notify','text'=>'Notify sales about this reply'],['type'=>'stop']],'no'=>[
+            ['type'=>'send','campaign_id'=>null],['type'=>'wait','minutes'=>5760],
+            ['type'=>'if','condition'=>'purchase','yes'=>[['type'=>'add_tag','tag_id'=>null]],'no'=>[['type'=>'send','campaign_id'=>null]]],
+        ]],
+    ];
+    $definition = old('definition', json_encode($automation->definition ?? $starter));
+    $editorOptions = ['lists'=>$lists->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'tags'=>$tags->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'campaigns'=>$campaigns->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'subject'=>$item->subject,'draft'=>(bool)$item->draft])->values(), 'templates'=>$templates->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'definition'=>$item->definition])->values()];
+    $isRevision = $automation?->id && $automation->published_at;
+@endphp
+<form id="automation-editor" class="automation-editor" method="post" action="{{ $automation?->id ? route('automations.update', $automation->id) : route('automations.store') }}">
+    @csrf
+    @if($automation?->id) @method('PUT') @endif
+    <input type="hidden" name="workspace_id" value="{{ auth()->user()->currentWorkspaceId() }}">
+    @if($isRevision)<input type="hidden" name="draft_revision" value="{{ $automation->draft_revision }}">@endif
+    <input type="hidden" name="definition" id="automation-definition" value="{{ $definition }}">
+    <input type="hidden" name="intent" id="automation-intent" value="save">
+    <script type="application/json" id="automation-options">@json($editorOptions)</script>
+    <div class="ae-top">
+        <div><span class="ae-eyebrow">AUDIENCE / AUTOMATIONS</span><h2>{{ $automation?->id ? 'Edit your journey' : 'Build a journey' }}</h2></div>
+        <div class="ae-top-actions"><a href="{{ route('automations.index') }}" class="ae-button ae-button-quiet">Back to automations</a><button class="ae-button ae-button-soft" type="button" id="ae-save-template">Save as template</button><button class="ae-button ae-button-primary" type="submit">Save automation</button></div>
+    </div>
+    @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+    @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
+    @if($isRevision)<p class="ae-revision-note">Editing draft version {{ $automation->version + 1 }}. The published version stays active until you publish this draft.</p>@endif
+    <div class="ae-setup">
+        <label class="ae-field ae-name">Automation name<input name="name" maxlength="120" required placeholder="e.g. New lead welcome" value="{{ old('name', $automation->name ?? '') }}"></label>
+        <label class="ae-field ae-list">Starting list @if($isRevision)<input type="hidden" name="list_id" value="{{ $automation->list_id }}">@endif<select name="list_id" id="ae-list" required @disabled($isRevision)><option value="">Choose a list</option>@foreach($lists as $list)<option value="{{ $list->id }}" @selected((string) old('list_id', $automation->list_id ?? '') === (string)$list->id)>{{ $list->name }}</option>@endforeach</select></label>
+        <label class="ae-check"><input type="hidden" name="include_existing" value="{{ $isRevision ? (int)$automation->include_existing : 0 }}"><input type="checkbox" name="include_existing" value="1" @checked((bool) old('include_existing', $automation->include_existing ?? true)) @disabled($isRevision)><span><strong>Include people already on this list</strong><small>They enter when the automation is activated.</small></span></label>
+    </div>
+    <div class="ae-workspace">
+        <section class="ae-canvas" aria-label="Automation journey">
+            <div class="ae-canvas-head"><div class="ae-canvas-title"><span class="ae-eyebrow">JOURNEY MAP</span><h3>Flow</h3></div><div class="ae-canvas-tools">
+                <details class="ae-template-menu"><summary class="ae-button ae-button-quiet">Templates <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><div class="ae-template-menu-body"><label for="ae-template">Start from template</label><select id="ae-template"><option value="">Choose saved template</option>@foreach($templates as $template)<option value="{{ $template->id }}">{{ $template->name }}</option>@endforeach</select><button type="button" class="ae-button ae-button-soft" id="ae-load-template">Load template</button></div></details>
+                <div class="ae-zoom" role="group" aria-label="Flow zoom"><button type="button" id="ae-zoom-out" aria-label="Zoom out" title="Zoom out">−</button><output id="ae-zoom-level" aria-label="Zoom level">100%</output><button type="button" id="ae-zoom-in" aria-label="Zoom in" title="Zoom in">+</button></div>
+                <button type="button" class="ae-button ae-button-quiet ae-center-button" id="ae-center" title="Center flow"><i class="fas fa-crosshairs" aria-hidden="true"></i><span>Center</span></button>
+            </div></div>
+            <div class="ae-flow-scroll" tabindex="0" aria-label="Journey flow. Scroll horizontally to explore branches."><div id="ae-flow" class="ae-flow"></div></div>
+        </section>
+        <aside class="ae-inspector" aria-label="Step settings"><div class="ae-inspector-head"><span class="ae-eyebrow">STEP SETTINGS</span><h3 id="ae-inspector-title">Select a step</h3><p id="ae-inspector-desc">Choose any card in the flow to edit it.</p></div><div id="ae-inspector-fields"></div><div class="ae-inspector-foot"><button type="button" class="ae-button ae-button-danger" id="ae-remove" hidden>Remove step</button></div></aside>
+    </div>
+    <div id="ae-status" class="sr-only" role="status" aria-live="polite"></div>
+</form>
+@if($isRevision && $automation->draft_definition)
+<section class="ae-publish" aria-labelledby="ae-publish-title"><div><span class="ae-eyebrow">READY TO PUBLISH</span><h3 id="ae-publish-title">Choose what happens to current leads</h3><p>New leads follow the revised journey. Current leads keep their saved path.</p></div><form method="post" action="{{ route('automations.publish',$automation->id) }}">@csrf<input type="hidden" name="workspace_id" value="{{ auth()->user()->currentWorkspaceId() }}"><input type="hidden" name="draft_revision" value="{{ $automation->draft_revision }}"><div class="ae-publish-actions"><button type="submit" class="ae-button ae-button-primary" name="choice" value="continue">Keep current leads moving</button><button type="submit" class="ae-button ae-button-soft" name="choice" value="hold">Pause current leads</button></div></form></section>
+@endif
+@endsection
+@push('js')<script defer src="{{ asset('workbench/automation-editor.js') }}"></script>@endpush

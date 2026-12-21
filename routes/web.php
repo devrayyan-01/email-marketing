@@ -117,4 +117,8 @@ Sendportal::publicWebRoutes();
 require __DIR__.'/activity.php';
 require __DIR__.'/audience.php';
 require __DIR__.'/outreach.php';
+require __DIR__.'/automations.php';
+require __DIR__.'/mailboxes.php';
+require __DIR__.'/conversations.php';
+require __DIR__.'/readiness.php';
 require __DIR__.'/editor.php';

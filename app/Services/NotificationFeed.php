@@ -57,6 +57,38 @@ final class NotificationFeed
             $events->unionAll($query);
         }
 
+        $alerts = DB::table('conversation_items as i')
+            ->join('conversation_crm as c', function (JoinClause $join) {
+                $join->on('c.workspace_id', 'i.workspace_id')->on('c.subscriber_id', 'i.subscriber_id');
+            })
+            ->join('sendportal_subscribers as s', function (JoinClause $join) {
+                $join->on('s.workspace_id', 'i.workspace_id')->on('s.id', 'i.subscriber_id');
+            })
+            ->where('i.workspace_id', $this->workspace)->where('i.kind', 'alert')
+            ->where('c.assignee_id', $this->user)
+            ->selectRaw("concat('conversation:',i.id), i.subscriber_id, 'conversation', 'Follow-up alert', i.created_at, s.email, i.body");
+        if ($take !== null) $alerts->orderByDesc('i.created_at')->orderByDesc('i.id')->limit($take);
+        $events->unionAll($alerts);
+
+        $mailboxes = DB::table('mailbox_alerts as a')
+            ->join('mailbox_connections as b', function (JoinClause $join) {
+                $join->on('b.id', 'a.mailbox_id')->on('b.workspace_id', 'a.workspace_id');
+            })
+            ->where('a.workspace_id', $this->workspace)
+            ->whereIn('a.workspace_id',DB::table('workspaces')->where('owner_id',$this->user)->select('id'))
+            ->selectRaw("concat('mailbox:',a.id), a.mailbox_id, 'delivery', 'Mailbox alert', a.created_at, b.address, a.body");
+        if ($take !== null) $mailboxes->orderByDesc('a.created_at')->orderByDesc('a.id')->limit($take);
+        $events->unionAll($mailboxes);
+
+        if (DB::table('workspace_users')->where('workspace_id',$this->workspace)->where('user_id',$this->user)
+            ->where(fn ($q) => $q->where('role','owner')->orWhere(fn ($m) => $m->where('role','member')->where('automation_manager',true)))->exists()) {
+            $automation = DB::table('automation_alerts as a')->join('automation_runs as r','r.id','a.run_id')
+                ->where('a.workspace_id',$this->workspace)
+                ->selectRaw("concat('automation:',a.id), r.automation_id, 'automation', 'Automation', a.created_at, r.email, a.body");
+            if ($take !== null) $automation->orderByDesc('a.created_at')->orderByDesc('a.id')->limit($take);
+            $events->unionAll($automation);
+        }
+
         return $events;
     }
 
@@ -127,9 +159,12 @@ final class NotificationFeed
         $route = match ($event->category) {
             'replies' => 'replies.show',
             'leads' => 'sendportal.subscribers.show',
+            'conversation' => 'conversations.show',
+            'automation' => 'automations.runs',
+            'delivery' => $event->event_key && str_starts_with($event->event_key, 'mailbox:') ? 'mailboxes.index' : 'sendportal.messages.show',
             default => 'sendportal.messages.show',
         };
-        return route($route, $event->record_id);
+        return $route === 'mailboxes.index' ? route($route) : route($route, $event->record_id);
     }
 
     public function markAllRead(): void

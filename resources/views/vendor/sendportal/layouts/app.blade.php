@@ -32,6 +32,10 @@
         ['Replies', 'replies.index', 'replies.*', 'reply'],
         ['Notifications', 'notifications.index', 'notifications.*', 'bell'],
     ];
+    if ($role !== 'reviewer') $links[] = ['Inbox','conversations.index','conversations.*','inbox'];
+    if ($isOwner || ($role === 'member' && \App\Http\Controllers\AutomationController::allowed($user))) {
+        $links[] = ['Automations','automations.index','automations.*','project-diagram'];
+    }
     if ($isOwner) {
         $links[] = ['Outreach', 'outreach.index', 'outreach.*', 'share-alt'];
         $links[] = ['Audience tools', 'audience.index', 'audience.*', 'address-book'];

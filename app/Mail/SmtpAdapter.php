@@ -42,6 +42,11 @@ final class SmtpAdapter extends BaseSmtpAdapter
             $url = route('delivery.unsubscribe', [$source->id, MessageReference::token($source, 'unsubscribe')]);
             $headers = $message->getHeaders();
             $headers->addIdHeader('Message-ID', MessageReference::id($source));
+            if ($entry = ConversationOutbox::entry($source)) {
+                $parent = \Sendportal\Base\Models\Message::where('workspace_id',$source->workspace_id)->findOrFail($entry->parent_id);
+                $headers->addIdHeader('In-Reply-To', MessageReference::id($parent));
+                $headers->addIdHeader('References', MessageReference::id($parent));
+            }
             $headers->addTextHeader('List-Unsubscribe', '<'.$url.'>');
             $headers->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
         }

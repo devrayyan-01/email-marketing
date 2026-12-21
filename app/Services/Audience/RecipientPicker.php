@@ -39,6 +39,18 @@ final class RecipientPicker
             'lead_ids'=>'array', 'lead_ids.*'=>'integer|min:1',
         ])->validate();
         $query = self::matches($workspace, $data, $kind, '', $sequence);
+        return self::applySelection($query, $data);
+    }
+
+    // Raw workspace population for counts only. Delivery always goes through selected().
+    public static function campaignPopulation(int $workspace, array $data): Builder
+    {
+        $scope = Subscriber::query()->where('workspace_id',$workspace);
+        return self::applySelection(AudienceTags::filter($scope,$workspace,$data,'campaign'),$data);
+    }
+
+    private static function applySelection(Builder $query, array $data): Builder
+    {
         if ($data['all_matches'] ?? false) {
             $query->where(function (Builder $match) use ($data) {
                 if (trim($data['match_query'] ?? '') === '') return;

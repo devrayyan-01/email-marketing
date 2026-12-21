@@ -13,7 +13,9 @@
         'replies' => ['Replies', ['replies.*'], [['All replies', 'replies.index']]],
         'outreach' => ['Outreach', ['outreach.*'], [['Outreach', 'outreach.index']]],
         'audience' => ['Audience tools', ['audience.*'], [['Audience tools', 'audience.index']]],
-        'services' => ['Email services', ['sendportal.email_services.*'], [['All services', 'sendportal.email_services.index']]],
+        'automations' => ['Automations',['automations.*'],[['Automations','automations.index',[],[['New automation','automations.create'],['Templates','automations.templates']]]]],
+        'conversations' => ['Inbox',['conversations.*'],[['Conversations','conversations.index']]],
+        'services' => ['Email services', ['sendportal.email_services.*','mailboxes.*'], [['All services', 'sendportal.email_services.index']]],
         'users' => ['Manage users', ['users.*'], [['Manage users', 'users.index']]],
         'account' => ['Account and workspaces', ['profile.*', 'workspaces.*', 'api-tokens.*'], [['Profile', 'profile.show'], ['Workspaces', 'workspaces.index']]],
     ];
@@ -41,6 +43,8 @@
         $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
         $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
+    if ($section === 'services' && $isOwner) $browseLinks[] = ['Mailboxes','mailboxes.index'];
+    if ($section === 'automations' && $id) $browseLinks[0][3][] = ['Automation runs','automations.runs',[$id]];
     if ($section === 'outreach') {
         $sequencePage = $id ? 'outreach.sequences.show' : 'outreach.choose';
         $sequenceArgs = $id ? [$id] : ['page'=>'details'];
@@ -50,6 +54,7 @@
         }
         $browseLinks = [
             ['Follow-up sequences','outreach.index',[], [['Messages and timing',$sequencePage,$sequenceArgs,$stepLinks]]],
+            ['Automations','automations.index'],
             ['Sender profiles','outreach.index',['view'=>'senders']],
             ['Delivery and reply activity','outreach.index',['view'=>'activity']],
         ];

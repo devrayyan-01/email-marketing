@@ -1,6 +1,7 @@
 @extends('sendportal::layouts.app')
 
 @section('title', __('Confirm Campaign'))
+@push('css')<link rel="stylesheet" href="{{ asset('workbench/automation-readiness.css') }}">@endpush
 
 @section('heading')
     {{ __('Preview Campaign') }}: {{ $campaign->name }}
@@ -36,7 +37,7 @@
                     </div>
 
                     <div style="border: 1px solid #ddd; height: 600px">
-                        <iframe id="js-template-iframe" srcdoc="{{ $campaign->merged_content }}" class="embed-responsive-item" frameborder="0" style="height: 100%; width: 100%"></iframe>
+                        <iframe sandbox="" referrerpolicy="no-referrer" title="Email preview" id="js-template-iframe" srcdoc="{{ $campaign->merged_content }}" class="embed-responsive-item" frameborder="0" style="height: 100%; width: 100%"></iframe>
                     </div>
 
                 </form>
@@ -73,6 +74,10 @@
         <form action="{{ route('sendportal.campaigns.send', $campaign->id) }}" method="POST">
             @csrf
             @method('PUT')
+            <section class="ae-readiness" data-readiness-url="{{ route('campaigns.readiness', $campaign->id) }}" aria-label="Pre-send readiness">
+                <div class="ae-readiness-head"><div><strong>Pre-send readiness</strong><small>Check your current audience and saved sending settings.</small></div><button type="button" class="btn btn-sm btn-light" data-readiness-run>Check readiness</button></div>
+                <div data-readiness-result role="status" aria-live="polite">Run the check after choosing recipients.</div>
+            </section>
             <div class="card mb-4">
                 <div class="card-header">
                     {{ __('Sending options') }}
@@ -130,6 +135,7 @@
 @stop
 
 @push('js')
+    <script defer src="{{ asset('workbench/automation-readiness.js') }}"></script>
     <script>
         var element = $('#scheduled-at-field');
         $('#id-field-schedule').change(function() {
