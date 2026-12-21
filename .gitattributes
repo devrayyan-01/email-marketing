@@ -6,4 +6,5 @@ docs/*.pdf binary
 *.js linguist-vendored
 CHANGELOG.md export-ignore
 
+infra/sendportal-newsletter.patch text eol=lf
 infra/sendportal-table-size.patch text eol=lf whitespace=-blank-at-eol

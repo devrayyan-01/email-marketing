@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Workspace;
 use App\Services\CampaignWorkbench;
+use App\Services\Audience\NewsletterAudience;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,17 @@ use Sendportal\Base\Http\Controllers\Campaigns\CampaignsController;
 
 final class CampaignWorkbenchController extends CampaignsController
 {
+    public function preview(int $id)
+    {
+        $workspace = Sendportal::currentWorkspaceId();
+        $campaign = $this->campaigns->find($workspace, $id);
+        if (!$campaign->draft) {
+            return redirect()->route('sendportal.campaigns.status', $id);
+        }
+
+        return view('sendportal::campaigns.preview', compact('campaign') + NewsletterAudience::preview($workspace));
+    }
+
     public function create(): View
     {
         $view = parent::create();

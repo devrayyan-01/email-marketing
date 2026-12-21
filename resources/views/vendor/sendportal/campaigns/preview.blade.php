@@ -84,10 +84,10 @@
                         <div class="col-sm-12">
                             <select id="id-field-recipients" class="form-control" name="recipients">
                                 <option value="send_to_all" {{ (old('recipients') ? old('recipients') == 'send_to_all' : $campaign->send_to_all) ? 'selected' : '' }}>
-                                    {{ __('All subscribers') }} ({{ $subscriberCount }})
+                                    {{ __('All newsletter subscribers') }} ({{ $subscriberCount }})
                                 </option>
                                 <option value="send_to_tags" {{ (old('recipients') ? old('recipients') == 'send_to_tags' : !$campaign->send_to_all) ? 'selected' : '' }}>
-                                    {{ __('Select Tags') }}
+                                    {{ __('Selected lists') }}
                                 </option>
                             </select>
                         </div>
@@ -99,11 +99,11 @@
                                 <label>
                                     <input name="tags[]" type="checkbox" value="{{ $tag->id }}"
                                         @checked(session()->hasOldInput('recipients') ? in_array($tag->id, old('tags', [])) : $campaign->tags->contains($tag->id))>
-                                    @include('workbench.tag') ({{ $tag->activeSubscribers()->count() }} {{ __('subscribers') }})
+                                    @include('workbench.tag') ({{ $tag->eligible_count }} {{ __('subscribers') }})
                                 </label>
                             </div>
                         @empty
-                            <div>{{ __('There are no tags to select') }}</div>
+                            <div>{{ __('No newsletter or mixed lists') }}</div>
                         @endforelse
                     </div>
 

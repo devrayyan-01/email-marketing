@@ -4,24 +4,20 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Services\Audience\NewsletterAudience;
 use Sendportal\Base\Models\Campaign;
-use Sendportal\Base\Models\Tag;
 use Sendportal\Base\Pipelines\Campaigns\CreateMessages;
 
 final class CreateNewsletterMessages extends CreateMessages
 {
-    protected function handleTag(Campaign $campaign, Tag $tag): void
+    public function handle(Campaign $campaign, $next)
     {
-        if ($tag->purpose !== 'cold' && (int) $tag->workspace_id === (int) $campaign->workspace_id) {
-            parent::handleTag($campaign, $tag);
-        }
-    }
+        NewsletterAudience::forCampaign($campaign)->chunkById(1000, function ($recipients) use ($campaign): void {
+            foreach ($recipients as $recipient) {
+                $this->dispatch($campaign, $recipient);
+            }
+        });
 
-    // Both whole-workspace and list campaigns pass through this chunk before queuing.
-    protected function dispatchToSubscriber(Campaign $campaign, $subscribers)
-    {
-        parent::dispatchToSubscriber($campaign, $subscribers->reject(
-            fn ($lead) => $lead->outreach_only || (int) $lead->workspace_id !== (int) $campaign->workspace_id
-        ));
+        return $next($campaign);
     }
 }
