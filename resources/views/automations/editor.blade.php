@@ -15,7 +15,7 @@
         ]],
     ];
     $definition = old('definition', json_encode($automation->definition ?? $starter));
-    $editorOptions = ['lists'=>$lists->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'tags'=>$tags->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'campaigns'=>$campaigns->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'subject'=>$item->subject,'draft'=>(bool)$item->draft])->values(), 'templates'=>$templates->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'definition'=>$item->definition,'event'=>$item->start_event,'tag'=>$item->start_tag,'existing'=>$item->include_existing])->values()];
+    $editorOptions = ['lists'=>$lists->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'tags'=>$tags->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'campaigns'=>$campaigns->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'subject'=>$item->subject,'draft'=>(bool)$item->draft])->values(), 'members'=>$members->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'templates'=>$templates->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'definition'=>$item->definition,'event'=>$item->start_event,'tag'=>$item->start_tag,'existing'=>$item->include_existing])->values()];
     $isRevision = $automation?->id && $automation->published_at;
 @endphp
 {{-- Keep the journey, step dialog and draft revision together during workspace refreshes. --}}
@@ -46,6 +46,13 @@
             <input id="ae-start-tag" name="start_tag" maxlength="100" list="ae-lead-tags" value="{{ old('start_tag',$automation->start_tag ?? '') }}" placeholder="e.g. Interested" @readonly($isRevision)>
             <datalist id="ae-lead-tags">@foreach($tags as $tag)<option value="{{ $tag->name }}"></option>@endforeach</datalist>
         </label>
+    </div>
+    <div class="ae-setup" aria-label="Journey controls">
+        <label class="ae-field">Exit when goal is reached<select name="goal"><option value="">No automatic goal</option>@foreach(['replied'=>'Lead replies','signup'=>'Lead signs up','purchase'=>'Purchase event','customer'=>'CRM stage is Customer'] as $value=>$label)<option value="{{ $value }}" @selected(old('goal',$automation->goal ?? '')===$value)>{{ $label }}</option>@endforeach</select></label>
+        <label class="ae-field">Working day starts<input type="time" name="workday_start" value="{{ old('workday_start',substr($automation->workday_start ?? '09:00',0,5)) }}" required></label>
+        <label class="ae-field">Working day ends<input type="time" name="workday_end" value="{{ old('workday_end',substr($automation->workday_end ?? '17:00',0,5)) }}" required></label>
+        <label class="ae-check"><input type="hidden" name="working_hours_only" value="0"><input type="checkbox" name="working_hours_only" value="1" @checked(old('working_hours_only',$automation->working_hours_only ?? false))><span>Send during lead working hours only</span></label>
+        <label class="ae-check"><input type="hidden" name="weekends_allowed" value="0"><input type="checkbox" name="weekends_allowed" value="1" @checked(old('weekends_allowed',$automation->weekends_allowed ?? true))><span>Allow weekends</span></label>
     </div>
     <div class="ae-actions">
         <small id="ae-event-note" hidden>Only events after activation count. Each person on the selected list can enter once.</small>

@@ -6,6 +6,13 @@ updated: 2026-12-23
 
 # Email Marketing Current State
 
+## 2026-12-23 marketing operations and reporting
+
+[Operations guide](../docs/marketing-operations.md) covers the owner sending controls, health and audit pages, campaign tools, CRM, journeys and analytics. Five migrations are installed on both local previews. Scheduled means future queued. Active includes due queued and sending campaigns. Neither can be archived. Recipient limits apply to the same email over 24 hours with the lower workspace or profile limit. Weekly and monthly reports are saved in-app for completed UTC periods. Conversion values and costs require manual entry.
+
+The seven QA PHP scripts passed including populated journey history, pause and retry guards, workspace isolation, scheduled reports and campaign restoration. Edge checked the local main app at desktop and phone widths across 21 routes and query variants. Separate QA browser tests checked a leap-month calendar, CSV download, journey simulation, profiles and report pages. The QA browser journey had no runs, so populated history was verified in the rollback suite. A new main backup passed checksum and isolated restore checks with 79 tables and two workspaces. The local backup verification task runs at 03:00 while signed in with Docker running. No external delivery, provider onboarding, client portal or public deployment in this milestone.
+
+
 ## 2026-12-23 campaign sent email history
 
 Opening a sent campaign now shows its Sent emails report. The matching report tab, campaign selector and secondary navigation keep the campaign in context. Rows open Message details with the submitted copy or a labeled historical reconstruction, plus recorded activity. Overview and Recipients remain available. The list uses 100 rows per page. Rebuild the route cache on update.

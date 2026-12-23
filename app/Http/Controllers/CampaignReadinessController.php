@@ -28,6 +28,10 @@ final class CampaignReadinessController
         $data['filter_lists'] = $data['tags'] ?? [];
         $selected = RecipientPicker::selected($workspace, $data, 'campaign');
         $eligible = (clone $selected)->distinct()->count('sendportal_subscribers.id');
+        $previous = DB::table('sendportal_messages')->where('workspace_id',$workspace)
+            ->where('source_type',Campaign::class)->where('source_id',$id)->whereNotNull('sent_at')
+            ->whereIn('subscriber_id',(clone $selected)->select('sendportal_subscribers.id'))
+            ->distinct()->count('subscriber_id');
         $selectedIds = array_map('intval', $data['lead_ids'] ?? []);
         $duplicates = count($selectedIds) - count(array_unique($selectedIds));
         $excluded = count(array_unique(array_map('intval', $data['except_ids'] ?? [])));
@@ -56,7 +60,7 @@ final class CampaignReadinessController
         $minutes = $rate && $daily ? (int)ceil($eligible / $rate) : null;
         $days = $minutes !== null && $eligible ? 1 + (int)ceil(max(0,$eligible-$remaining)/$daily) : null;
         return response()->json([
-            'audience'=>['selected'=>$counts->total,'duplicates_excluded'=>$duplicates,
+            'audience'=>['selected'=>$counts->total,'previously_sent'=>$previous,'duplicates_excluded'=>$duplicates,
                 'manually_excluded'=>$excluded,'invalid'=>$counts->invalid,'opt_outs'=>$counts->optouts,'eligible'=>$eligible],
             'mailbox'=>['state'=>!$mailbox ? 'missing' : ($mailbox->pause_reason ? 'paused' : ($mailbox->credential_expires_at && $now->greaterThanOrEqualTo(CarbonImmutable::parse($mailbox->credential_expires_at)) ? 'expired' : 'configured_unverified')),
                 'daily_limit'=>$daily,'daily_used'=>$mailbox ? $dailyUsed : null,'remaining_today'=>$remaining,
@@ -64,7 +68,8 @@ final class CampaignReadinessController
             'delivery'=>['mode'=>$mode,'allowed_by_server_policy'=>$mode !== 'disabled' && $policy->permitsMode($workspace,$mode)],
             'domain'=>['spf'=>$sender->spf_status ?? 'unchecked','dkim'=>$sender->dkim_status ?? 'unchecked','dmarc'=>$sender->dmarc_status ?? 'unchecked','checked_at'=>$sender->dns_checked_at ?? null],
             'content'=>$content,
-            'note'=>'Read-only estimate from saved settings and the current selection. Sending rechecks eligibility and limits. Mailbox connection and delivery are not tested here.',
+            'note'=>($previous ? "Warning: {$previous} selected leads already received this campaign. " : '').
+                (\App\Mail\SendControl::paused($workspace) ? 'Workspace sending is paused. ' : '').'Read-only estimate from saved settings and the current selection. Sending rechecks eligibility and limits. Mailbox connection and delivery are not tested here.',
         ])->header('Cache-Control','private, no-store');
     }
 

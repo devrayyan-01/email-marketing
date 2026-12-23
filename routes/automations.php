@@ -16,6 +16,9 @@ Route::middleware(['auth','verified',RequireWorkspace::class])
         Route::post('{id}/status', 'toggle')->whereNumber('id')->name('status');
         Route::post('{id}/publish', 'publish')->whereNumber('id')->name('publish');
         Route::post('{id}/release', 'release')->whereNumber('id')->name('release');
+        Route::get('{id}/results', 'results')->whereNumber('id')->name('results');
         Route::get('{id}/runs', 'runs')->whereNumber('id')->name('runs');
+        Route::get('{id}/simulate', 'simulate')->whereNumber('id')->name('simulate');
+        Route::get('{id}/runs/{run}/history', 'history')->whereNumber(['id','run'])->name('history');
         Route::post('{id}/runs/{run}', 'decision')->whereNumber(['id','run'])->name('decision');
     });

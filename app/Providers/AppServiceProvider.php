@@ -44,6 +44,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Queue::looping(static function () {
+            static $last = 0;
+            if (time() - $last > 30) {
+                $last = time();
+                \Illuminate\Support\Facades\Cache::put('marketing.worker', $last, 300);
+            }
+        });
         config(['reverb.apps.apps.0.allowed_origins' => [parse_url(config('app.url'), PHP_URL_HOST)]]);
         RateLimiter::for('workspace-web', static function (Request $request) {
             $ip = $request->ip();

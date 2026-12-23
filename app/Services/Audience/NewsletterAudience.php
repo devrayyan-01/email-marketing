@@ -14,7 +14,7 @@ final class NewsletterAudience
 {
     public static function eligible(int $workspace): Builder
     {
-        return \App\Services\RecipientPreferences::apply(Subscriber::query(),'newsletter')
+        return \App\Services\RecipientPreferences::apply(\App\Services\LeadRepository::primary(Subscriber::query()),'newsletter')
             ->where('sendportal_subscribers.workspace_id', $workspace)
             ->whereNull('sendportal_subscribers.unsubscribed_at')
             ->where('sendportal_subscribers.outreach_only', false)

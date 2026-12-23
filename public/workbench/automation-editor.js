@@ -12,7 +12,7 @@
   const dialog = document.getElementById('ae-step-dialog');
   const remove = document.getElementById('ae-remove');
   const status = document.getElementById('ae-status');
-  const types = {send:['Send email','fa-envelope'],wait:['Wait','fa-clock'],until:['Wait until','fa-calendar'],if:['Decision','fa-code-branch'],add_tag:['Add tag','fa-tag'],remove_tag:['Remove tag','fa-tag'],notify:['Notify team','fa-bell'],approval:['Approval','fa-check-circle'],stop:['Stop path','fa-stop-circle']};
+  const types = {send:['Send email','fa-envelope'],wait:['Wait','fa-clock'],until:['Wait until','fa-calendar'],if:['Decision','fa-code-branch'],add_tag:['Add tag','fa-tag'],remove_tag:['Remove tag','fa-tag'],notify:['Notify team','fa-bell'],approval:['Approval','fa-check-circle'],assign:['Assign sales owner','fa-user'],stop:['Stop path','fa-stop-circle']};
   const conditions = {replied:'Contact replied',opened:'Email opened',clicked:'Link clicked',signup:'Signed up',purchase:'Purchased',visited:'Visited site',unsubscribed:'Unsubscribed',complaint:'Reported spam',tag_added:'Tag added',tag_removed:'Tag removed',listed:'On list',eligible:'Eligible to receive'};
   let nodes;
   try { nodes = JSON.parse(source.value); if (!Array.isArray(nodes)) nodes = []; } catch (_) { nodes = []; }
@@ -47,7 +47,7 @@
   const tagField = value => { const wrap = input('tag_id','Tag',value); const control = wrap.querySelector('input'); control.setAttribute('list','ae-tag-options'); control.placeholder = 'Choose or enter a tag'; const list = el('datalist'); list.id = 'ae-tag-options'; options.tags.forEach(tag => list.append(option(tag.name,tag.name))); wrap.append(list); return wrap; };
   const input = (name, label, value, type = 'text') => { const wrap = el('label','ae-field',label); const control = el('input'); control.name = name; control.type = type; control.value = value ?? ''; if (type === 'number') { control.min = '1'; control.step = '1'; } wrap.append(control); return wrap; };
   const choose = (name, label, dictionary, current) => select(name,label,Object.entries(dictionary).map(([id,name])=>({id,name})),current);
-  const newNode = type => ({send:{type,campaign_id:null},wait:{type,minutes:1440},until:{type,at:''},if:{type,condition:'replied',yes:[],no:[]},add_tag:{type,tag_id:null},remove_tag:{type,tag_id:null},notify:{type,text:''},approval:{type},stop:{type}})[type];
+  const newNode = type => ({send:{type,campaign_id:null},wait:{type,minutes:1440,working_days:false},until:{type,at:''},if:{type,condition:'replied',yes:[],no:[]},add_tag:{type,tag_id:null},remove_tag:{type,tag_id:null},notify:{type,text:''},approval:{type},assign:{type,user_id:null},stop:{type}})[type];
   const summary = node => {
     if (node.type === 'send') { const item = options.campaigns.find(x => String(x.id) === String(node.campaign_id)); return item ? item.name : 'Choose a campaign'; }
     if (node.type === 'wait') { const days = node.minutes / 1440; return Number.isInteger(days) ? `Wait ${days} ${days === 1 ? 'day' : 'days'}` : `Wait ${node.minutes || 0} minutes`; }
@@ -91,12 +91,13 @@
     title.textContent = types[node.type]?.[0] || 'Step';
     remove.hidden = editing.adding;
     if (node.type === 'send') fields.append(select('campaign_id','Email campaign',options.campaigns,node.campaign_id,'Choose a campaign'));
-    if (node.type === 'wait') { const unit = node.minutes % 1440 === 0 ? 'days' : node.minutes % 60 === 0 ? 'hours' : 'minutes'; const value = unit === 'days' ? node.minutes / 1440 : unit === 'hours' ? node.minutes / 60 : node.minutes; fields.append(input('duration','Duration',value,'number'),choose('unit','Unit',{minutes:'Minutes',hours:'Hours',days:'Days'},unit)); }
+    if (node.type === 'wait') { const unit = node.minutes % 1440 === 0 ? 'days' : node.minutes % 60 === 0 ? 'hours' : 'minutes'; const value = unit === 'days' ? node.minutes / 1440 : unit === 'hours' ? node.minutes / 60 : node.minutes; fields.append(input('duration','Duration',value,'number'),choose('unit','Unit',{minutes:'Minutes',hours:'Hours',days:'Days'},unit),choose('working_days','Count only working time',{false:'No',true:'Yes'},String(!!node.working_days))); }
     if (node.type === 'until') { fields.append(input('at','Date and time (UTC)',node.at,'datetime-local')); fields.append(el('p','ae-help','Contacts wait until this UTC time before continuing.')); }
     if (node.type === 'if') { fields.append(choose('condition','If…',conditions,node.condition)); if (['tag_added','tag_removed'].includes(node.condition)) fields.append(tagField(node.tag_id)); fields.append(el('p','ae-help','Each contact follows Yes or No. Both paths rejoin after this decision unless a Stop step ends that path.')); }
     if (node.type === 'add_tag' || node.type === 'remove_tag') fields.append(tagField(node.tag_id));
     if (node.type === 'notify') { const wrap = el('label','ae-field','Message for your team'); const area = el('textarea'); area.name = 'text'; area.rows = 4; area.maxLength = 240; area.value = node.text || ''; wrap.append(area); fields.append(wrap); }
     if (node.type === 'approval') fields.append(el('p','ae-help','This path pauses until a team member approves it.'));
+    if (node.type === 'assign') fields.append(select('user_id','Sales owner',options.members,node.user_id,'Choose a team member'));
     if (node.type === 'stop') fields.append(el('p','ae-help','Contacts on this path leave the automation here.'));
   };
   const render = () => { sync(); renderFlow(); };
@@ -158,6 +159,10 @@
       node.minutes = Math.max(1,Math.round(duration * ({minutes:1,hours:60,days:1440}[unit] || 1)));
     } else if (control.name === 'campaign_id') {
       node.campaign_id = control.value ? Number(control.value) : null;
+    } else if (control.name === 'user_id') {
+      node.user_id = control.value ? Number(control.value) : null;
+    } else if (control.name === 'working_days') {
+      node.working_days = control.value === 'true';
     } else if (control.name === 'tag_id') {
       node.tag_id = control.value.trim();
     } else {

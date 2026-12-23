@@ -56,6 +56,14 @@ try {
     $id = DB::table('automations')->insertGetId(['name'=>'QA test','workspace_id'=>1,'list_id'=>$list,'active'=>true,'definition'=>json_encode($nodes)]);
     $flow = DB::table('automations')->find($id);
     Engine::validatePublish($flow);
+    $beforePreview = [DB::table('automation_runs')->count(),DB::table('automation_alerts')->count(),
+        DB::table('automation_run_events')->count(),DB::table('sendportal_messages')->count(),
+        DB::table('conversation_crm')->count(),DB::table('sendportal_subscribers')->where('id',$lead->id)->value('labels')];
+    $preview = Engine::simulate($flow,$lead);
+    $afterPreview = [DB::table('automation_runs')->count(),DB::table('automation_alerts')->count(),
+        DB::table('automation_run_events')->count(),DB::table('sendportal_messages')->count(),
+        DB::table('conversation_crm')->count(),DB::table('sendportal_subscribers')->where('id',$lead->id)->value('labels')];
+    verifyRun(count($preview)>1 && $beforePreview===$afterPreview,'journey simulation has no side effects');
     Engine::enroll($flow);
     Engine::enroll($flow);
     $q=DB::table('automation_runs')->where('automation_id',$id);
@@ -84,6 +92,18 @@ try {
     DB::table('sendportal_messages')->where('id',$message->id)->update(['sent_at'=>$now]);
     Engine::tick($run->id);
     verifyRun((clone $q)->value('status')==='complete' && DB::table('automation_alerts')->where('run_id',$run->id)->count()===3,'replied path ends with notification');
+    DB::table('conversation_crm')->updateOrInsert(['workspace_id'=>1,'subscriber_id'=>$lead->id],
+        ['stage'=>'customer','updated_at'=>$now,'created_at'=>$now]);
+    $goalFlowId = DB::table('automations')->insertGetId(['name'=>'Goal check','workspace_id'=>1,'list_id'=>$list,
+        'active'=>true,'goal'=>'customer','definition'=>json_encode([['type'=>'send','campaign_id'=>$campaign->id]]),
+        'created_at'=>$now,'updated_at'=>$now]);
+    $goalFlow = DB::table('automations')->find($goalFlowId);
+    Engine::enroll($goalFlow);
+    $goalRun = DB::table('automation_runs')->where('automation_id',$goalFlowId)->where('subscriber_id',$lead->id)->first();
+    $messageCount = DB::table('sendportal_messages')->count();
+    Engine::tick($goalRun->id);
+    verifyRun(DB::table('automation_runs')->where('id',$goalRun->id)->value('detail')==='Goal reached'
+        && DB::table('sendportal_messages')->count()===$messageCount,'goal exit prevents send');
 
     $owner = App\Models\User::findOrFail(DB::table('workspaces')->where('id',1)->value('owner_id'));
     $owner->switchToWorkspace(App\Models\Workspace::findOrFail(1));
@@ -93,6 +113,14 @@ try {
         $req->setUserResolver(fn () => $owner);
         return $req;
     };
+    $historyRequest = Illuminate\Http\Request::create(route('automations.history',[$run->automation_id,$run->id]));
+    $matchedRoute = app('router')->getRoutes()->match($historyRequest);
+    request()->setRouteResolver(fn () => $matchedRoute);
+    view()->share('errors', new Illuminate\Support\ViewErrorBag());
+    $history = app(App\Http\Controllers\AutomationController::class)->history($request([]),$run->automation_id,$run->id);
+    verifyRun($history->getData()['events']->total() > 0 && str_contains($history->render(), 'Journey execution history'), 'execution history renders with populated events');
+    $progress = app(App\Http\Controllers\AutomationController::class)->results($request([]),$run->automation_id)->getData()['steps'];
+    verifyRun($progress->sum('progressed') > 0 && $progress->sum('progressed') === $progress->sum('reached') - 1, 'step progression excludes terminal exits');
     $member=App\Models\User::where('id','!=',$owner->id)->firstOrFail();
     DB::table('workspace_users')->updateOrInsert(['workspace_id'=>1,'user_id'=>$member->id],
         ['role'=>'member','automation_manager'=>false]);

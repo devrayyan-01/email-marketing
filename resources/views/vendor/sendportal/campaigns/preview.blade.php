@@ -135,7 +135,7 @@
 @stop
 
 @push('js')
-    <script defer src="{{ asset('workbench/automation-readiness.js') }}"></script>
+    <script defer src="{{ asset('workbench/automation-readiness.js').'?v='.filemtime(public_path('workbench/automation-readiness.js')) }}"></script>
     <script>
         var element = $('#scheduled-at-field');
         $('#id-field-schedule').change(function() {

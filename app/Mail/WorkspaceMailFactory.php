@@ -14,6 +14,9 @@ final class WorkspaceMailFactory extends MailAdapterFactory
 {
     public function adapter(EmailService $emailService): MailAdapterInterface
     {
+        if (SendControl::paused((int) $emailService->workspace_id)) {
+            throw new DomainException('Workspace sending is paused.');
+        }
         if (!config('delivery.external')) {
             return parent::adapter($emailService);
         }

@@ -32,6 +32,9 @@ if (DB::getDriverName() === 'sqlite') DB::statement('PRAGMA journal_mode=WAL');
 DB::statement('CREATE TABLE workspaces (id INTEGER PRIMARY KEY, delivery_mode TEXT)');
 DB::statement('CREATE TABLE sendportal_messages (id INTEGER PRIMARY KEY, workspace_id INTEGER, hash TEXT,
     recipient_email TEXT, message_id TEXT, sent_at TIMESTAMP, updated_at TIMESTAMP)');
+DB::statement('CREATE TABLE workspace_send_controls (workspace_id INTEGER PRIMARY KEY, daily_cap INTEGER, paused BOOLEAN)');
+DB::statement('CREATE TABLE lead_profiles (workspace_id INTEGER, subscriber_id INTEGER, daily_cap INTEGER, merged_into_id INTEGER)');
+DB::statement('CREATE TABLE marketing_incidents (workspace_id INTEGER, message_id INTEGER PRIMARY KEY, reason TEXT, retryable BOOLEAN, updated_at TIMESTAMP)');
 DB::statement('CREATE TABLE outreach_quota_lock (id INTEGER PRIMARY KEY)');
 DB::statement('CREATE TABLE outreach_daily_usage (usage_date DATE PRIMARY KEY, sent_count INTEGER)');
 DB::statement('CREATE TABLE outreach_minute_usage (usage_minute TIMESTAMP PRIMARY KEY, sent_count INTEGER)');

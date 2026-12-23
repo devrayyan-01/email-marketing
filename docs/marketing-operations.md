@@ -1,0 +1,41 @@
+# Marketing operations
+
+## Before a campaign
+
+1. Select a workspace. Open **Leads > Manage leads** to filter by subscription, owner, stage or industry. Save recurring filters. Open a profile for company details, time zone, notes, reminders, assignment, custom fields and email history. The pipeline has 60 leads per page. Move cards by dragging or using the stage selector.
+2. Review exact email duplicates. Only the owner can link them. Keep the primary record with the desired lead details. Linked records retain their original history. The primary profile includes their emails and replies. Check list memberships separately. A tag or a pipeline stage never restores an opt-out.
+3. Open **Email services > Sending control centre** as owner. Set the rolling 24-hour limit per email address across campaigns and journeys. An empty workspace limit leaves this cap unset. A lower lead limit takes priority and zero on a profile blocks sends. Separate provider quotas still apply.
+4. In Campaigns, choose a folder and open the testing centre. Search for an eligible lead and inspect the personalized preview on desktop and at 390 px. Review the subject, body and link checks. Local checks cannot prove remote assets or destinations are reachable or that a mailbox will deliver the email.
+5. Review prior sends and the final audience before scheduling. Use the calendar, scheduled and active pages to check timing. Resend creates a draft for eligible recipients. Review that draft before authorizing it. Restore campaign versions only into drafts. Use campaign notes for discussion and save reusable content as a template.
+
+## Follow-ups
+
+Open **Automations** and select a journey. Set the time window, weekend policy and goal. Enter a lead time zone on their profile. Missing zones fall back to UTC. Simulate the path for a lead before publishing. The simulation reads current conditions and cannot predict future engagement.
+
+- **Automation runs** shows individual enrollments. Pause, resume or remove a lead. Open History for recorded outcomes. Earlier runs have no reconstructed history.
+- **Step results** shows recorded steps. Progression measures the share of runs reaching another recorded step after that step. A queued email step does not establish final delivery.
+- Publish changes with the option to keep existing paths running or hold those runs. Review alerts before releasing held runs.
+
+## Sending incidents
+
+Use **Stop workspace sending** for an emergency. It blocks new submissions. A submission already in flight may finish. Check held messages, failed messages, the delivery timeline and the audit history before releasing the stop. Release allows pending work to resume under existing policy. It never enables live mode.
+
+Use Retry only for a confirmed failure marked retryable. Retry schedules an eligibility check. A pending SMTP handoff requires reconciliation against provider evidence before any retry. Never clear the journal to get around a hold.
+
+The health page checks database and cache access, worker and scheduler heartbeats, overall job counts, free storage and recorded mailbox holds. A working web application is required to open it. Check the host independently during an outage.
+
+## Reporting
+
+- Open a sent campaign for sent emails and message detail. Select other report pages from the sidebar, or export the campaign CSV for its message-level results.
+- In **Analytics**, select a UTC date range. The marketing funnel uses messages sent in that range. Confirmed form signups and recorded conversions are counted separately. A signup alone never establishes a purchase.
+- Enter conversion amounts under Revenue attribution and campaign costs in Campaign performance. Use one currency. ROI requires a positive cost and a value for every purchase. Select the full campaign period to compare total spend and revenue.
+- Use engagement by send time, audience cohorts, mailbox and domain reports and journey results to compare outcomes. Time recommendations require at least ten messages in a time slot and one click.
+- Owners can save a snapshot. The scheduler checks for the last complete week and month daily at 00:15 UTC. Snapshots remain in the app. Reopening current data may include later events. Run `php artisan marketing:reports` to check the most recent periods manually.
+
+## Local update and recovery checks
+
+Back up before applying migrations. Rebuild the route and view caches and restart queue workers after applying the updated application files and migrations. Verify the jobs are running and check the health page. Keep external sending disabled during local verification.
+
+The backup loop creates a PostgreSQL dump, stored files archive and checksums. Run `.\infra\verify-backup.ps1` in PowerShell to rehearse the latest backup. It uses a disposable PostgreSQL container with networking disabled and the backup directory mounted read-only. The result is stored in `.local/backup-verification.json`. The scheduled task installed by `.\infra\install-backup-verification.ps1` runs at 03:00 local time while the Windows user is signed in and Docker is running. This checks local restore viability. Keep independent off-host backups and verify recovery on the eventual production host before launch.
+
+Run tests that write fixtures only on the isolated QA instance. The browser checks in `infra/tests/campaign_tools.py`, `infra/tests/new_journey_views.py` and `infra/tests/marketing_operations.py` use local test credentials from ignored files. The populated history assertion runs inside the rollback test in `infra/tests/automation_run.php`.

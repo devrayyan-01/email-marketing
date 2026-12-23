@@ -131,3 +131,7 @@ require __DIR__.'/mailboxes.php';
 require __DIR__.'/conversations.php';
 require __DIR__.'/readiness.php';
 require __DIR__.'/editor.php';
+require __DIR__.'/campaign-tools.php';
+require __DIR__.'/lead-crm.php';
+require __DIR__.'/operations.php';
+require __DIR__.'/insights.php';

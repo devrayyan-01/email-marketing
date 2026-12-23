@@ -17,7 +17,7 @@ final class LeadRepository extends PostgresSubscriberTenantRepository
             return parent::findBy($workspaceId, $field, $value, $relations);
         }
 
-        $matches = $this->getQueryBuilder($workspaceId)->with($relations)
+        $matches = self::primary($this->getQueryBuilder($workspaceId))->with($relations)
             ->whereRaw('lower(email) = lower(?)', [trim($value)])->limit(2)->get();
         if ($matches->count() > 1) {
             throw ValidationException::withMessages(['email'=>'Multiple leads have this email. Review them before importing.']);
@@ -61,7 +61,7 @@ final class LeadRepository extends PostgresSubscriberTenantRepository
 
     public function countActive($workspaceId): int
     {
-        return $this->getQueryBuilder($workspaceId)->whereNull('unsubscribed_at')->where('outreach_only', false)->count();
+        return self::primary($this->getQueryBuilder($workspaceId))->whereNull('unsubscribed_at')->where('outreach_only', false)->count();
     }
 
     public static function validateLists(int $workspace, mixed $ids): void
@@ -74,8 +74,17 @@ final class LeadRepository extends PostgresSubscriberTenantRepository
         }
     }
 
+    public static function primary(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn ($linked) => $linked->selectRaw('1')->from('lead_profiles as linked')
+            ->whereColumn('linked.workspace_id','sendportal_subscribers.workspace_id')
+            ->whereColumn('linked.subscriber_id','sendportal_subscribers.id')
+            ->whereNotNull('linked.merged_into_id'));
+    }
+
     protected function applyStatusFilter(Builder $instance, array $filters): void
     {
+        self::primary($instance);
         \App\Services\Audience\AudienceTags::filter($instance, \Sendportal\Base\Facades\Sendportal::currentWorkspaceId(), $filters);
         $status = $filters['status'] ?? null;
         if (in_array($status, ['prospect', 'subscribed'], true)) {

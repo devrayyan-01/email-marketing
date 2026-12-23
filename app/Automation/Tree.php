@@ -35,9 +35,11 @@ final class Tree
                 'add_tag','remove_tag' => ['tag_id'],
                 'notify' => ['text'],
                 'approval','stop' => [],
+                'assign' => ['user_id'],
                 default => throw new InvalidArgumentException('Unknown automation step.'),
             };
-            if (array_diff(array_keys($node), ['type',...$fields]) || array_diff($fields,array_keys($node))) {
+            $optional = $type === 'wait' ? ['working_days'] : [];
+            if (array_diff(array_keys($node), ['type',...$fields,...$optional]) || array_diff($fields,array_keys($node))) {
                 throw new InvalidArgumentException('Review the settings for each step.');
             }
             if ($type === 'send' && !in_array($node['campaign_id'], $campaigns, true)) {
@@ -45,6 +47,12 @@ final class Tree
             }
             if ($type === 'wait' && (!is_int($node['minutes']) || $node['minutes'] < 1 || $node['minutes'] > 525600)) {
                 throw new InvalidArgumentException('Wait between one minute and 365 days.');
+            }
+            if ($type === 'wait' && isset($node['working_days']) && !is_bool($node['working_days'])) {
+                throw new InvalidArgumentException('Choose whether the wait uses working days.');
+            }
+            if ($type === 'assign' && (!is_int($node['user_id']) || $node['user_id'] < 1)) {
+                throw new InvalidArgumentException('Choose a team member for assignment.');
             }
             if ($type === 'until' && (!is_string($node['at']) || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d$/D',$node['at'])
                 || !($date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$node['at'],new \DateTimeZone('UTC')))

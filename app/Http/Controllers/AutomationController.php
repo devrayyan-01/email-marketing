@@ -73,6 +73,7 @@ final class AutomationController extends Controller
             $automation->definition = json_decode($id && $automation->published_at && $automation->draft_definition
                 ? $automation->draft_definition : $automation->definition,true);
             if ($id && $automation->published_at) $automation->name = $automation->draft_name ?? $automation->name;
+            if ($id && $automation->draft_settings) foreach (json_decode($automation->draft_settings,true) as $key=>$value) $automation->{$key} = $value;
             if (!$id) $automation->id = null;
         }
         $lists = DB::table('sendportal_tags')->where('workspace_id',$workspace)->orderBy('name')->get(['id','name']);
@@ -81,16 +82,23 @@ final class AutomationController extends Controller
             ->map(fn ($name) => (object) compact('name'))->values()->map(fn ($t) => (object)['id'=>$t->name,'name'=>$t->name]);
         $templates = DB::table('automations')->where('workspace_id',$workspace)->where('is_template',true)
             ->orderBy('name')->get(['id','name','definition','start_event','start_tag','include_existing'])->each(function ($t) { $t->definition=json_decode($t->definition,true); });
-        return view('automations.editor',compact('automation','lists','campaigns','tags','templates'));
+        $members = DB::table('workspace_users as wu')->join('users as u','u.id','wu.user_id')
+            ->where('wu.workspace_id',$workspace)->orderBy('u.name')->get(['u.id','u.name']);
+        return view('automations.editor',compact('automation','lists','campaigns','tags','templates','members'));
     }
 
     public function save(Request $request, ?int $id = null)
     {
         $workspace = $this->workspace($request);
+        $request->mergeIfMissing(['goal'=>null,'working_hours_only'=>false,'weekends_allowed'=>true,
+            'workday_start'=>'09:00','workday_end'=>'17:00']);
         $request->validate(['intent'=>'required|in:save,template','name'=>'required|string|max:120',
             'start_event'=>['sometimes',Rule::in(array_keys(Engagement::STARTS))],
             'start_tag'=>'required_if:start_event,tag_added,tag_removed|nullable|string|max:100',
-            'definition'=>'required|string|max:64000','list_id'=>'required_unless:intent,template|nullable|integer']);
+            'definition'=>'required|string|max:64000','list_id'=>'required_unless:intent,template|nullable|integer',
+            'goal'=>'nullable|in:replied,signup,purchase,customer','working_hours_only'=>'nullable|boolean',
+            'weekends_allowed'=>'nullable|boolean','workday_start'=>'required|date_format:H:i',
+            'workday_end'=>'required|date_format:H:i|after:workday_start']);
         $template = $request->input('intent') === 'template';
         $list = $template ? null : $request->integer('list_id');
         if (!$template && !DB::table('sendportal_tags')->where('workspace_id',$workspace)->where('id',$list)->exists()) {
@@ -104,6 +112,9 @@ final class AutomationController extends Controller
         $start = $request->input('start_event','listed');
         $tag = in_array($start,['tag_added','tag_removed'],true) ? trim($request->input('start_tag')) : null;
         $row = ['start_event'=>$start,'start_tag'=>$tag,'name'=>$request->input('name'),'list_id'=>$list,'include_existing'=>$request->boolean('include_existing'),
+            'goal'=>$request->input('goal') ?: null,'working_hours_only'=>$request->boolean('working_hours_only'),
+            'weekends_allowed'=>$request->boolean('weekends_allowed'),'workday_start'=>$request->input('workday_start'),
+            'workday_end'=>$request->input('workday_end'),
             'definition'=>json_encode($nodes,JSON_THROW_ON_ERROR),'updated_at'=>now('UTC')];
         if ($id && !$template) {
             $query = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->where('is_template',false);
@@ -116,6 +127,7 @@ final class AutomationController extends Controller
                     && $start === $flow->start_event && $tag === $flow->start_tag,409);
                 abort_unless((clone $query)->where('draft_revision',$flow->draft_revision)->update([
                     'draft_name'=>$row['name'],'draft_definition'=>$row['definition'],
+                    'draft_settings'=>json_encode(array_intersect_key($row,array_flip(['goal','working_hours_only','weekends_allowed','workday_start','workday_end'])),JSON_THROW_ON_ERROR),
                     'draft_base_version'=>$flow->version,'draft_revision'=>DB::raw('draft_revision+1'),
                     'updated_at'=>now('UTC'),
                 ]),409);
@@ -143,16 +155,18 @@ final class AutomationController extends Controller
             $revised = clone $flow;
             $revised->name = $flow->draft_name;
             $revised->definition = $flow->draft_definition;
+            foreach (json_decode($flow->draft_settings ?: '{}',true) as $key=>$value) $revised->{$key} = $value;
             Engine::validatePublish($revised);
             if ($request->input('choice') === 'hold') {
                 DB::table('automation_runs')->where('automation_id',$id)
                     ->whereIn('status',['approval','running','queued','waiting','paused'])
                     ->update(['version_paused'=>true,'revision'=>DB::raw('revision+1'),'updated_at'=>now('UTC')]);
             }
+            $settings = json_decode($flow->draft_settings ?: '{}',true);
             $query->update(['name'=>$flow->draft_name,'definition'=>$flow->draft_definition,
-                'draft_name'=>null,'draft_definition'=>null,'draft_base_version'=>null,
+                'draft_name'=>null,'draft_definition'=>null,'draft_settings'=>null,'draft_base_version'=>null,
                 'draft_revision'=>DB::raw('draft_revision+1'),'version'=>DB::raw('version+1'),
-                'active'=>true,'updated_at'=>now('UTC')]);
+                'active'=>true,'updated_at'=>now('UTC')]+$settings);
         },3);
         return redirect()->route('automations.runs',$id)->with('success',
             $request->input('choice') === 'hold' ? 'New version published. Existing runs are held.' : 'New version published. Existing runs remain on their original paths.');
@@ -193,28 +207,88 @@ final class AutomationController extends Controller
         return back()->with('success','Automation status updated.');
     }
 
+    public function results(Request $request, int $id)
+    {
+        $workspace = $this->workspace($request);
+        $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->first();
+        abort_unless($flow,404);
+        // Exclude exit markers so a stop is never counted as progression.
+        $path = DB::table('automation_run_events')->where('automation_id',$id)->whereNotNull('step_key')
+            ->select('id','run_id','step_key','step_type','outcome')
+            ->selectRaw('lead(id) over (partition by run_id order by id) as next_event');
+        $steps = DB::query()->fromSub($path,'path')->groupBy('step_key','step_type')
+            ->select('step_key','step_type')->orderByRaw('min(id)')
+            ->selectRaw('count(distinct run_id) as reached, count(distinct run_id) filter (where outcome = ?) as completed,
+                count(distinct run_id) filter (where next_event is not null) as progressed',['completed'])->get();
+        return view('automations.results',compact('flow','steps'));
+    }
+
     public function runs(Request $request, int $id)
     {
         $workspace = $this->workspace($request);
         $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->first();
         abort_unless($flow,404);
         $runs = DB::table('automation_runs')->where('automation_id',$id)->where('status','!=','excluded')
-            ->orderByRaw("case when status='approval' then 0 else 1 end")->orderByDesc('id')->paginate(50);
+            ->orderByRaw("case when status='approval' then 0 else 1 end")->orderByDesc('id')->paginate(100);
         $heldCount = DB::table('automation_runs')->where('automation_id',$id)->where('version_paused',true)->count();
-        return view('automations.runs',compact('flow','runs','workspace','heldCount'));
+        $enrolled = DB::table('automation_runs')->where('automation_id',$id)->where('status','!=','excluded')->count();
+        $converted = DB::table('automation_runs')->where('automation_id',$id)->where('detail','Goal reached')->count();
+        return view('automations.runs',compact('flow','runs','workspace','heldCount','enrolled','converted'));
     }
 
     public function decision(Request $request, int $id, int $run)
     {
         $workspace = $this->workspace($request);
-        $request->validate(['action'=>'required|in:approve,stop','revision'=>'required|integer']);
+        $request->validate(['action'=>'required|in:approve,stop,pause,resume','revision'=>'required|integer']);
         abort_unless(DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->exists(),404);
         $q = DB::table('automation_runs')->where('automation_id',$id)->where('id',$run)->where('revision',$request->integer('revision'));
-        $approve = $request->input('action') === 'approve';
+        $action = $request->input('action');
+        $approve = $action === 'approve';
         if ($approve) $q->where('version_paused',false);
+        if ($action === 'resume') $q->where('lead_paused',true);
+        if ($action === 'pause') $q->where('lead_paused',false);
         $q->whereIn('status',$approve ? ['approval'] : ['approval','running','queued','waiting','paused']);
-        abort_unless($q->update(['status'=>$approve ? 'running':'stopped','approved_by'=>$request->user()->id,
-            'detail'=>$approve?'Approved':'Stopped manually','revision'=>DB::raw('revision+1'),'due_at'=>now('UTC'),'updated_at'=>now('UTC')]),409);
+        $fields = ['revision'=>DB::raw('revision+1'),'updated_at'=>now('UTC')];
+        if ($action === 'approve') $fields += ['status'=>'running','approved_by'=>$request->user()->id,'detail'=>'Approved','due_at'=>now('UTC')];
+        if ($action === 'stop') $fields += ['status'=>'stopped','detail'=>'Removed manually','due_at'=>null,'completed_at'=>now('UTC')];
+        if ($action === 'pause') $fields += ['lead_paused'=>true,'detail'=>'Paused manually'];
+        if ($action === 'resume') $fields += ['lead_paused'=>false,'detail'=>'Resumed manually','due_at'=>now('UTC')];
+        abort_unless($q->update($fields),409);
+        DB::table('automation_run_events')->insert(['automation_id'=>$id,'run_id'=>$run,
+            'subscriber_id'=>DB::table('automation_runs')->where('id',$run)->value('subscriber_id'),
+            'step_type'=>'control','outcome'=>$action,'detail'=>'By team member '.$request->user()->id,
+            'created_at'=>now('UTC')]);
+        if ($action === 'resume') {
+            $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->where('active',true)->first();
+            if ($flow) Engine::resume($flow);
+        }
         return back()->with('success','Run updated.');
+    }
+
+    public function history(Request $request, int $id, int $run)
+    {
+        $workspace = $this->workspace($request);
+        $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->first();
+        abort_unless($flow,404);
+        $leadRun = DB::table('automation_runs')->where('automation_id',$id)->where('id',$run)->first();
+        abort_unless($leadRun,404);
+        $events = DB::table('automation_run_events')->where('automation_id',$id)->where('run_id',$run)->orderByDesc('id')->paginate(100);
+        return view('automations.history',compact('flow','leadRun','events'));
+    }
+
+    public function simulate(Request $request, int $id)
+    {
+        $workspace = $this->workspace($request);
+        $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->where('is_template',false)->first();
+        abort_unless($flow,404);
+        $lead = null;
+        $preview = [];
+        if ($request->filled('subscriber_id')) {
+            $request->validate(['subscriber_id'=>'required|integer|min:1']);
+            $lead = DB::table('sendportal_subscribers')->where('workspace_id',$workspace)->where('id',$request->integer('subscriber_id'))->first();
+            abort_unless($lead,404);
+            $preview = Engine::simulate($flow,$lead);
+        }
+        return view('automations.simulate',compact('flow','lead','preview'));
     }
 }

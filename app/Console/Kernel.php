@@ -24,6 +24,9 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->call(fn () => \Illuminate\Support\Facades\Cache::put('marketing.scheduler',time(),300))
+            ->name('Scheduler heartbeat')->everyMinute();
+        $schedule->command('marketing:reports')->dailyAt('00:15')->timezone('UTC')->withoutOverlapping(60);
         $schedule->command('mailboxes:check-credentials')->hourly()->withoutOverlapping();
         $schedule->call(fn () => \App\Automation\Engagement::refresh())
             ->name('Refresh automatic lead scores')->everyFifteenMinutes()->withoutOverlapping(15);

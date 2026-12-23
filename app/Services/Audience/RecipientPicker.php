@@ -15,7 +15,7 @@ final class RecipientPicker
     public static function matches(int $workspace, array $data, string $kind, string $search = '', ?int $sequence = null): Builder
     {
         $query = $kind === 'campaign' ? NewsletterAudience::eligible($workspace)
-            : Subscriber::query()->where('workspace_id', $workspace);
+            : \App\Services\LeadRepository::primary(Subscriber::query())->where('workspace_id', $workspace);
         if ($kind === 'outreach') {
             abort_unless(DB::table('outreach_sequences')->where('workspace_id',$workspace)->where('id',$sequence)->exists(), 404);
             $query->whereIn('id', app(EnrollRecipients::class)->eligibleSubscribers($workspace, $sequence)->select('sendportal_subscribers.id'));
@@ -45,7 +45,7 @@ final class RecipientPicker
     // Raw workspace population for counts only. Delivery always goes through selected().
     public static function campaignPopulation(int $workspace, array $data): Builder
     {
-        $scope = Subscriber::query()->where('workspace_id',$workspace);
+        $scope = \App\Services\LeadRepository::primary(Subscriber::query())->where('workspace_id',$workspace);
         return self::applySelection(AudienceTags::filter($scope,$workspace,$data,'campaign'),$data);
     }
 

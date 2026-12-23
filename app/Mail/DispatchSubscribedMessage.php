@@ -17,6 +17,21 @@ final class DispatchSubscribedMessage extends DispatchMessage
 {
     public function handle(Message $message): ?string
     {
+        try {
+            return $this->submit($message);
+        } catch (\Throwable $error) {
+            if ($message->id && $message->workspace_id) {
+                $uncertain = SmtpHandoff::pending($message)->exists();
+                SendControl::record($message, $uncertain ? 'Awaiting SMTP confirmation' :
+                    ($error instanceof \DomainException ? 'Delivery policy refused submission' : 'Submission failed before confirmation'),
+                    !$uncertain && config('delivery.external') && !($error instanceof \DomainException));
+            }
+            throw $error;
+        }
+    }
+
+    private function submit(Message $message): ?string
+    {
         // The row lock covers the final eligibility check and the SMTP hand-off. A
         // duplicated queue delivery cannot send the same message concurrently.
         return DB::transaction(function () use ($message): ?string {
@@ -26,6 +41,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
             DB::table('outreach_quota_lock')->where('id', 1)->lockForUpdate()->first();
             if (! $fresh || ! $this->isValidMessage($fresh)) {
                 if ($fresh) {
+                    if (!$fresh->sent_at) SendControl::record($fresh,$this->blockedReason($fresh));
                     DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)
                         ->where('reason', 'dispatched')->delete();
                     DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)
@@ -53,6 +69,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
                     ->where('service.workspace_id', $fresh->workspace_id)
                     ->value('service.type_id');
                 if (! $sender || (int) $serviceType !== EmailServiceType::SMTP) {
+                    SendControl::record($fresh,'Missing sender or incompatible email service');
                     return null;
                 }
                 $fresh->from_name = $sender->name;
@@ -61,6 +78,17 @@ final class DispatchSubscribedMessage extends DispatchMessage
             }
 
             $now = CarbonImmutable::now('UTC');
+            $hold = SendControl::hold($fresh,$now);
+            if ($hold) {
+                if ($hold['retry_at'] === null) {
+                    SendControl::record($fresh,$hold['reason'] === 'merged_lead' ? 'Lead was merged' : 'Contact has a zero sending limit');
+                    DB::table('outreach_deferred_messages')->where('message_id',$fresh->id)->delete();
+                } else {
+                    DB::table('outreach_deferred_messages')->updateOrInsert(['message_id'=>$fresh->id],
+                        $hold + ['created_at'=>$now,'updated_at'=>$now]);
+                }
+                return null;
+            }
             $temporary = app(DeliverabilityHolds::class)->check($fresh->workspace_id,$fresh->recipient_email,$now);
             if ($temporary) {
                 DB::table('outreach_deferred_messages')->updateOrInsert(['message_id'=>$fresh->id],
@@ -118,6 +146,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
             $id = OutreachSenderContext::withReplyTo($sender?->reply_to, fn (): ?string => parent::handle($fresh), $fresh);
             DB::table('outreach_deferred_messages')->where('message_id', $fresh->id)->delete();
             if ($id !== null) {
+                DB::table('marketing_incidents')->where('message_id',$fresh->id)->delete();
                 if (config('delivery.external')) {
                     // Commit the guard removal together with sent_at, never before.
                     if (SmtpHandoff::pending($fresh)->delete() !== 1) {
@@ -131,6 +160,20 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
             return $id;
         });
+    }
+
+    private function blockedReason(Message $message): string
+    {
+        $lead = DB::table('sendportal_subscribers')->where('workspace_id',$message->workspace_id)
+            ->where('id',$message->subscriber_id)->first();
+        if (!$lead || $lead->email !== $message->recipient_email) return 'Lead missing or email changed';
+        if ($lead->unsubscribed_at) return 'Unsubscribed';
+        if (DB::table('outreach_suppressions')->where('workspace_id',$message->workspace_id)
+            ->where('email',strtolower(trim($message->recipient_email)))->exists()) return 'Suppressed address';
+        if (!$this->welcomeMaySend($message)) return 'Signup unconfirmed or lead already replied';
+        if (!$this->sequenceMaySend($message,(bool)$lead->outreach_only)) return 'Audience preference or inactive follow-up';
+        if (!app(CampaignApprovalGate::class)->canDispatch($message)) return 'Campaign approval required';
+        return 'Message or source is no longer eligible';
     }
 
     protected function isValidMessage(Message $message): bool

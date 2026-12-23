@@ -8,12 +8,27 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Sendportal\Base\Models\Campaign;
+use Sendportal\Base\Models\CampaignStatus;
 use Sendportal\Base\Services\Campaigns\CampaignStatisticsService;
 
 final class CampaignWorkbench
 {
     public function __construct(private readonly CampaignStatisticsService $statistics)
     {
+    }
+
+    public static function active(int $workspace): Builder
+    {
+        return Campaign::where('workspace_id', $workspace)->whereNull('archived_at')
+            ->where(fn (Builder $state) => $state->where('status_id', CampaignStatus::STATUS_SENDING)
+                ->orWhere(fn (Builder $due) => $due->where('status_id', CampaignStatus::STATUS_QUEUED)
+                    ->where(fn (Builder $time) => $time->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now('UTC')))));
+    }
+
+    public static function scheduled(int $workspace): Builder
+    {
+        return Campaign::where('workspace_id', $workspace)->whereNull('archived_at')
+            ->where('status_id', CampaignStatus::STATUS_QUEUED)->where('scheduled_at', '>', now('UTC'));
     }
 
     public function data(int $workspace, string $search, int|string $days, array $statuses, string $path): array
@@ -25,7 +40,7 @@ final class CampaignWorkbench
         $start = $now->startOfDay()->subDays($chartDays - 1);
         $search = trim($search);
 
-        $base = Campaign::query()->where('workspace_id', $workspace)->whereIn('status_id', $statuses)
+        $base = Campaign::query()->where('workspace_id', $workspace)->whereNull('archived_at')->whereIn('status_id', $statuses)
             ->when($search !== '', fn (Builder $query) => $query->where(function (Builder $matching) use ($search): void {
                 $like = '%'.addcslashes($search, '\\%_').'%';
                 $matching->whereRaw("name ILIKE ? ESCAPE '\\'", [$like])
