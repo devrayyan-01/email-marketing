@@ -6,6 +6,11 @@ updated: 2026-12-23
 
 # Email Marketing Current State
 
+## 2026-12-23 table handles
+
+Wide tables reveal a horizontal drag handle near their visible bottom edge, including just above pagination. Edge passed hover, drag, release, Home and no-overflow checks on local QA and main with infra/tests/table_scroll.py.
+
+
 ## 2026-12-23 campaign-specific reviewer assignments
 
 This supersedes the standalone Campaign reviews and Assign reviewers pages described below. Use Reviewers on a saved draft or inside its editor. The owner can search, select multiple workspace members or save an empty selection. Assignment permits feedback only. The separate workspace requirement is now Approval settings under People & access. See [[Requirements]] and docs/automation-and-inbox.md.

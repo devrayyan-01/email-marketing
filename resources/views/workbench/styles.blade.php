@@ -5,7 +5,7 @@
     <link rel="stylesheet" href="{{ asset('workbench/access.css').'?v='.filemtime(public_path('workbench/access.css')) }}">
 @endif
 <link rel="stylesheet" href="{{ asset('workbench/appearance.css') }}">
-<link rel="stylesheet" href="{{ asset('workbench/scroll.css') }}">
+<link rel="stylesheet" href="{{ asset('workbench/scroll.css').'?v='.filemtime(public_path('workbench/scroll.css')) }}">
 <link rel="stylesheet" href="{{ asset('workbench/surfaces.css') }}">
 <link rel="stylesheet" href="{{ asset('workbench/records.css') }}">
 <link rel="stylesheet" href="{{ asset('workbench/notifications.css') }}">

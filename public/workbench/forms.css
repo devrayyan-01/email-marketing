@@ -26,7 +26,7 @@ html:has(:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog)[open]) {overflow
 .wb-form-body iframe {display:block;width:100%;height:min(24rem,65dvh);max-height:calc(100dvh - 6.75rem);border:0}
 /* Keep fields inaccessible until validation and the unsaved-change guard are attached. */
 .wb-form-body[aria-busy=true] iframe {visibility:hidden}
-html[data-form-frame] :is(.mail-sidebar,.wb-header,.wb-skip,.workbench-appearance,.mail-scroll-handle) {display:none!important}
+html[data-form-frame] :is(.mail-sidebar,.wb-header,.wb-skip,.workbench-appearance,.mail-scroll-handle:not([data-table])) {display:none!important}
 html[data-form-frame] :is(body,.mail-workbench) {min-height:0!important;background:transparent!important}
 html[data-form-frame] .wb-page {margin:0!important;padding:0!important}
 html[data-form-frame] {--form-gutter:1.5rem}

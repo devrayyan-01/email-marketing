@@ -15,6 +15,12 @@
         let sequence = 0;
         let touch = false;
         let drag = null;
+        const panels = '.wb-records, .table-responsive, .card-table, .campaign-list-scroll';
+
+        function nearBottom(rect, x, y) {
+            return rect.bottom > rect.top && x >= rect.left && x <= rect.right &&
+                y >= rect.bottom - 18 && y <= rect.bottom + 8;
+        }
 
         function enabled() {
             return finePointer.matches && !forcedColors.matches && !touch;
@@ -42,9 +48,10 @@
                 left: Math.max(0, rect.left), top: Math.max(0, rect.top),
                 right: Math.min(innerWidth, rect.right), bottom: Math.min(innerHeight, rect.bottom)
             };
-            for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+            // The viewport clips the document. A fixed-height body can scroll above it.
+            for (let parent = node.parentElement; parent && parent !== document.body && parent !== root; parent = parent.parentElement) {
                 const style = getComputedStyle(parent);
-                if (!/auto|scroll|hidden|clip/.test(style.overflowX + ' ' + style.overflowY)) continue;
+                if (style.display === 'contents' || !/auto|scroll|hidden|clip/.test(style.overflowX + ' ' + style.overflowY)) continue;
                 const clip = parent.getBoundingClientRect();
                 visible.left = Math.max(visible.left, clip.left);
                 visible.top = Math.max(visible.top, clip.top);
@@ -55,19 +62,20 @@
         }
 
         function geometry(target) {
-            const { node, axis, pinned } = target;
+            const { node, axis, table } = target;
             const rect = bounds(node);
             const vertical = axis === 'y';
             const view = Math.max(0, vertical ? rect.bottom - rect.top : rect.right - rect.left);
             const maximum = Math.max(0, (vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth));
-            const size = Math.min(44, Math.max(0, view - 8));
+            const thumb = table ? Math.max(64, Math.min(view * .6, view * node.clientWidth / node.scrollWidth)) : 44;
+            const size = Math.min(thumb, Math.max(0, view - 8));
             const travel = Math.max(0, view - size - 8);
             const offset = vertical ? node.scrollTop : node.scrollLeft;
             const start = 4 + (maximum ? Math.max(0, Math.min(maximum, offset)) / maximum * travel : 0);
             return {
                 rect, vertical, view, maximum, size, travel, offset,
                 left: vertical ? rect.right - 9 : rect.left + start,
-                top: vertical ? rect.top + start : (pinned ? innerHeight - 12 : rect.bottom - 9)
+                top: vertical ? rect.top + start : rect.bottom - 9
             };
         }
 
@@ -119,22 +127,21 @@
                     next.y = { node, axis: 'y' };
                 }
                 if (canX && rect.right > rect.left &&
-                    (y === undefined || (y >= rect.bottom - 18 && y <= rect.bottom && x >= rect.left && x <= rect.right))) {
-                    next.x = { node, axis: 'x' };
+                    (y === undefined ? element.matches(':focus-visible') : nearBottom(rect, x, y))) {
+                    next.x = { node, axis: 'x', table: node.matches(panels), x, y };
                 }
                 node = node.parentElement;
             }
-            if (y !== undefined && y >= innerHeight - 18 && !next.x) {
-                const candidates = Array.from(document.querySelectorAll('.main-content .table-responsive'))
-                    .filter(candidate => {
-                        const rect = bounds(candidate);
-                        return rect.right - rect.left > 80 && rect.bottom > rect.top &&
-                            candidate.getBoundingClientRect().bottom > innerHeight && scrollable(candidate, 'x');
-                    })
-                    .sort((a, b) => b.clientWidth - a.clientWidth);
-                if (candidates[0]) next.x = { node: candidates[0], axis: 'x', pinned: true };
+            // The gap above pagination belongs to the page, outside the scroll container.
+            if (!next.x && y !== undefined && !element?.closest?.(panels)) {
+                const panel = document.elementsFromPoint(x, y - 9)
+                    .find(el => !el.classList.contains('mail-scroll-handle'))?.closest(panels);
+                if (panel && panel.scrollWidth > panel.clientWidth + 1 &&
+                    nearBottom(bounds(panel), x, y) && scrollable(panel, 'x')) {
+                    next.x = { node: panel, axis: 'x', table: true, x, y };
+                }
             }
-            if (next.x || next.y || !document.activeElement?.classList.contains('mail-scroll-handle')) setTargets(next);
+            setTargets(next);
         }
 
         function render() {
@@ -147,15 +154,17 @@
                     continue;
                 }
                 const info = geometry(target);
-                if (info.view < 24 || info.size < 8) {
+                if (info.view < 24 || info.size < 8 || (target.table && !drag &&
+                    target.y !== undefined && !nearBottom(info.rect, target.x, target.y))) {
                     handle.hidden = true;
                     continue;
                 }
+                handle.toggleAttribute('data-table', !!target.table);
                 handle.hidden = false;
                 handle.style.left = info.left + 'px';
                 handle.style.top = info.top + 'px';
                 handle.style.width = (info.vertical ? 4 : info.size) + 'px';
-                handle.style.height = (info.vertical ? info.size : 4) + 'px';
+                handle.style.height = (info.vertical ? info.size : (target.table ? 6 : 4)) + 'px';
                 handle.setAttribute('aria-controls', target.node.id);
                 handle.setAttribute('aria-valuemin', '0');
                 handle.setAttribute('aria-valuemax', String(Math.ceil(info.maximum)));
@@ -236,10 +245,18 @@
 
         document.addEventListener('pointermove', move, { passive: true });
         document.addEventListener('pointerdown', move, { passive: true });
-        document.addEventListener('pointerup', event => { if (drag?.pointerId === event.pointerId) stopDrag(); });
-        document.addEventListener('pointercancel', event => { if (drag?.pointerId === event.pointerId) stopDrag(); });
+        document.addEventListener('pointerup', event => {
+            if (drag?.pointerId !== event.pointerId) return;
+            stopDrag();
+            inspect(document.elementFromPoint(event.clientX, event.clientY), event.clientX, event.clientY);
+        });
+        document.addEventListener('pointercancel', event => {
+            if (drag?.pointerId !== event.pointerId) return;
+            stopDrag();
+            setTargets({});
+        });
         document.addEventListener('pointerleave', () => {
-            if (!drag && !document.activeElement?.classList.contains('mail-scroll-handle')) setTargets({ x: null, y: null });
+            if (!drag) setTargets({});
         });
         document.addEventListener('focusin', event => inspect(event.target));
         document.addEventListener('scroll', schedule, true);
