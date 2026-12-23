@@ -34,10 +34,13 @@ with sync_playwright() as pw:
     for n in range(3):
         page.locator(".ae-node-send").nth(n).click()
         page.locator("#ae-inspector-fields select[name=campaign_id]").select_option(index=1)
+        page.locator("#ae-step-dialog [value=apply]").click()
     page.locator(".ae-node-add_tag").first.click()
     page.locator("#ae-inspector-fields input[name=tag_id]").fill("Customer")
+    page.locator("#ae-step-dialog [value=apply]").click()
     page.locator(".ae-add").first.click()
     page.locator(".ae-picker button",has_text="Approval").click()
+    page.locator("#ae-step-dialog [value=apply]").click()
     assert page.locator(".ae-node-approval").count() == 1
     page.locator("#ae-save-template").click()
     expect(page.locator("main")).to_contain_text(key)

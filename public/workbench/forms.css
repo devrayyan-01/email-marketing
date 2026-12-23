@@ -1,8 +1,8 @@
 .wb-form-launch {display:none!important}
 html[data-form-dialogs] .wb-form-launch {display:inline-flex!important}
 html[data-form-dialogs] [data-form-section] {display:none!important}
-html:has(#wb-form-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
-#wb-form-dialog {
+html:has(:is(#wb-form-dialog,.wb-step-dialog)[open]) {overflow:hidden;scrollbar-gutter:stable}
+:is(#wb-form-dialog,.wb-step-dialog) {
     --form-width:32.5rem;--form-gutter:1.5rem;
     width:min(var(--form-width),calc(100% - 2rem));max-width:none;
     max-height:calc(100dvh - 2rem);margin:auto;padding:0;overflow:hidden;
@@ -12,8 +12,8 @@ html:has(#wb-form-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
 }
 #wb-form-dialog[data-size=wide] {--form-width:67.5rem;--form-gutter:1.75rem}
 #wb-form-dialog[data-size=canvas] {--form-width:84rem;--form-gutter:1.75rem}
-#wb-form-dialog[open] {display:flex;flex-direction:column;animation:wb-form-enter 160ms ease-out}
-#wb-form-dialog::backdrop {background:rgb(17 13 27 / .46);backdrop-filter:blur(4px)}
+:is(#wb-form-dialog,.wb-step-dialog)[open] {display:flex;flex-direction:column;animation:wb-form-enter 160ms ease-out}
+:is(#wb-form-dialog,.wb-step-dialog)::backdrop {background:rgb(17 13 27 / .46);backdrop-filter:blur(4px)}
 .wb-form-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem var(--form-gutter);border-bottom:1px solid var(--ui-line)}
 .wb-form-back {display:inline-flex;align-items:center;justify-content:center;gap:.45rem;flex:none;min-height:2.25rem;padding:0 .75rem;border:1px solid var(--ui-line);border-radius:.65rem;background:var(--ui-soft);color:var(--ui-text);font:600 .875rem/1 var(--wb-font,system-ui)}
 .wb-form-back:hover {border-color:currentColor}
@@ -155,26 +155,26 @@ html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit]
 }
 @keyframes wb-form-enter {from {opacity:0;transform:scale(.97)} to {opacity:1;transform:scale(1)}}
 @media (max-width:42rem) {
-    #wb-form-dialog {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem)}
+    :is(#wb-form-dialog,.wb-step-dialog) {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem)}
     .wb-form-heading {padding:.6rem 1rem;gap:.625rem}
     .wb-form-back {width:2.5rem;min-height:2.5rem;padding:0}
     .wb-form-back span {display:none}
     html[data-form-frame] .main-content {padding:1rem var(--form-gutter)!important}
     .wb-form-body iframe {max-height:calc(100dvh - 5.25rem)}
 }
-@media (prefers-reduced-motion:reduce) {#wb-form-dialog[open] {animation:none}}
+@media (prefers-reduced-motion:reduce) {:is(#wb-form-dialog,.wb-step-dialog)[open] {animation:none}}
 html[data-form-frame],html[data-form-frame] :is(.wb-page,#workspace-main) {background:transparent!important}
 html[data-form-frame] #workspace-main > [data-form-section],
 html[data-form-frame] #workspace-main > [data-form-section] > form {background:transparent!important;box-shadow:none;padding-inline:0}
 .wb-form-body > iframe {background:transparent;color:var(--ui-text)}
 @supports (backdrop-filter:blur(1px)) {
-    #wb-form-dialog {background:color-mix(in srgb,var(--ui-surface) 79%,transparent);backdrop-filter:blur(18px) saturate(115%)}
-    #wb-form-dialog::backdrop {background:rgb(17 13 27 / .32);backdrop-filter:blur(3px)}
+    :is(#wb-form-dialog,.wb-step-dialog) {background:color-mix(in srgb,var(--ui-surface) 79%,transparent);backdrop-filter:blur(18px) saturate(115%)}
+    :is(#wb-form-dialog,.wb-step-dialog)::backdrop {background:rgb(17 13 27 / .32);backdrop-filter:blur(3px)}
     html[data-form-frame] .main-content :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select).form-control {
         background-color:color-mix(in srgb,var(--ui-raised) 66%,transparent)!important;color:var(--ui-text);
     }
 }
-@media(prefers-reduced-transparency:reduce) {#wb-form-dialog {background:var(--ui-surface);backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce) {:is(#wb-form-dialog,.wb-step-dialog) {background:var(--ui-surface);backdrop-filter:none}}
 
 .wb-tag-editor label {display:grid;gap:.45rem;width:100%;margin:0}
 .wb-tag-editor .wb-tags,.wb-list-tags .wb-tags {display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}

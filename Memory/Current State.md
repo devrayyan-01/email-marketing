@@ -6,6 +6,10 @@ updated: 2026-12-23
 
 # Email Marketing Current State
 
+## 2026-12-23 automation editor
+
+The name, list and entry trigger are setup fields directly on the page. Step settings open on demand. Live workspace refreshes preserve the journey and the step being edited. Edge verified refresh, edit, cancel, add and remove at 1920, 1024 and 390 pixels on both local previews. QA also saved a template and inactive journey. See [[Requirements]].
+
 ## 2026-12-23 secondary navigation and separate pages
 
 Permission control puts Role guide, Pending invitations, Automation managers and Campaign reviews under People & access. Assign reviewers is a child of Campaign reviews. Workspace role checks still apply. The editor no longer embeds team settings. Open a journey to see its editor and runs. Inbox separates history, notes and replies, lead details and the saved reply library. Mailbox setup and sending domains have their own pages.

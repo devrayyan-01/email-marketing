@@ -5,7 +5,7 @@ export function liveWorkspacePage(main) {
     if (!main?.hasAttribute('data-live-workspace')) return null;
 
     const dirtyForms = new WeakSet();
-    const widgets = '#gjs, [contenteditable=true], [wire\\:id], .select2-container, .CodeMirror, canvas';
+    const widgets = '[data-live-editor], #gjs, [contenteditable=true], [wire\\:id], .select2-container, .CodeMirror, canvas';
     const rememberEdit = event => {
         if (event.target.form) dirtyForms.add(event.target.form);
     };
