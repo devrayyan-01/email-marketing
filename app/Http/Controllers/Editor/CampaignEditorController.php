@@ -33,25 +33,6 @@ final class CampaignEditorController extends Controller
         return view('editor.index', compact('campaigns','reviews','versions','workspace'));
     }
 
-    public function permissions(Request $request)
-    {
-        return view('users.reviews', ['workspace' => $request->user()->currentWorkspace()]);
-    }
-
-    public function reviewers(Request $request)
-    {
-        $workspaceId = $request->user()->currentWorkspaceId();
-        $workspace = $request->user()->currentWorkspace();
-        $team = $request->user()->ownsCurrentWorkspace() ? $workspace->users : collect();
-        $reviewDrafts = $team->isEmpty() ? collect() : Campaign::where('workspace_id', $workspaceId)
-            ->where('status_id', CampaignStatus::STATUS_DRAFT)->orderByDesc('id')->get(['id', 'name']);
-        $assignments = $team->isEmpty() ? collect() : DB::table('campaign_reviewers')
-            ->where('workspace_id', $workspaceId)->whereIn('campaign_id', $reviewDrafts->pluck('id'))
-            ->get()->groupBy('campaign_id')->map(fn ($rows) => $rows->pluck('user_id'));
-
-        return view('users.reviewers', compact('workspace', 'team', 'assignments', 'reviewDrafts'));
-    }
-
     public function edit(Request $request, int $id)
     {
         $workspaceId = $request->user()->currentWorkspaceId();

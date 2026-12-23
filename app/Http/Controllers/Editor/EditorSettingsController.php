@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Editor;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,23 @@ final class EditorSettingsController extends Controller
         return back()->with('success', 'Review setting updated.');
     }
 
-    public function reviewers(Request $request): RedirectResponse
+    public function options(Request $request, int $id): JsonResponse
+    {
+        abort_unless($request->user()->ownsCurrentWorkspace(), 403);
+        $workspace = $request->user()->currentWorkspaceId();
+        $draft = Campaign::where('workspace_id', $workspace)->where('status_id', CampaignStatus::STATUS_DRAFT)
+            ->findOrFail($id, ['id', 'name']);
+        $people = DB::table('workspace_users as wu')->join('users as u', 'u.id', '=', 'wu.user_id')
+            ->where('wu.workspace_id', $workspace)->where('wu.role', 'member')
+            ->orderBy('u.name')->orderBy('u.id')->get(['u.id', 'u.name', 'u.email']);
+        $selected = DB::table('campaign_reviewers')->where('workspace_id', $workspace)
+            ->where('campaign_id', $id)->pluck('user_id');
+
+        return response()->json(['name' => $draft->name, 'people' => $people, 'selected' => $selected])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function reviewers(Request $request): RedirectResponse|JsonResponse
     {
         abort_unless($request->user()->ownsCurrentWorkspace(), 403);
         abort_unless($request->integer('workspace_id') === $request->user()->currentWorkspaceId(), 409);
@@ -50,6 +67,8 @@ final class EditorSettingsController extends Controller
             DB::table('campaign_reviewers')->insert($members->map(fn ($id) => $scope + ['user_id' => $id])->all());
         });
 
-        return back()->with('success', 'Campaign reviewers updated.')->with('review_campaign', $data['campaign_id']);
+        return $request->expectsJson()
+            ? response()->json(['saved' => true])
+            : back()->with('success', 'Campaign reviewers updated.');
     }
 }

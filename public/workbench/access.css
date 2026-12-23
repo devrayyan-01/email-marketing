@@ -21,16 +21,3 @@
 .access-person {overflow-wrap:anywhere}
 .access-avatar {border-radius:50%}
 .access-change {margin:0}
-@media(max-width:65rem) {
-    .access-steps {grid-template-columns:1fr;gap:.5rem}
-    .access-steps > a {padding:.65rem .85rem}
-}
-
-.access-reviews .wb-editor-settings {padding:0;border:0}
-.access-reviews .wb-editor-settings > form {
-    grid-template-columns:minmax(0,1fr);
-    justify-items:start;
-    gap:1rem;
-}
-.access-reviews .wb-editor-settings form > :is(label,.wb-people) {width:100%;margin:0}
-.access-reviews .wb-editor-settings select {margin-top:.5rem;max-width:100%}

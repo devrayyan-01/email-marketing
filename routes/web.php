@@ -3,7 +3,6 @@
 use App\Http\Controllers\Auth\ApiTokenController;
 use App\Http\Controllers\Workspaces\PermissionController;
 use App\Http\Controllers\Workspaces\WorkspaceUsersController;
-use App\Http\Controllers\Editor\CampaignEditorController;
 use App\Http\Middleware\OwnsCurrentWorkspace;
 use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Routing\Router;
@@ -61,8 +60,6 @@ Route::middleware(['auth','verified', RequireWorkspace::class])->name('users.')-
     Route::post('permissions/roles/{id}', [PermissionController::class, 'update'])->whereNumber('id')->name('role');
     Route::middleware(OwnsCurrentWorkspace::class)->group(function () {
         Route::get('permissions/managers', [PermissionController::class, 'managers'])->name('managers');
-        Route::get('permissions/reviews/assign', [CampaignEditorController::class, 'reviewers'])->name('reviewers');
-        Route::get('permissions/reviews', [CampaignEditorController::class, 'permissions'])->name('reviews');
     });
 });
 Route::namespace('Workspaces')

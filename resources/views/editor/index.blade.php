@@ -4,6 +4,9 @@
 @section('heading', __('Campaign editor'))
 
 @section('content')
+    @php
+        $canAssignReviewers = auth()->user()->ownsCurrentWorkspace();
+    @endphp
     <div class="wb-editor-layout wb-editor-home">
         <section class="wb-editor-canvas" aria-labelledby="editor-drafts">
             <header class="wb-section-heading">
@@ -33,7 +36,12 @@
                             <tr>
                                 <th scope="row">{{ $campaign->name }}</th>
                                 <td>{{ $review ? ($currentReview ? ucfirst($review->status) : 'Outdated review') : 'Not requested' }}</td>
-                                <td><a class="btn btn-light btn-sm" href="{{ route('editor.campaigns.edit', $campaign->id) }}">Open editor</a></td>
+                                <td><div class="wb-inline-actions">
+                                    <a class="btn btn-light btn-sm" href="{{ route('editor.campaigns.edit', $campaign->id) }}">Open editor</a>
+                                    @if($canAssignReviewers)
+                                        @include('workbench.reviewer-button')
+                                    @endif
+                                </div></td>
                             </tr>
                         @endforeach
                         </tbody>

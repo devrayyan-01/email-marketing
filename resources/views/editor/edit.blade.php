@@ -44,6 +44,9 @@
 
     </section>
     <aside class="wb-editor-review" aria-label="Campaign review"><h4>Review</h4>
+        @if($campaign->draft && auth()->user()->ownsCurrentWorkspace())
+            @include('workbench.reviewer-button')
+        @endif
         <p>Approval: <strong>{{ $review ? ($reviewCurrent ? ucfirst($review->status) : 'Outdated review') : 'Not requested' }}</strong>@if ($reviewRequired) · Required before sending @endif</p>
         @if ($review && $review->note) <p>Reviewer note: {{ $review->note }}</p> @endif
         @if ($campaign->draft && $version && $role !== 'reviewer')

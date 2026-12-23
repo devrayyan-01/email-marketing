@@ -6,6 +6,12 @@ updated: 2026-12-23
 
 # Email Marketing Current State
 
+## 2026-12-23 campaign-specific reviewer assignments
+
+This supersedes the standalone Campaign reviews and Assign reviewers pages described below. Use Reviewers on a saved draft or inside its editor. The owner can search, select multiple workspace members or save an empty selection. Assignment permits feedback only. The separate workspace requirement is now Approval settings under People & access. See [[Requirements]] and docs/automation-and-inbox.md.
+
+Editor acceptance and Edge checks passed. Local QA verified multi-selection, draft isolation, saving, reopening and clearing reviewers. No email was sent.
+
 ## 2026-12-23 automation editor
 
 The name, list and entry trigger are setup fields directly on the page. Step settings open on demand. Live workspace refreshes preserve the journey and the step being edited. Edge verified refresh, edit, cancel, add and remove at 1920, 1024 and 390 pixels on both local previews. QA also saved a template and inactive journey. See [[Requirements]].

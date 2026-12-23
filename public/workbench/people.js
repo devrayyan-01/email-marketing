@@ -8,7 +8,7 @@
         const filters = get('.wb-recipient-filters');
         const team = root.dataset.people === 'team';
         const single = root.dataset.people === 'single';
-        const people = team ? JSON.parse(form.querySelector('[data-team]').textContent) : [];
+        let people = [];
         const panel = get('.wb-people-panel');
         const options = get('.wb-people-options');
         const summary = get('.wb-people-summary');
@@ -82,7 +82,7 @@
         function draw() {
             options.replaceChildren();
             all.hidden = single || !total || !!bulk;
-            all.textContent = 'Select all ' + number(total) + (input.value.trim() ? ' matches' : '');
+            all.textContent = total === 1 ? 'Select' : 'Select all ' + number(total) + (input.value.trim() ? ' matches' : '');
             if (!results.length) options.textContent = team ? 'No matching teammates' : 'No matching leads';
             for (const p of results) {
                 const row = document.createElement('label');
@@ -209,17 +209,71 @@
         // Closing the inline panel on pointerdown moves the next button before click.
         document.addEventListener('click', e => { if (!e.composedPath().includes(root)) close(); });
         if (team) {
-            const campaign = form.elements.campaign_id;
-            const change = () => {
+            const dialog = form.closest('dialog');
+            const save = form.querySelector('button[type=submit]');
+            const name = dialog.querySelector('[data-review-name]');
+            const error = dialog.querySelector('[role=alert]');
+            const dismiss = dialog.querySelector('.wb-form-close');
+            const headers = {Accept:'application/json'};
+            let request;
+            dismiss.onclick = () => dialog.close();
+            dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
+            dialog.onclose = () => { request?.abort(); close(); };
+            document.addEventListener('click', async event => {
+                const button = event.target.closest('[data-review-open]');
+                if (!button || dialog.open) return;
                 close();
                 clear();
-                const ids = JSON.parse(campaign.selectedOptions[0].dataset.selected);
-                people.filter(p => ids.includes(p.id)).forEach(p => selected.set(p.id, p));
-                sync();
+                form.hidden = true;
+                error.hidden = true;
+                form.elements.campaign_id.value = button.dataset.reviewOpen;
+                name.textContent = 'Loading reviewers...';
+                dialog.showModal();
+                const controller = request = new AbortController();
+                try {
+                    const response = await fetch(button.dataset.options, {headers, cache:'no-store', signal:controller.signal});
+                    if (!response.ok) throw new Error();
+                    const data = await response.json();
+                    if (controller.signal.aborted) return;
+                    people = data.people;
+                    name.textContent = data.name;
+                    if (!people.length) {
+                        error.textContent = 'There are no additional members in this workspace.';
+                        error.hidden = false;
+                        return;
+                    }
+                    const ids = new Set(data.selected);
+                    people.filter(p => ids.has(p.id)).forEach(p => selected.set(p.id, p));
+                    sync();
+                    form.hidden = false;
+                } catch {
+                    if (controller.signal.aborted) return;
+                    name.textContent = 'Campaign unavailable';
+                    error.textContent = 'Refresh the campaign list and reopen the draft.';
+                    error.hidden = false;
+                }
+            });
+            form.onsubmit = async event => {
+                event.preventDefault();
+                if (save.disabled) return;
+                close();
+                save.disabled = dismiss.disabled = root.inert = true;
+                error.hidden = true;
+                try {
+                    const response = await fetch(form.action, {method:'POST', headers, body:new FormData(form)});
+                    if (!response.ok || !(await response.json()).saved) throw new Error();
+                    dialog.close();
+                    const notice = document.querySelector('.wb-form-status');
+                    notice.textContent = 'Campaign reviewers updated.';
+                    notice.hidden = false;
+                    setTimeout(() => { notice.hidden = true; }, 3000);
+                } catch {
+                    error.textContent = 'Could not save the selection. Reopen the draft to check current access.';
+                    error.hidden = false;
+                } finally {
+                    save.disabled = dismiss.disabled = root.inert = false;
+                }
             };
-            campaign.onchange = change;
-            change();
-            form.querySelector('[type=submit]').disabled = false;
         }
     }
     function initTags(root) {

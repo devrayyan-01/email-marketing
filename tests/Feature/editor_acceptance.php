@@ -203,13 +203,11 @@ try {
         $html = $response->getContent();
         $assert(substr_count($html, 'id="editor-drafts"') === 1, 'Expected one draft picker');
         $assert(str_contains($html, 'href="'.route('editor.campaigns.edit', $draft->id).'"'), 'Draft link missing');
-        $assert(!str_contains($html, 'name="campaign_review_required"') && !str_contains($html, 'data-review-assignments'),
-            'Campaign permissions must be separate from the picker');
-        foreach (['/permissions/reviews'=>'name="campaign_review_required"', '/permissions/reviews/assign'=>'id="editor-team"'] as $path=>$marker) {
-            $response = $kernel->handle(Illuminate\Http\Request::create($path));
-            $assert($response->getStatusCode() === ($actor === $owner ? 200 : 404), 'Review permission boundary');
-            $assert(str_contains($response->getContent(), $marker) === ($actor === $owner), 'Review settings visibility');
-        }
+        $assert(!str_contains($html, 'name="campaign_review_required"'), 'Unexpected workspace settings in draft picker');
+        $assert(str_contains($html, 'data-review-open') === ($actor === $owner), 'Reviewer button visibility');
+        $response = $kernel->handle(Illuminate\Http\Request::create('/editor/campaigns/'.$draft->id.'/reviewers'));
+        $assert($response->getStatusCode() === ($actor === $owner ? 200 : 403), 'Campaign reviewer access boundary');
+        $assert(!str_contains($html, '/permissions/reviews'), 'Retired review navigation visible');
     }
 
     $memberIds = [];
@@ -233,6 +231,9 @@ try {
     $settings->reviewers($requestFor($owner, $assign + ['reviewers'=>$memberIds]));
     $scope = DB::table('campaign_reviewers')->where('campaign_id',$draft->id);
     $assert($scope->count() === 2, 'Expected two additional reviewers');
+    $picked = $settings->options($requestFor($owner), $draft->id)->getData(true);
+    $assert(count($picked['selected']) === 2 && !array_diff($memberIds, $picked['selected']), 'Wrong campaign selection');
+    $assert(!in_array($ownerId, array_column($picked['people'], 'id')), 'Owner offered as extra reviewer');
     try {
         $settings->reviewers($requestFor($owner, $assign + ['reviewers'=>[$ownerId]]));
         throw new RuntimeException('Invalid member accepted');

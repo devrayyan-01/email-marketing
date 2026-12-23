@@ -171,8 +171,14 @@
             @if(request()->routeIs('sendportal.email_services.index') && auth()->user()->ownsCurrentWorkspace())
                 @include('workbench.delivery-mode')
             @endif
+            @if($isOwner && request()->routeIs('sendportal.campaigns.edit', 'sendportal.campaigns.preview') && isset($campaign) && $campaign->draft)
+                <div class="wb-action-group mb-3">@include('workbench.reviewer-button')</div>
+            @endif
             @yield('content')
         </main>
+        @if($isOwner && request()->routeIs('sendportal.campaigns.index', 'sendportal.campaigns.sent', 'sendportal.campaigns.edit', 'sendportal.campaigns.preview', 'editor.index', 'editor.campaigns.edit'))
+            @include('workbench.reviewer-dialog')
+        @endif
     </div>
     @include('workbench.appearance')
 </div>

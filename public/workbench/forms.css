@@ -1,8 +1,8 @@
 .wb-form-launch {display:none!important}
 html[data-form-dialogs] .wb-form-launch {display:inline-flex!important}
 html[data-form-dialogs] [data-form-section] {display:none!important}
-html:has(:is(#wb-form-dialog,.wb-step-dialog)[open]) {overflow:hidden;scrollbar-gutter:stable}
-:is(#wb-form-dialog,.wb-step-dialog) {
+html:has(:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog)[open]) {overflow:hidden;scrollbar-gutter:stable}
+:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog) {
     --form-width:32.5rem;--form-gutter:1.5rem;
     width:min(var(--form-width),calc(100% - 2rem));max-width:none;
     max-height:calc(100dvh - 2rem);margin:auto;padding:0;overflow:hidden;
@@ -12,8 +12,8 @@ html:has(:is(#wb-form-dialog,.wb-step-dialog)[open]) {overflow:hidden;scrollbar-
 }
 #wb-form-dialog[data-size=wide] {--form-width:67.5rem;--form-gutter:1.75rem}
 #wb-form-dialog[data-size=canvas] {--form-width:84rem;--form-gutter:1.75rem}
-:is(#wb-form-dialog,.wb-step-dialog)[open] {display:flex;flex-direction:column;animation:wb-form-enter 160ms ease-out}
-:is(#wb-form-dialog,.wb-step-dialog)::backdrop {background:rgb(17 13 27 / .46);backdrop-filter:blur(4px)}
+:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog)[open] {display:flex;flex-direction:column;animation:wb-form-enter 160ms ease-out}
+:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog)::backdrop {background:rgb(17 13 27 / .46);backdrop-filter:blur(4px)}
 .wb-form-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem var(--form-gutter);border-bottom:1px solid var(--ui-line)}
 .wb-form-back {display:inline-flex;align-items:center;justify-content:center;gap:.45rem;flex:none;min-height:2.25rem;padding:0 .75rem;border:1px solid var(--ui-line);border-radius:.65rem;background:var(--ui-soft);color:var(--ui-text);font:600 .875rem/1 var(--wb-font,system-ui)}
 .wb-form-back:hover {border-color:currentColor}
@@ -96,21 +96,7 @@ html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit]
     display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:.85rem;
     background:var(--ui-soft);color:var(--ui-ink);font-size:1.1rem;
 }
-.wb-editor-settings {min-width:0;border-top:1px solid var(--ui-line);padding-top:1.25rem}
-.wb-editor-settings form {margin:0}
-.wb-editor-settings > form {display:grid;gap:.55rem;margin-top:.85rem}
-.wb-editor-settings .wb-review-choice {
-    display:flex;align-items:center;gap:.6rem;cursor:pointer;margin:0;font:550 .9rem/1.4 var(--wb-font);
-}
-.wb-review-choice input {flex:none;margin:0;accent-color:var(--ui-accent);width:1rem;height:1rem}
-.wb-editor-settings p {color:var(--ui-muted);font:400 .8125rem/1.5 var(--wb-font);margin:0}
-.wb-editor-settings .wb-action-group {margin-top:.35rem}
-.wb-editor-settings > section {border-top:1px solid var(--ui-line);margin-top:1.25rem;padding-top:1.25rem}
-.wb-editor-settings section form {display:grid;gap:.8rem;margin-top:.85rem;min-width:0}
-.wb-editor-settings section form > label {display:grid;gap:.4rem;min-width:0;margin:0}
-.wb-editor-settings section form > button {justify-self:start}
-.wb-team-role {margin-top:1rem}
-.wb-team-role summary,#list-create .form-group summary {font-size:.875rem;cursor:pointer;color:var(--ui-muted)}
+#list-create .form-group summary {font-size:.875rem;cursor:pointer;color:var(--ui-muted)}
 #list-members {margin-top:.55rem}
 .mail-workbench .wb-records .empty-table-text {border:0;background:transparent;box-shadow:none;padding-block:1rem;text-transform:none;letter-spacing:normal}
 .wb-empty-label {font:400 .875rem/1.5 var(--wb-font);color:var(--ui-muted);text-transform:none;letter-spacing:normal}
@@ -134,11 +120,8 @@ html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit]
 .wb-people-summary:not(:empty) {margin-top:.55rem}
 .wb-people-summary button:not(:last-child) {background:var(--ui-soft)}
 @media(min-width:52rem) {
-    .wb-editor-home:has(.wb-editor-settings) {grid-template-columns:minmax(0,1fr) minmax(19rem,36%)}
     .wb-editor-home .wb-editor-canvas {display:flex;flex-direction:column}
     .wb-drafts-empty {flex:1;padding-bottom:2rem}
-    .wb-editor-settings {border:0;border-left:1px solid var(--ui-line);padding:0 0 0 1.5rem}
-    .wb-editor-settings > h2 {display:flex;align-items:center;min-height:2.4rem}
 }
 @media(max-width:32rem) {
     .wb-editor-home .wb-section-heading .btn {width:100%}
@@ -155,26 +138,26 @@ html[data-form-frame] form :is(.form-control,textarea) + :is(button[type=submit]
 }
 @keyframes wb-form-enter {from {opacity:0;transform:scale(.97)} to {opacity:1;transform:scale(1)}}
 @media (max-width:42rem) {
-    :is(#wb-form-dialog,.wb-step-dialog) {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem)}
+    :is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog) {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem)}
     .wb-form-heading {padding:.6rem 1rem;gap:.625rem}
     .wb-form-back {width:2.5rem;min-height:2.5rem;padding:0}
     .wb-form-back span {display:none}
     html[data-form-frame] .main-content {padding:1rem var(--form-gutter)!important}
     .wb-form-body iframe {max-height:calc(100dvh - 5.25rem)}
 }
-@media (prefers-reduced-motion:reduce) {:is(#wb-form-dialog,.wb-step-dialog)[open] {animation:none}}
+@media (prefers-reduced-motion:reduce) {:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog)[open] {animation:none}}
 html[data-form-frame],html[data-form-frame] :is(.wb-page,#workspace-main) {background:transparent!important}
 html[data-form-frame] #workspace-main > [data-form-section],
 html[data-form-frame] #workspace-main > [data-form-section] > form {background:transparent!important;box-shadow:none;padding-inline:0}
 .wb-form-body > iframe {background:transparent;color:var(--ui-text)}
 @supports (backdrop-filter:blur(1px)) {
-    :is(#wb-form-dialog,.wb-step-dialog) {background:color-mix(in srgb,var(--ui-surface) 79%,transparent);backdrop-filter:blur(18px) saturate(115%)}
-    :is(#wb-form-dialog,.wb-step-dialog)::backdrop {background:rgb(17 13 27 / .32);backdrop-filter:blur(3px)}
+    :is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog) {background:color-mix(in srgb,var(--ui-surface) 79%,transparent);backdrop-filter:blur(18px) saturate(115%)}
+    :is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog)::backdrop {background:rgb(17 13 27 / .32);backdrop-filter:blur(3px)}
     html[data-form-frame] .main-content :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select).form-control {
         background-color:color-mix(in srgb,var(--ui-raised) 66%,transparent)!important;color:var(--ui-text);
     }
 }
-@media(prefers-reduced-transparency:reduce) {:is(#wb-form-dialog,.wb-step-dialog) {background:var(--ui-surface);backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce) {:is(#wb-form-dialog,.wb-step-dialog,.wb-inline-dialog) {background:var(--ui-surface);backdrop-filter:none}}
 
 .wb-tag-editor label {display:grid;gap:.45rem;width:100%;margin:0}
 .wb-tag-editor .wb-tags,.wb-list-tags .wb-tags {display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
@@ -203,3 +186,14 @@ html[data-form-frame] #workspace-main > [data-form-section] > form {background:t
 .wb-page-fields small {display:block;margin-top:.35rem;color:var(--ui-muted)}
 .wb-page-fields textarea {resize:vertical}
 .wb-thread-text {white-space:pre-wrap;overflow-wrap:anywhere}
+
+.wb-review-body {padding:var(--form-gutter);overflow-y:auto;overflow-wrap:anywhere}
+.wb-review-body [hidden] {display:none!important}
+.wb-review-body form {margin:1rem 0 0}
+.wb-review-body p {margin:1rem 0;color:var(--ui-muted);font-size:.85rem}
+.wb-review-body [role=alert] {margin-bottom:0}
+.wb-review-body .btn {font-weight:600}
+.wb-review-body form > span {font-size:.875rem;font-weight:600}
+#campaign-policy .wb-review-choice {display:flex;align-items:center;gap:.55rem;font-weight:600}
+#campaign-policy input[type=checkbox] {accent-color:var(--ui-accent);height:1rem;width:1rem}
+#editor-review-scope {color:var(--ui-muted);font-size:.875rem}

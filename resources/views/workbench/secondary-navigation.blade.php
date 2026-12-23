@@ -88,9 +88,6 @@
         if ($isOwner) {
             $browseLinks[0][3][] = ['Pending invitations','users.index',['view'=>'invitations']];
             $browseLinks[0][3][] = ['Automation managers','users.managers'];
-            $browseLinks[0][3][] = ['Campaign reviews','users.reviews',[],[
-                ['Assign reviewers','users.reviewers'],
-            ]];
         }
     } elseif ($section === 'account') {
         $browseLinks[1][3] = [['Invitations','workspaces.index',['view'=>'invitations']]];

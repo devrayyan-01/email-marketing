@@ -18,6 +18,7 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('editor
     Route::post('campaigns/{id}/request-review', [CampaignReviewController::class, 'request'])->name('reviews.request');
     Route::post('campaigns/{id}/approve', [CampaignReviewController::class, 'approve'])->name('reviews.approve');
     Route::post('campaigns/{id}/reject', [CampaignReviewController::class, 'reject'])->name('reviews.reject');
+    Route::get('campaigns/{id}/reviewers', [EditorSettingsController::class, 'options'])->whereNumber('id')->name('reviewers.options');
     Route::post('reviewers', [EditorSettingsController::class, 'reviewers'])->name('reviewers');
     Route::post('settings', [EditorSettingsController::class, 'update'])->name('settings.update');
     Route::get('assets', [EditorAssetController::class, 'index'])->name('assets.index');

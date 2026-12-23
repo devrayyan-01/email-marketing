@@ -14,6 +14,7 @@
                 <h2>People &amp; access</h2>
                 <div class="wb-action-group">
                     @if($isOwner)
+                        <a class="btn btn-light wb-form-launch" href="#campaign-policy" data-form-title="Approval settings" aria-haspopup="dialog">Approval settings</a>
                         <a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog"><i class="fas fa-plus" aria-hidden="true"></i> Invite member</a>
                     @endif
                 </div>
@@ -66,6 +67,7 @@
         </section>
         @if($isOwner)
             @include('users.invite')
+            @include('users.review-settings')
         @endif
     @endif
 </div>
