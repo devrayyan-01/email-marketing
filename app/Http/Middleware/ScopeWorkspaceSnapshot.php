@@ -17,7 +17,7 @@ final class ScopeWorkspaceSnapshot
             'outreach.index', 'sendportal.messages.index', 'sendportal.tags.index',
             'sendportal.campaigns.reports.recipients', 'sendportal.campaigns.reports.opens',
             'sendportal.campaigns.reports.clicks', 'sendportal.campaigns.reports.bounces',
-            'sendportal.campaigns.reports.unsubscribes'
+            'sendportal.campaigns.reports.unsubscribes', 'sendportal.campaigns.reports.sent'
         );
 
         if ($request->headers->has('X-Workspace-Snapshot')) {

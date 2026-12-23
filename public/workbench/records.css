@@ -323,6 +323,12 @@
 .wb-usage strong {margin-inline-start:.35rem;color:var(--ui-text)}
 .wb-demo-label {display:inline-block;margin-bottom:.3rem}
 .wb-demo-row {display:grid;gap:.25rem}
+tr[data-sent-message] {cursor:pointer}
+.wb-records tr[data-sent-message] td {white-space:nowrap}
+.wb-sent-subject {display:block;max-width:22rem;text-overflow:ellipsis;overflow:hidden}
+.wb-message-details {width:100%;font-size:.9375rem}
+.wb-message-details :is(th,td) {padding:.45rem .75rem;vertical-align:top;overflow-wrap:anywhere}
+.wb-message-details th {width:24%;color:var(--ui-muted);font-weight:600}
 /* Space the group, so dialog triggers, menu buttons and links share one baseline. */
 .wb-action-group {justify-content:flex-end;gap:.625rem}
 .wb-action-group > .wb-filter-menu {margin:0;line-height:1}

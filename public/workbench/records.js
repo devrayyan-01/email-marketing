@@ -3,6 +3,13 @@
     const main = document.querySelector('#workspace-main');
     if (!main) return;
 
+    main.addEventListener('click', event => {
+        const row = event.target.closest('tr[data-sent-message]');
+        if (!row || event.defaultPrevented || event.target.closest('a,button,input,select') ||
+            window.getSelection()?.toString()) return;
+        row.querySelector('a')?.click();
+    });
+
     const observed = new Map();
     const gridSettings = new Map();
     const toolbarTables = new WeakMap();

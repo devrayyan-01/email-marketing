@@ -77,11 +77,13 @@ class AppServiceProvider extends ServiceProvider
                 ->where('workspace_id', Sendportal::currentWorkspaceId())
                 ->where('scope', $scope)->orderBy('name')->pluck('name', 'id'));
         });
-        view()->composer('sendportal::campaigns.reports.recipients', static function ($view) {
-            $messages = $view->getData()['messages'];
+        view()->composer(['sendportal::campaigns.reports.recipients', 'sendportal::messages.show'], static function ($view) {
+            $data = $view->getData();
+            if (isset($data['message']) && !$data['message']->sent_at) return;
+            $ids = isset($data['message']) ? [$data['message']->id] : $data['messages']->pluck('id');
             $outcomes = DB::table('sendportal_messages as m')
                 ->where('m.workspace_id', Sendportal::currentWorkspaceId())
-                ->whereIn('m.id', $messages->pluck('id'))
+                ->whereIn('m.id', $ids)
                 ->select('m.id')
                 ->selectSub(DB::table('audience_consents as a')
                     ->whereColumn('a.workspace_id', 'm.workspace_id')

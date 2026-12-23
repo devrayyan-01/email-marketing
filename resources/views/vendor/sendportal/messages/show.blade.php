@@ -15,38 +15,49 @@
     </script>
 
     <div class="card mb-5">
-        <div class="card-header card-header-accent">
-            <div class="card-header-inner">
-                <div class="float-right">
-                    @if ($message->sent_at)
-                        {{ __('Sent') }} <span
-                            title="{{ $message->sent_at }}">{{ $message->sent_at->diffForHumans() }}</span>
-                    @else
-                        <form action="{{ route('sendportal.messages.send') }}" method="post">
-                            @csrf
-                            <input type="hidden" name="id" value="{{ $message->id }}">
-                            <button type="submit" class="btn btn-sm btn-primary">{{ __('Send now') }}</button>
-                        </form>
-                    @endif
-                </div>
-                <div class="clearfix"></div>
+        @unless($message->sent_at)
+            <div class="card-header card-header-accent">
+                <form action="{{ route('sendportal.messages.send') }}" method="post">
+                    @csrf
+                    <input type="hidden" name="id" value="{{ $message->id }}">
+                    <button type="submit" class="btn btn-sm btn-primary">{{ __('Send now') }}</button>
+                </form>
             </div>
-        </div>
+        @endunless
         <div class="card-body">
-            <table>
+            <table class="wb-message-details">
                 <tbody>
+                @if(isset($campaign))
+                    <tr><th scope="row">{{ __('Campaign') }}</th><td>{{ $campaign->name }}</td></tr>
+                @endif
                 <tr>
-                    <td width="75px"><b>To:</b></td>
+                    <th scope="row">{{ __('To') }}</th>
                     <td>{{ $message->recipient_email }}</td>
                 </tr>
                 <tr>
-                    <td><b>{{ __('Subject') }}:</b></td>
+                    <th scope="row">{{ __('Subject') }}</th>
                     <td>{{ $subject }}</td>
                 </tr>
                 <tr>
-                    <td><b>{{ __('From') }}:</b></td>
+                    <th scope="row">{{ __('From') }}</th>
                     <td>{{ $message->from_name }} &lt;{{ $message->from_email }}&gt;</td>
                 </tr>
+                @if($message->sent_at)
+                    @php($outcome = $outcomes->get($message->id))
+                    @foreach([
+                        'Sent' => $message->sent_at, 'Delivered' => $message->delivered_at,
+                        'Opened' => $message->opened_at, 'Clicked' => $message->clicked_at,
+                        'Confirmed signup' => $outcome?->signup_at, 'Converted' => $outcome?->converted_at,
+                        'Bounced' => $message->bounced_at, 'Complained' => $message->complained_at,
+                        'Unsubscribed' => $message->unsubscribed_at,
+                    ] as $label => $timestamp)
+                        @if($timestamp)
+                            <tr><th scope="row">{{ __($label) }}</th>
+                                <td>{{ \Illuminate\Support\Carbon::parse($timestamp)->format('d M Y, H:i:s T') }}</td>
+                            </tr>
+                        @endif
+                    @endforeach
+                @endif
                 </tbody>
             </table>
 

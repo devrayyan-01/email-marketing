@@ -35,6 +35,10 @@ resources/views/vendor/sendportal/campaigns/*
 resources/views/vendor/sendportal/campaigns/reports/*
 !resources/views/vendor/sendportal/campaigns/reports/index.blade.php
 !resources/views/vendor/sendportal/campaigns/reports/recipients.blade.php
+!resources/views/vendor/sendportal/campaigns/reports/sent.blade.php
+!resources/views/vendor/sendportal/campaigns/reports/partials/
+resources/views/vendor/sendportal/campaigns/reports/partials/*
+!resources/views/vendor/sendportal/campaigns/reports/partials/nav.blade.php
 !resources/views/vendor/sendportal/campaigns/preview.blade.php
 !resources/views/vendor/sendportal/templates/
 resources/views/vendor/sendportal/templates/*

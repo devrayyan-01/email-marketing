@@ -30,6 +30,7 @@ final class RecordSelectionController extends Controller
         'campaigns' => [
             'status' => ['Campaign status', 'sendportal.campaigns.status'],
             'report' => ['Campaign report', 'sendportal.campaigns.reports.index'],
+            'sent-emails' => ['Sent emails', 'sendportal.campaigns.reports.sent'],
             'recipients' => ['Recipients', 'sendportal.campaigns.reports.recipients'],
             'opens' => ['Opens', 'sendportal.campaigns.reports.opens'],
             'clicks' => ['Clicks', 'sendportal.campaigns.reports.clicks'],

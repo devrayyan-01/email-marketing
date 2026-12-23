@@ -6,6 +6,13 @@ updated: 2026-12-23
 
 # Email Marketing Current State
 
+## 2026-12-23 campaign sent email history
+
+Opening a sent campaign now shows its Sent emails report. The matching report tab, campaign selector and secondary navigation keep the campaign in context. Rows open Message details with the submitted copy or a labeled historical reconstruction, plus recorded activity. Overview and Recipients remain available. The list uses 100 rows per page. Rebuild the route cache on update.
+
+Local main and QA Edge checks passed for opening a campaign, preview and Back. The QA volume check sampled pages 1, 2 and 16 of a 1,501-send campaign and a second campaign. Main verified exclusion of unsent mail and a 404 for a campaign in another workspace. The QA table regression now checks deferred lead row actions instead of obsolete status selects and passed. No emails sent.
+
+
 ## 2026-12-23 table handles
 
 Wide tables reveal a horizontal drag handle near their visible bottom edge, including just above pagination. Edge passed hover, drag, release, Home and no-overflow checks on local QA and main with infra/tests/table_scroll.py.
