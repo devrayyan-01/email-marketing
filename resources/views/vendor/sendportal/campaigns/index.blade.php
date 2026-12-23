@@ -13,24 +13,19 @@
 @endphp
 <div class="campaign-workbench" data-campaigns data-tab="{{ $tab }}">
     <div class="campaign-page-top">
-        <div><h2>Campaign performance</h2></div>
+        <div>
+            <h2>Campaign performance</h2>
+            <span id="campaigns-live" data-initial-user="{{ auth()->id() }}" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
+                data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
+                data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}"
+                data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">
+                <small id="campaigns-status" role="status">Connecting&hellip;</small>
+            </span>
+        </div>
         <div class="campaign-page-actions">
             <a class="campaign-editor-link" href="{{ route('editor.index') }}"><i class="fas fa-pen-nib" aria-hidden="true"></i> Campaign editor</a>
             <a class="campaign-new-link" href="{{ route('sendportal.campaigns.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New campaign</a>
         </div>
-    </div>
-    <div class="campaign-toolbar">
-        <nav class="nav nav-pills" aria-label="Campaign status">
-            @foreach (['draft' => ['Draft', 'sendportal.campaigns.index'], 'sent' => ['Sent', 'sendportal.campaigns.sent']] as $group => [$label, $route])
-                <a class="nav-link{{ $tab === $group ? ' active' : '' }}" data-campaign-tab="{{ $group }}" href="{{ route($route, array_filter(['q' => $search, 'days' => $days], static fn ($value) => $value !== '')) }}" @if($tab === $group) aria-current="page" @endif>{{ __($label) }}</a>
-            @endforeach
-        </nav>
-        <span id="campaigns-live" data-initial-user="{{ auth()->id() }}" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
-            data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
-            data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}"
-            data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">
-            <small id="campaigns-status" role="status">Connecting&hellip;</small>
-        </span>
     </div>
     <form class="campaign-filters" action="{{ $tab === 'sent' ? route('sendportal.campaigns.sent') : route('sendportal.campaigns.index') }}" method="get" role="search">
         <div class="campaign-search-control"><label for="campaign-search">Search campaigns</label><i class="fas fa-search" aria-hidden="true"></i><input id="campaign-search" type="search" name="q" value="{{ $search }}" placeholder="Search name or subject"></div>
@@ -41,4 +36,4 @@
     @include('workbench.campaigns-content')
 </div>
 @endsection
-@push('css')<link rel="stylesheet" href="{{ asset('workbench/campaigns.css') }}">@endpush
+@push('css')<link rel="stylesheet" href="{{ asset('workbench/campaigns.css').'?v='.filemtime(public_path('workbench/campaigns.css')) }}">@endpush

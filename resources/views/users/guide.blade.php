@@ -5,7 +5,6 @@
 <div class="wb-list-page">
     <section class="wb-list-section">
         <header class="wb-section-heading"><h2>Which access should I give?</h2>
-            <a class="btn btn-light" href="{{ route('users.index') }}">People &amp; access</a>
         </header>
         <div class="wb-records" tabindex="0" aria-label="Role guide">
             <table class="table">

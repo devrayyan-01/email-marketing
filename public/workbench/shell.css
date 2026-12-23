@@ -210,6 +210,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
 
 /* Section navigation follows the active module while the main rail keeps its own collapse state. */
 :root { --wb-secondary-width:13.5rem; }
+@media (min-width:75rem) { :root { --wb-secondary-width:14.75rem; } }
 @media (min-width:52.01rem) {
     html[data-secondary=open] .mail-workbench:has(.mail-secondary) .wb-page {margin-left:calc(var(--wb-rail) + var(--wb-secondary-width) + var(--wb-gap) * 2)}
 }
@@ -220,7 +221,8 @@ body:has(.mail-workbench), body:has(.wb-login) {
     border-radius:1.35rem;box-shadow:0 8px 28px #00000012;color:var(--ui-text);
 }
 html[data-secondary=closed] .mail-secondary {display:none}
-.wb-header-back {flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid var(--ui-line);border-radius:50%;background:var(--wb-glass-input);color:var(--ui-text)}
+.wb-section-open[hidden] {display:none!important}
+.wb-section-open,.wb-header-back {flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid var(--ui-line);border-radius:50%;background:var(--wb-glass-input);color:var(--ui-text)}
 .wb-header-back:hover:enabled {background:var(--ui-raised)}
 .wb-header-back:disabled {opacity:.45}
 .wb-secondary-header {display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;padding:.3rem .4rem .8rem;border-bottom:1px solid var(--ui-line)}
@@ -233,7 +235,7 @@ html[data-secondary=closed] .mail-secondary {display:none}
 .wb-secondary-group summary {display:flex;align-items:center;gap:.5rem;min-height:2rem;padding:.35rem .5rem;list-style:none;border-radius:.55rem;color:var(--ui-muted);cursor:pointer;font-weight:600}
 .wb-secondary-group summary::-webkit-details-marker {display:none}
 .wb-secondary-group summary::before {content:"";width:.4rem;height:.4rem;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(-45deg)}
-.wb-secondary-group[open] summary::before {transform:rotate(45deg)}
+.wb-tree-branch[open] > summary::before {transform:rotate(45deg)}
 .wb-secondary-group summary:hover {background:var(--ui-raised)}
 .wb-secondary-items {margin:.2rem 0 .25rem .7rem;padding-left:.65rem;border-left:1px solid var(--ui-line)}
 .wb-secondary-link {position:relative;display:flex;align-items:center;min-height:2.35rem;margin:.13rem 0;padding:.4rem .55rem;border-radius:.6rem;color:var(--ui-muted)!important;text-decoration:none!important}
@@ -256,6 +258,11 @@ html[data-secondary=closed] .mail-secondary {display:none}
 
 .wb-page-tree {margin:0;padding:0;list-style:none}
 .wb-page-tree li {position:relative}
+.wb-page-tree li:has(> details a[aria-current=page]) > a {color:var(--ui-text)!important;font-weight:600}
+.wb-page-tree details:has(a[aria-current=page]) > summary {color:var(--ui-accent)}
+.wb-page-tree .wb-secondary-link {overflow-wrap:anywhere}
+.wb-section-open:is(:hover,:focus-visible) {background:var(--ui-raised)}
+
 .wb-page-tree .wb-page-tree {margin-inline-start:.85rem;padding-inline-start:.55rem;border-inline-start:1px solid var(--ui-line)}
 .wb-page-tree > li > .wb-secondary-link::before {display:none}
 .wb-page-tree .wb-page-tree > li > .wb-secondary-link::before {display:block;left:-.55rem;width:.45rem}

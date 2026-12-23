@@ -203,9 +203,13 @@ try {
         $html = $response->getContent();
         $assert(substr_count($html, 'id="editor-drafts"') === 1, 'Expected one draft picker');
         $assert(str_contains($html, 'href="'.route('editor.campaigns.edit', $draft->id).'"'), 'Draft link missing');
-        $assert(str_contains($html, 'name="campaign_review_required"') === ($actor === $owner), 'Review settings visibility');
-        $assert((str_contains($html, 'Manage workspace roles') && !str_contains($html, '<ul class="wb-review-team"')) === ($actor === $owner), 'Team access visibility');
-        $assert(str_contains($html, 'href="'.route('sendportal.campaigns.create').'"') === ($actor === $owner), 'Creation access');
+        $assert(!str_contains($html, 'name="campaign_review_required"') && !str_contains($html, 'data-review-assignments'),
+            'Campaign permissions must be separate from the picker');
+        foreach (['/permissions/reviews'=>'name="campaign_review_required"', '/permissions/reviews/assign'=>'id="editor-team"'] as $path=>$marker) {
+            $response = $kernel->handle(Illuminate\Http\Request::create($path));
+            $assert($response->getStatusCode() === ($actor === $owner ? 200 : 404), 'Review permission boundary');
+            $assert(str_contains($response->getContent(), $marker) === ($actor === $owner), 'Review settings visibility');
+        }
     }
 
     $memberIds = [];

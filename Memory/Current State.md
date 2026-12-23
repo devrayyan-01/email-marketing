@@ -6,6 +6,12 @@ updated: 2026-12-23
 
 # Email Marketing Current State
 
+## 2026-12-23 secondary navigation and separate pages
+
+Permission control puts Role guide, Pending invitations, Automation managers and Campaign reviews under People & access. Assign reviewers is a child of Campaign reviews. Workspace role checks still apply. The editor no longer embeds team settings. Open a journey to see its editor and runs. Inbox separates history, notes and replies, lead details and the saved reply library. Mailbox setup and sending domains have their own pages.
+
+Edge checks passed on the local main and QA previews at desktop and mobile sizes. The QA table and picker checks passed, including campaign filter retention, outreach, audience lists and reviewer selection. PHP editor, conversation and offline automation checks passed. No provider connection or live send was attempted. See [[Requirements]] and the guide in docs/automation-and-inbox.md.
+
 ## 2026-12-23 permission control and offline readiness
 
 Supersedes the previous navigation and pending offline work. Main (8443) and QA (19443) have the migrations and refreshed workers. Permissions opens People & access. The workspace owner is Super Admin. Delegated Admins can change ordinary member and reviewer roles only. The owner grants manager authority separately on Permission control > Automation managers. Journeys have a dedicated page, no Outreach shortcut. The one-table rule is in [[Requirements]].

@@ -23,10 +23,35 @@ with sync_playwright() as pw:
 
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)[:100]))
+    def check_tree(*expected):
+        active = page.locator(".wb-secondary-link[aria-current=page]")
+        expect(active).to_have_count(1)
+        tree = active.evaluate("""link => {
+            const path = [];
+            for (let item = link.parentElement; item; item = item.parentElement.closest('li')) {
+                path.unshift(item.querySelector(':scope > a').dataset.secondaryLink);
+            }
+            return path;
+        }""")
+        assert tree == list(expected), (tree, expected)
+        expect(page.locator("#workspace-main .wb-table-tabs, #workspace-main .access-steps")).to_have_count(0)
+
+    visit("/users")
+    check_tree("users.index")
+    page.evaluate("document.fonts.ready")
+    expect(page.locator(".mail-sidebar-nav [aria-current=page]")).to_be_in_viewport(ratio=0.99)
+    expect(page.locator("#workspace-main a[href*='/permissions/']")).to_have_count(0)
+    page.locator(".wb-secondary-close").click()
+    page.get_by_role("button", name="Show section navigation").click()
+    expect(page.locator(".wb-secondary-nav")).to_be_visible()
+    page.locator('[data-secondary-link="users.managers"]').click()
+    check_tree("users.index", "users.managers")
     for path, title, route in [
         ("/automations", "Automation journeys", "automations.index"),
         ("/users", "People & access", "users.index"),
         ("/permissions/managers", "Automation managers", "users.managers"),
+        ("/mailboxes", "Mailbox connections", "mailboxes.index"),
+        ("/conversations/saved-replies", "Saved replies", "conversations.saved"),
         ("/mailboxes/domains", "Sending domains", "mailboxes.domains"),
     ]:
         visit(path)
@@ -36,6 +61,8 @@ with sync_playwright() as pw:
         expect(page.locator("#workspace-main .wb-grid-tools")).to_have_count(1)
         for width in [1366, 390]:
             page.set_viewport_size({"width":width, "height":844})
+            if width > 900:
+                expect(page.locator(".mail-sidebar-nav [aria-current=page]")).to_be_in_viewport(ratio=0.99)
             if not main:
                 page.screenshot(path=f".local/{route}-{width}.png")
             assert page.evaluate("document.documentElement.scrollWidth") <= width, (path, width)
@@ -45,12 +72,52 @@ with sync_playwright() as pw:
                 return records && records.clientWidth >= list.clientWidth - 2;
             }""", timeout=5000)
         page.set_viewport_size({"width":1366,"height":900})
-    for path in ["/permissions/roles", "/users?view=invitations", "/permissions/reviews"]:
-        visit(path)
+    visit("/permissions/roles")
+    check_tree("users.index", "users.guide")
+    visit("/users?view=invitations")
+    check_tree("users.index", "users.index")
+    visit("/permissions/reviews")
+    check_tree("users.index", "users.reviews")
     expect(page.locator("input[name=campaign_review_required][type=checkbox]")).to_be_visible()
+    expect(page.locator("[data-review-assignments]")).to_have_count(0)
+    page.locator('[data-secondary-link="users.reviewers"]').click()
+    check_tree("users.index","users.reviews","users.reviewers")
+    page.locator('summary[aria-label="Subpages of Campaign reviews"]').click()
+    page.locator(".wb-secondary-close").click()
+    page.locator(".wb-section-open").click()
+    expect(page.locator('[data-secondary-link="users.reviewers"]')).to_be_focused()
     if not main:
         expect(page.locator("[data-people=team] input[type=search]")).to_be_visible()
-        page.screenshot(path=".local/review-settings.png")
+    visit("/automations")
+    runs = page.locator("tbody a", has_text="Runs")
+    if runs.count():
+        runs.first.click()
+        check_tree("automations.index","automations.runs")
+        page.locator('[data-secondary-link="automations.edit"]').click()
+        check_tree("automations.index","automations.edit")
+    visit("/conversations/saved-replies")
+    check_tree("conversations.index","conversations.saved")
+    page.get_by_role("link",name="New reply").click()
+    expect(page.frame_locator("#wb-form-dialog iframe").locator("#reply-title")).to_be_visible()
+    page.locator(".wb-form-close").click()
+    visit("/mailboxes/new")
+    check_tree("sendportal.email_services.index","mailboxes.index","mailboxes.create")
+    expect(page.locator("#provider")).to_be_visible()
+    page.set_viewport_size({"width":390,"height":844})
+    page.locator(".wb-mobile-toggle").click()
+    page.locator('[data-secondary-link="mailboxes.domains"]').click()
+    check_tree("sendportal.email_services.index","mailboxes.index","mailboxes.domains")
+    page.set_viewport_size({"width":1366,"height":900})
+    visit("/campaigns?q=sidebar-check&days=7")
+    expect(page.locator("main [data-campaign-tab]")).to_have_count(0)
+    page.evaluate("window.initialShell = document.querySelector('.mail-sidebar')")
+    for tab in ["sent", "draft"]:
+        page.locator(f'.wb-secondary-nav [data-campaign-tab="{tab}"]').click()
+        expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab",tab,timeout=15000)
+        expect(page.locator(f'.wb-secondary-nav [data-campaign-tab="{tab}"]')).to_have_attribute("aria-current","page")
+        expect(page.locator("#campaign-search")).to_have_value("sidebar-check")
+        expect(page.locator("#campaign-days-filter")).to_have_value("7")
+        assert page.evaluate("window.initialShell === document.querySelector('.mail-sidebar')")
     visit("/outreach")
     expect(page.locator('[data-secondary-link="automations.index"]')).to_have_count(0)
     for path in ["/automations/templates", "/conversations", "/mailboxes", "/notifications", "/automations/new"]:
@@ -82,10 +149,15 @@ with sync_playwright() as pw:
     visit("/conversations")
     if page.locator("tbody a",has_text="Open").count():
         page.locator("tbody a",has_text="Open").first.click()
+        check_tree("conversations.index","conversations.show")
+        page.locator('[data-secondary-link="conversations.details"]').click()
+        check_tree("conversations.index","conversations.show","conversations.details")
         page.locator("#score-mode").select_option("0")
         expect(page.locator("#lead-score")).not_to_be_editable()
         page.locator("#score-mode").select_option("1")
         expect(page.locator("#lead-score")).to_be_editable()
+        page.locator('[data-secondary-link="conversations.compose"]').click()
+        check_tree("conversations.index","conversations.show","conversations.compose")
         expect(page.locator("#parent-message")).to_be_visible()
     if not main:
         page.set_viewport_size({"width":1366,"height":900})

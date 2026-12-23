@@ -42,9 +42,5 @@
             @endif
             {{ $campaigns->links() }}
         </section>
-
-        @if (auth()->user()->ownsCurrentWorkspace())
-            @include('users.review-settings')
-        @endif
     </div>
 @endsection

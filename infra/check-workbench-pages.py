@@ -343,7 +343,7 @@ def verify_reports(page, base_url):
         else:
             expect(panel.locator(".overview-empty-chart")).to_be_visible()
             expect(panel.locator(".wb-records")).to_have_count(0)
-    lists = page.get_by_role("navigation", name="Dashboard lists")
+    lists = page.locator(".wb-secondary-nav")
     expect(lists.get_by_role("link", name="Completed campaigns")).to_have_attribute("href", re.compile("/campaigns/sent$"))
     expect(lists.get_by_role("link", name="All leads")).to_have_attribute("href", re.compile("/subscribers$"))
     expect(page.locator(".workbench-overview table")).to_have_count(0)
@@ -614,13 +614,10 @@ def verify_campaigns(page, base_url, filters=False):
     assert_unboxed(workbench.locator(".campaign-list-scroll"))
     assert workbench.locator(".campaign-chart-scroll").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Campaign chart is wider than its panel"
     expect(workbench).to_have_attribute("data-tab", "draft")
-    tabs = workbench.get_by_role("navigation", name="Campaign status")
-    expect(tabs.get_by_role("link", name="Draft")).to_have_attribute("aria-current", "page")
-    for tab in tabs.get_by_role("link").all():
-        expect(tab).to_be_visible()
-        expect(tab).to_have_css("color", workbench.evaluate("el => getComputedStyle(el).color"))
-        expect(tab).to_have_css("border-bottom-width", "0px")
-        expect(tab).to_have_css("text-decoration-line", "none")
+    tabs = page.locator(".wb-secondary-nav")
+    expect(workbench.locator("[data-campaign-tab]")).to_have_count(0)
+    expect(tabs.locator('[data-campaign-tab="draft"]')).to_have_attribute("aria-current", "page")
+    expect(tabs.locator('[data-campaign-tab="sent"]')).to_have_count(1)
     live = workbench.locator("#campaigns-live")
     expect(live.locator("#campaigns-status")).to_have_text("Live", timeout=15000)
     assert "/campaigns/workbench/live/" in (live.get_attribute("data-snapshot") or "")
@@ -636,8 +633,6 @@ def verify_campaigns(page, base_url, filters=False):
     expect(content.locator(".campaign-chart-legend")).to_be_visible()
     assert content.locator("#campaign-chart-values").text_content().strip(), "Chart values are missing"
     expect(content.locator(".campaign-table thead th").filter(has_text="Type")).to_have_count(1)
-    nav = workbench.locator(".nav-pills a.nav-link")
-    assert nav.count() >= 2, "Native Draft/Sent navigation is missing"
     editor = workbench.locator("a.campaign-editor-link")
     expect(editor).to_be_visible()
     assert urlparse(editor.get_attribute("href")).path == "/editor"

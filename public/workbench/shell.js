@@ -7,6 +7,10 @@
     const secondary = shell.querySelector('#workspace-secondary-navigation');
     const mainNav = shell.querySelector('.mail-sidebar-nav');
     const headerBack = shell.querySelector('.wb-header-back');
+    const sectionOpen = shell.querySelector('.wb-section-open');
+    const sectionCurrent = secondary?.querySelector('[aria-current=page]');
+    const sectionParent = sectionCurrent?.closest('details')?.parentElement.querySelector(':scope > a');
+    if (sectionParent) headerBack.dataset.parentUrl = sectionParent.href;
     const secondaryClose = shell.querySelector('.wb-secondary-close');
     const page = shell.querySelector('.wb-page');
     const toggle = shell.querySelector('#wb-nav-toggle');
@@ -25,14 +29,15 @@
     function render(open = false) {
         open = mobile.matches && open;
         root.dataset.nav = compact ? 'compact' : 'expanded';
-        root.dataset.secondary = secondary && secondaryOpen ? 'open' : 'closed';
+        root.dataset.secondary = secondary && (secondaryOpen || mobile.matches) ? 'open' : 'closed';
         shell.dataset.drawer = open ? 'open' : 'closed';
         mobileToggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-expanded', String(!compact));
         const label = compact ? 'Expand sidebar' : 'Collapse sidebar';
         toggle.setAttribute('aria-label', label);
         toggle.querySelector('[data-toggle-label]').textContent = label;
-        if (secondary) secondary.inert = !secondaryOpen || (mobile.matches && !open);
+        sectionOpen.hidden = !secondary || secondaryOpen || mobile.matches;
+        if (secondary) secondary.inert = mobile.matches ? !open : !secondaryOpen;
         if (compact && !mobile.matches) {
             icons.tooltip({
                 title() { return this.getAttribute('aria-label'); },
@@ -68,9 +73,20 @@
         const link = event.target.closest('a[href]');
         if (link?.closest('[data-chart-destination]')) setSecondary(true);
     });
+    function focusCurrentPage() {
+        const current = secondary.querySelector('a[aria-current="page"]') || secondary.querySelector('a');
+        for (let parent = current?.closest('details'); parent; parent = parent.parentElement.closest('details')) {
+            parent.open = true;
+        }
+        (current || secondaryClose).focus();
+    }
+    sectionOpen.addEventListener('click', () => {
+        setSecondary(true);
+        focusCurrentPage();
+    });
     secondaryClose?.addEventListener('click', () => {
         setSecondary(false);
-        (mainNav.querySelector('[aria-current=page]') || mainNav.querySelector('a')).focus();
+        sectionOpen.focus();
     });
     function showMobileSection() {
         if (!secondary) { dismiss(); return; }
@@ -92,37 +108,31 @@
         }
     });
     secondary?.addEventListener('click', event => {
-        const link = event.target.closest('.wb-secondary-link[data-secondary-link]');
-        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
-        const campaignRoot = shell.querySelector('[data-campaigns]');
-        if (!campaignRoot || !['sendportal.campaigns.index', 'sendportal.campaigns.sent'].includes(link.dataset.secondaryLink)) return;
-        const tab = link.dataset.secondaryLink === 'sendportal.campaigns.sent' ? 'sent' : 'draft';
-        const tabLink = campaignRoot.querySelector(`.campaign-toolbar .nav-link[data-campaign-tab="${tab}"]`);
-        if (tabLink) { event.preventDefault(); tabLink.click(); if (mobile.matches) dismiss(); }
+        if (mobile.matches && event.target.closest('[data-campaign-tab]') && shell.querySelector('[data-campaigns]')) dismiss();
     });
-    const campaignRoot = shell.querySelector('[data-campaigns]');
-    if (campaignRoot) {
-        const syncCampaign = () => {
-            const tab = campaignRoot.dataset.tab;
-            for (const link of secondary.querySelectorAll('.wb-secondary-link[data-secondary-link^="sendportal.campaigns."]')) {
-                const active = link.dataset.secondaryLink === (tab === 'sent' ? 'sendportal.campaigns.sent' : 'sendportal.campaigns.index');
-                if (active) link.setAttribute('aria-current', 'page');
-                else link.removeAttribute('aria-current');
-            }
-        };
-        new MutationObserver(syncCampaign).observe(campaignRoot, {attributes:true, attributeFilter:['data-tab']});
-        syncCampaign();
-    }
     mobileToggle.addEventListener('click', () => {
         render(true);
         const section = mainNav.querySelector('a[aria-current="page"]');
-        if (secondary && secondaryOpen && section && (section.pathname !== location.pathname || location.hash)) {
-            secondary.querySelector('a[aria-current="location"], a[aria-current="page"]')?.focus();
+        if (secondary && section) {
+            focusCurrentPage();
         }
     });
     close.addEventListener('click', dismiss);
     backdrop.addEventListener('click', dismiss);
-    mobile.addEventListener('change', () => render());
+    function revealSection() {
+        const current = mainNav.querySelector('a[aria-current="page"]');
+        if (!current || mobile.matches) return;
+        const bounds = mainNav.getBoundingClientRect();
+        const link = current.getBoundingClientRect();
+        if (link.bottom > bounds.bottom) mainNav.scrollTop += link.bottom - bounds.bottom + 6;
+        else if (link.top < bounds.top) mainNav.scrollTop += link.top - bounds.top - 6;
+    }
+    new ResizeObserver(revealSection).observe(mainNav);
+    document.fonts.ready.then(revealSection);
+    mobile.addEventListener('change', () => {
+        render();
+        revealSection();
+    });
     document.addEventListener('click', e => {
         for (const menu of shell.querySelectorAll('details.wb-menu[open]')) {
             if (menu.classList.contains('wb-filter-menu') && e.target.closest('.wb-column-filters')) continue;

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', RequireWorkspace::class, OwnsCurrentWorkspace::class])
     ->prefix('mailboxes')->name('mailboxes.')->group(function (): void {
         Route::get('/', [MailboxController::class, 'index'])->name('index');
+        Route::get('/new', [MailboxController::class, 'create'])->name('create');
         Route::get('/domains', [MailboxController::class, 'domains'])->name('domains');
         Route::post('/', [MailboxController::class, 'store'])->name('store');
         Route::post('/{mailbox}/pause', [MailboxController::class, 'pause'])->name('pause');

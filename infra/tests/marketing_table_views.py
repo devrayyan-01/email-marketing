@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e: errors.append(str(e)))
     def single():
         expect(page.locator("main table:visible")).to_have_count(1)
-        expect(page.locator("main .wb-table-tabs a[aria-current]")).to_have_count(1)
+        expect(page.locator("main .wb-table-tabs")).to_have_count(0)
         expect(page.locator(".wb-secondary-nav a[aria-current]")).to_have_count(1)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     for section in ['audience','outreach','outreach/browse/details','templates','users','workspaces']:
@@ -27,7 +27,8 @@ with sync_playwright() as pw:
         single()
         if section == 'audience':
             page.locator('.wb-secondary-close').click()
-            page.locator('.wb-table-tabs a').last.click()
+            page.locator('.wb-section-open').click()
+            page.locator('.wb-secondary-nav a[href*="view=lists"]').click()
             single()
             page.get_by_role('link', name='Create list', exact=True).click()
             expect(page.frame_locator('#wb-form-dialog iframe').locator('[aria-label="Find leads"]')).to_be_visible(timeout=15000)
@@ -41,12 +42,12 @@ with sync_playwright() as pw:
             expect(frame.locator('textarea[name=body]')).to_be_visible(timeout=16000)
             expect(frame.locator('input[name=delay_hours]')).to_be_visible()
             page.locator('.wb-form-close').click()
-        tabs = page.locator('main .wb-table-tabs a')
-        assert tabs.count() >= 2
-        for i in range(1,tabs.count()):
-            url = tabs.nth(i).get_attribute('href')
-            page.locator('.wb-secondary-nav a[href="' + url + '"]').click()
-            expect(tabs.nth(i)).to_have_attribute('aria-current','page',timeout=20000)
+        titles = page.locator('.wb-secondary-nav a[href*="view="]').all_text_contents()
+        assert titles, section
+        for title in titles:
+            target = page.locator('.wb-secondary-nav').get_by_role('link', name=title, exact=True)
+            target.click()
+            expect(target).to_have_attribute('aria-current','page',timeout=20000)
             single()
             print(page.url, page.locator("main table tbody tr:visible").count(),flush=True)
     for section in ['messages','templates','replies']:

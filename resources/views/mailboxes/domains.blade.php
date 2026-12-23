@@ -6,7 +6,6 @@
     <section class="wb-list-section">
         <header class="wb-section-heading">
             <h2>Delivery feedback</h2>
-            <a class="btn btn-light" href="{{ route('mailboxes.index') }}">Mailboxes</a>
         </header>
         <div class="wb-records" tabindex="0" aria-label="Sending domains">
             <table class="table">

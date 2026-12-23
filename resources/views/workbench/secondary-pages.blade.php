@@ -4,13 +4,21 @@
             [$label, $name] = $item;
             $parameters = $item[2] ?? [];
             $children = $item[3] ?? [];
+            $campaignTab = match ($name) {
+                'sendportal.campaigns.index' => 'draft',
+                'sendportal.campaigns.sent' => 'sent',
+                default => null,
+            };
+            if ($campaignTab && request()->routeIs('sendportal.campaigns.index', 'sendportal.campaigns.sent')) {
+                $parameters += array_filter(request()->only('q', 'days'), 'is_string');
+            }
             $current = request()->routeIs($name)
                 && ($tableKey === null || $tableKey === ($parameters['view'] ?? $defaultTableKey))
                 && ($name !== $chooseRoute || request()->route('page') === $parameters['page']);
         @endphp
         @if(Route::has($name))
             <li>
-                <a class="wb-secondary-link" data-secondary-link="{{ $name }}" href="{{ route($name, $parameters) }}" @if($current) aria-current="page" @endif>{{ $label }}</a>
+                <a class="wb-secondary-link" data-secondary-link="{{ $name }}" @if($campaignTab) data-campaign-tab="{{ $campaignTab }}" @endif href="{{ route($name, $parameters) }}" @if($current) aria-current="page" @endif>{{ $label }}</a>
                 @if($children)
                     <details class="wb-tree-branch" open>
                         <summary aria-label="Subpages of {{ $label }}"></summary>

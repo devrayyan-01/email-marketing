@@ -318,7 +318,7 @@
 .wb-records:has([data-detail-summary]) {overflow:auto}
 .wb-section-heading,.wb-action-group {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem}
 .wb-section-heading {margin:0 0 1.15rem}
-.wb-section-heading h2,.wb-section-heading h3 {margin:0;font:650 clamp(1.1rem,1rem + .6vw,1.55rem)/1.25 var(--wb-font)}
+.wb-section-heading h2,.wb-section-heading h3 {margin:0;min-width:0;overflow-wrap:anywhere;font:650 clamp(1.1rem,1rem + .6vw,1.55rem)/1.25 var(--wb-font)}
 .wb-usage,.wb-demo-label {font-size:.8rem;color:var(--ui-muted)}
 .wb-usage strong {margin-inline-start:.35rem;color:var(--ui-text)}
 .wb-demo-label {display:inline-block;margin-bottom:.3rem}
@@ -425,19 +425,6 @@ a:hover .wb-tag {background:var(--ui-raised);border-color:var(--ui-muted)}
 .wb-tag-list:popover-open {display:flex;flex-wrap:wrap;gap:.45rem}
 .wb-tag-list .wb-tag {max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
-.wb-table-tabs {
-    display:flex;align-items:center;gap:.35rem;overflow:auto;max-width:100%;
-    margin:0 0 1.25rem;padding:0 0 .25rem;scrollbar-width:thin;
-}
-.wb-table-tabs a {
-    flex:none;display:inline-flex;align-items:center;padding:.5rem .85rem;
-    color:var(--ui-muted);font:500 .9rem/1.35 var(--wb-font);
-    border-radius:.65rem;text-decoration:none;
-}
-.wb-table-tabs a:is(:hover,[aria-current]) {
-    color:var(--ui-text);background:var(--ui-shell);font-weight:600;
-}
-html[data-form-frame] .wb-table-tabs {display:none}
 html[data-form-frame] .wb-records {max-block-size:50dvh}
 #subscriber-profile-title {overflow-wrap:anywhere}
 
@@ -454,16 +441,7 @@ html[data-form-frame] .wb-records {max-block-size:50dvh}
     .wb-lead-list .wb-inline-actions [aria-label="Messages"] i {display:inline}
 }
 
-/* The compact switcher replaces the tree when the sidebar is collapsed. */
-@media (min-width:52.01rem) {
-    html[data-secondary="open"] .wb-table-tabs {display:none}
-}
-.mail-workbench #workspace-main .wb-table-tabs a[aria-current] {
-    background:var(--ui-raised);color:var(--ui-text);font-weight:600;
-}
 @media (max-width:52rem) {
-    .wb-table-tabs {flex-wrap:wrap;gap:.2rem;margin-bottom:.75rem}
-    .wb-table-tabs a {font-size:.8125rem;padding:.45rem .6rem}
     .wb-list-section .wb-records table {min-width:max-content}
     .wb-list-section .wb-records :is(td,th) {max-width:18rem;overflow-wrap:anywhere}
 }

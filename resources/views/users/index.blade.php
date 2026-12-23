@@ -13,19 +13,11 @@
             <header class="wb-section-heading">
                 <h2>People &amp; access</h2>
                 <div class="wb-action-group">
-                    <a class="btn btn-light" href="{{ route('users.guide') }}"><i class="fas fa-shield-alt" aria-hidden="true"></i> Role guide</a>
                     @if($isOwner)
                         <a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog"><i class="fas fa-plus" aria-hidden="true"></i> Invite member</a>
                     @endif
                 </div>
             </header>
-            @if($isOwner)
-                <nav class="access-steps" aria-label="Access setup">
-                    <a href="{{ route('users.index',['view'=>'invitations']) }}"><span>1</span><div><strong>Pending invitations</strong><small>Review outstanding invites</small></div></a>
-                    <a href="{{ route('users.managers') }}"><span>2</span><div><strong>Automation managers</strong><small>Grant publish and reply access</small></div></a>
-                    <a href="{{ route('users.reviews') }}"><span>3</span><div><strong>Campaign reviews</strong><small>Set reviewers and approval rules</small></div></a>
-                </nav>
-            @endif
             <div class="wb-records" tabindex="0" aria-label="People &amp; access">
                 <table class="table">
                     <thead><tr><th>Team member</th><th>Workspace role</th><th>Automation access</th><th class="td-fit">Actions</th></tr></thead>

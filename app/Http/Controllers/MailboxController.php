@@ -32,14 +32,22 @@ final class MailboxController extends Controller
     public function index(): View
     {
         $workspace = Sendportal::currentWorkspaceId();
-        $mailboxes = DB::table('mailbox_connections')->where('workspace_id', $workspace)->orderBy('address')->get();
+        $mailboxes = DB::table('mailbox_connections')->where('workspace_id', $workspace)->orderBy('address')->orderBy('id')->paginate(50);
         $readiness = $mailboxes->mapWithKeys(fn ($mailbox) => [$mailbox->id => app(MailboxReadiness::class)->inspect($mailbox)]);
         $limits = $mailboxes->mapWithKeys(fn ($mailbox) => [$mailbox->id => app(MailboxSafety::class)->limits($mailbox, CarbonImmutable::now('UTC'))]);
         return view('mailboxes.index', [
             'providers' => self::PROVIDERS,
+            'mailboxes' => $mailboxes, 'readiness' => $readiness, 'limits' => $limits,
+        ]);
+    }
+
+    public function create(): View
+    {
+        $workspace = Sendportal::currentWorkspaceId();
+        return view('mailboxes.create', [
+            'providers' => self::PROVIDERS,
             'services' => DB::table('sendportal_email_services')->where('workspace_id', $workspace)
                 ->where('type_id', EmailServiceType::SMTP)->orderBy('name')->get(['id', 'name']),
-            'mailboxes' => $mailboxes, 'readiness' => $readiness, 'limits' => $limits,
         ]);
     }
 
@@ -71,7 +79,7 @@ final class MailboxController extends Controller
                 'ramp_started_at' => $existing?->ramp_started_at ?? now('UTC'),
                 'updated_at' => now('UTC'), 'created_at' => $existing?->created_at ?? now('UTC')]
         );
-        return back()->with('success', 'Mailbox settings saved. Connection and delivery remain unverified.');
+        return redirect()->route('mailboxes.index')->with('success', 'Mailbox settings saved. Connection and delivery remain unverified.');
     }
 
     public function pause(int $mailbox): RedirectResponse

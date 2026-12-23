@@ -6,7 +6,6 @@
     <section class="wb-list-section">
         <header class="wb-section-heading">
             <div><h2>Manager access</h2><p>Managers can publish journeys, approve emails and send inbox replies.</p></div>
-            <a class="btn btn-light" href="{{ route('users.index') }}"><i class="fas fa-users" aria-hidden="true"></i> People &amp; access</a>
         </header>
         <div class="wb-records" tabindex="0" aria-label="Automation managers">
             <table class="table">
@@ -28,7 +27,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4">No eligible teammates yet. Add an Admin or Member in <a href="{{ route('users.index') }}">People &amp; access</a>.</td></tr>
+                    <tr><td colspan="4">Only members and admins can receive manager access.</td></tr>
                 @endforelse
                 </tbody>
             </table>

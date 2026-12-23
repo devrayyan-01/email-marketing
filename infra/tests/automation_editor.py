@@ -58,6 +58,7 @@ with sync_playwright() as pw:
     visit("/conversations")
     if page.locator("a",has_text="Open").count():
         page.locator("a",has_text="Open").first.click()
+        page.locator('[data-secondary-link="conversations.details"]').click()
         expect(page.locator("main")).to_contain_text("Pipeline stage")
         print("PASS conversation details",flush=True)
     visit("/campaigns")

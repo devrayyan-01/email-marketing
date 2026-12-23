@@ -363,8 +363,6 @@
         observer.observe(panel);
         observer.observe(table);
         if (panel.previousElementSibling) observer.observe(panel.previousElementSibling);
-        const tabs = main.querySelector('.wb-table-tabs');
-        if (tabs) observer.observe(tabs);
         observed.set(panel, observer);
     }
 

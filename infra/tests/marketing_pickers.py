@@ -21,11 +21,11 @@ with sync_playwright() as pw:
     page.set_default_timeout(12000)
     page.on("dialog", lambda d: d.accept())
     def open_table(title):
-        # The sidebar replaces the in-page tabs while expanded on desktop.
-        page.locator('.wb-secondary-nav:visible, .wb-table-tabs:visible').get_by_role(
+        # Navigate through the same sidebar as the workspace.
+        page.locator('.wb-secondary-nav:visible').get_by_role(
             'link', name=title, exact=True
         ).first.click()
-        expect(page.locator('.wb-table-tabs a[aria-current]')).to_have_text(title)
+        expect(page.locator('.wb-secondary-nav a[aria-current=page]')).to_have_text(title)
 
     for path,width in [('audience',1440),('tags',390)]:
         page.set_viewport_size(dict(width=width,height=870))
@@ -69,10 +69,8 @@ with sync_playwright() as pw:
     print('outreach tag filtering and multi selection passed',flush=True)
     for width in [1380,390]:
         page.set_viewport_size(dict(width=width,height=860))
-        page.goto(base+'/campaigns')
-        page.locator('a[href$="/editor"]:visible').first.click()
-        frame=page.frame_locator('#wb-form-dialog iframe')
-        root=frame.locator('[data-people=team]')
+        page.goto(base+'/permissions/reviews/assign')
+        root=page.locator('[data-people=team]')
         entry=root.locator('input[type=search]')
         entry.click()
         expect(root.locator('.wb-people-options label').first).to_be_visible()
@@ -84,8 +82,8 @@ with sync_playwright() as pw:
         root.locator('.wb-people-options label').click()
         expect(root.locator('[name="reviewers[]"]')).to_have_count(2)
         root.locator('[data-close]').click()
-        assert not frame.locator('main').evaluate('e=>e.scrollWidth-e.clientWidth>1')
-        frame.locator('[name=campaign_id]').select_option(index=1)
+        assert not page.locator('main').evaluate('e=>e.scrollWidth-e.clientWidth>1')
+        page.locator('[name=campaign_id]').select_option(index=1)
         expect(root.locator('[name="reviewers[]"]')).to_have_count(0)
         print(width,'two team selections and campaign change passed')
     page.goto(base+'/messages/draft')

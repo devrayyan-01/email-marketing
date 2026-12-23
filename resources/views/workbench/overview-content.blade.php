@@ -110,11 +110,6 @@
             @endif
         </section>
     </div>
-
-    <nav class="wb-inline-actions" aria-label="Dashboard lists">
-        <a class="btn btn-light" href="{{ route('sendportal.campaigns.sent') }}">Completed campaigns</a>
-        <a class="btn btn-light" href="{{ route('sendportal.subscribers.index') }}">All leads</a>
-    </nav>
 </div>
 
 <script id="overview-chart-data" type="application/json">@json($chartData)</script>

@@ -63,7 +63,7 @@ def run_sequence(page):
         dialog.get_by_role("button", name="Save step").click()
         expect(page.locator("#wb-form-dialog")).to_be_hidden()
         expect(page.locator("[data-sequence-steps]")).to_contain_text(subject)
-    page.locator('.wb-secondary-nav:visible, .wb-table-tabs:visible').get_by_role(
+    page.locator('.wb-secondary-nav:visible').get_by_role(
         "link", name="Recipients", exact=True).first.click()
     page.get_by_role("link", name="Add recipients", exact=True).click()
     dialog = frame(page)

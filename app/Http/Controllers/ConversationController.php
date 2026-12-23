@@ -62,7 +62,6 @@ final class ConversationController extends Controller
     {
         $workspace = $this->workspace($request);
         $contact = $this->contact($request, $workspace, $subscriber);
-        $crm = DB::table('conversation_crm')->where('workspace_id', $workspace)->where('subscriber_id', $subscriber)->first();
         $messages = DB::table('sendportal_messages')->where('workspace_id', $workspace)->where('subscriber_id', $subscriber)
             ->orderBy('created_at')->get(['id', 'hash', 'subject', 'recipient_email', 'sent_at', 'created_at']);
         $events = DB::table('outreach_events as e')->join('sendportal_messages as m', function ($join) {
@@ -70,6 +69,29 @@ final class ConversationController extends Controller
         })->where('e.workspace_id', $workspace)->where('m.subscriber_id', $subscriber)
             ->where('e.event_type', 'reply')->orderBy('e.occurred_at')
             ->get(['e.id', 'e.message_id', 'e.reply_from', 'e.reply_subject', 'e.reply_text', 'e.occurred_at']);
+        $queued = DB::table('conversation_outbox')->where('workspace_id',$workspace)
+            ->whereIn('draft_id',DB::table('conversation_items')->where('workspace_id',$workspace)
+                ->where('subscriber_id',$subscriber)->select('id'))->pluck('draft_id')->all();
+        $items = DB::table('conversation_items')->where('workspace_id', $workspace)->where('subscriber_id', $subscriber)->orderBy('created_at')->get();
+        return response()->view('conversations.show', compact('queued', 'contact', 'messages', 'events', 'items'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function details(Request $request, int $subscriber)
+    {
+        $workspace = $this->workspace($request);
+        $contact = $this->contact($request, $workspace, $subscriber);
+        $crm = DB::table('conversation_crm')->where('workspace_id', $workspace)->where('subscriber_id', $subscriber)->first();
+        $members = DB::table('workspace_users as wu')->join('users as u', 'u.id', '=', 'wu.user_id')
+            ->where('wu.workspace_id', $workspace)->get(['u.id', 'u.name']);
+        return response()->view('conversations.details', compact('contact','crm','members'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function compose(Request $request, int $subscriber)
+    {
+        $workspace = $this->workspace($request);
+        $contact = $this->contact($request, $workspace, $subscriber);
         $replyMessages = DB::table('sendportal_messages as m')->where('m.workspace_id', $workspace)
             ->where('m.subscriber_id', $subscriber)->where('m.recipient_email',$contact->email)->whereNotNull('m.sent_at')
             ->where('m.source_type', \Sendportal\Base\Models\Campaign::class)
@@ -77,14 +99,17 @@ final class ConversationController extends Controller
                 ->whereColumn('e.message_id', 'm.id')->whereColumn('e.workspace_id', 'm.workspace_id')
                 ->where('e.event_type', 'reply'))
             ->orderByDesc('m.sent_at')->get(['m.id', 'm.subject', 'm.sent_at']);
-        $queued = DB::table('conversation_outbox')->where('workspace_id',$workspace)
-            ->whereIn('draft_id',DB::table('conversation_items')->where('workspace_id',$workspace)
-                ->where('subscriber_id',$subscriber)->select('id'))->pluck('draft_id')->all();
-        $items = DB::table('conversation_items')->where('workspace_id', $workspace)->where('subscriber_id', $subscriber)->orderBy('created_at')->get();
-        $members = DB::table('workspace_users as wu')->join('users as u', 'u.id', '=', 'wu.user_id')
-            ->where('wu.workspace_id', $workspace)->get(['u.id', 'u.name']);
         $savedReplies = DB::table('conversation_saved_replies')->where('workspace_id', $workspace)->orderBy('title')->get();
-        return response()->view('conversations.show', compact('queued', 'contact', 'crm', 'messages', 'events', 'items', 'members', 'savedReplies', 'replyMessages'))
+        return response()->view('conversations.compose', compact('contact','replyMessages','savedReplies'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function saved(Request $request)
+    {
+        $workspace = $this->workspace($request);
+        $savedReplies = DB::table('conversation_saved_replies')->where('workspace_id', $workspace)
+            ->orderBy('title')->orderBy('id')->paginate(50);
+        return response()->view('conversations.saved', compact('savedReplies'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -150,7 +175,7 @@ final class ConversationController extends Controller
             'author_id' => $request->user()->id, 'kind' => $data['kind'], 'body' => $data['body'],
             'parent_message_id' => $data['kind'] === 'draft' ? ($data['parent_message_id'] ?? null) : null,
             'created_at' => now(), 'updated_at' => now()]);
-        return back()->with('success', $data['kind'] === 'draft' ? 'Reply saved as a local draft. No email was sent.' : 'Internal note saved.');
+        return redirect()->route('conversations.show', $subscriber)->with('success', $data['kind'] === 'draft' ? 'Reply saved as a local draft. No email was sent.' : 'Internal note saved.');
     }
 
     public function queue(Request $request, int $subscriber, int $draft)

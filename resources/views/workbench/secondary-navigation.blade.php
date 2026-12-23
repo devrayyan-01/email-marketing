@@ -43,8 +43,25 @@
         $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
         $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
-    if ($section === 'services' && $isOwner) $browseLinks[] = ['Mailboxes','mailboxes.index',[],[['Sending domains','mailboxes.domains']]];
-    if ($section === 'automations' && $id) $browseLinks[0][3][] = ['Automation runs','automations.runs',[$id]];
+    if ($section === 'services' && $isOwner) {
+        $browseLinks[0][3] = [['Mailboxes', 'mailboxes.index', [], [
+            ['Add mailbox', 'mailboxes.create'],
+            ['Sending domains', 'mailboxes.domains'],
+        ]]];
+    }
+    if ($section === 'automations' && $id) {
+        $browseLinks[0][3][] = ['Edit journey', 'automations.edit', [$id]];
+        $browseLinks[0][3][] = ['Automation runs', 'automations.runs', [$id]];
+    }
+    if ($section === 'conversations') {
+        if ($id) {
+            $browseLinks[0][3][] = ['Conversation', 'conversations.show', [$id], [
+                ['Notes and replies', 'conversations.compose', [$id]],
+                ['Lead details', 'conversations.details', [$id]],
+            ]];
+        }
+        $browseLinks[0][3][] = ['Saved replies', 'conversations.saved'];
+    }
     if ($section === 'outreach') {
         $sequencePage = $id ? 'outreach.sequences.show' : 'outreach.choose';
         $sequenceArgs = $id ? [$id] : ['page'=>'details'];
@@ -71,7 +88,9 @@
         if ($isOwner) {
             $browseLinks[0][3][] = ['Pending invitations','users.index',['view'=>'invitations']];
             $browseLinks[0][3][] = ['Automation managers','users.managers'];
-            $browseLinks[0][3][] = ['Campaign reviews','users.reviews'];
+            $browseLinks[0][3][] = ['Campaign reviews','users.reviews',[],[
+                ['Assign reviewers','users.reviewers'],
+            ]];
         }
     } elseif ($section === 'account') {
         $browseLinks[1][3] = [['Invitations','workspaces.index',['view'=>'invitations']]];

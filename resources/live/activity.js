@@ -156,6 +156,7 @@ if (context) {
     let campaignDisplayedUrl = location.href;
     const campaignCache = new Map();
     const campaignRoot = campaigns?.closest('[data-campaigns]');
+    const campaignLinks = document.querySelectorAll('.wb-secondary-nav [data-campaign-tab]');
     if (analytics || dashboard) {
         installRatePicker(panel, analytics ? 'analyticsSnapshot' : 'snapshot', receivedRevision => {
             if (panelRequest || receivedRevision < Math.max(panelRevision, requestedPanelRevision)) {
@@ -169,7 +170,7 @@ if (context) {
 
     function campaignTab(url) {
         if (!campaignRoot) return null;
-        for (const link of campaignRoot.querySelectorAll('.campaign-toolbar .nav-link')) {
+        for (const link of campaignLinks) {
             if (new URL(link.href).pathname === url.pathname) return link.dataset.campaignTab;
         }
         return null;
@@ -199,7 +200,7 @@ if (context) {
         campaignRoot.dataset.tab = tab;
         const search = updated.dataset.search || '';
         const days = updated.dataset.days || '30';
-        for (const link of campaignRoot.querySelectorAll('.campaign-toolbar .nav-link')) {
+        for (const link of campaignLinks) {
             const selected = link.dataset.campaignTab === tab;
             link.classList.toggle('active', selected);
             if (selected) link.setAttribute('aria-current', 'page');
@@ -217,7 +218,7 @@ if (context) {
             ? form.elements.days.value : null;
         const draftStatus = document.activeElement === form.elements.status
             ? form.elements.status.value : null;
-        form.action = [...campaignRoot.querySelectorAll('.campaign-toolbar .nav-link')]
+        form.action = [...campaignLinks]
             .find(link => link.classList.contains('active')).href.split('?')[0];
         form.elements.q.value = search;
         form.elements.days.value = days;
@@ -241,7 +242,7 @@ if (context) {
         setCampaignControls(updated);
         const value = Number(updated.dataset.revision);
         if (Number.isFinite(value)) panelRevision = value;
-        if (focus === 'tab') campaignRoot.querySelector('.campaign-toolbar .nav-link.active')?.focus({preventScroll:true});
+        if (focus === 'tab') [...campaignLinks].find(link => link.classList.contains('active'))?.focus({preventScroll:true});
         if (focus === 'page') campaignRoot.querySelector('.campaign-list-scroll')?.focus({preventScroll:true});
         campaignCache.set(campaignKey(url), {markup:updated.outerHTML, revision:panelRevision});
         campaignDisplayedUrl = url.href;
@@ -307,13 +308,13 @@ if (context) {
         const initial = document.getElementById('campaign-list-content');
         const key = campaignKey(new URL(location.href));
         if (initial && key) campaignCache.set(key, {markup:initial.outerHTML, revision:Number(initial.dataset.revision)});
-        campaignRoot.addEventListener('click', event => {
-            const link = event.target.closest('.campaign-toolbar .nav-link, .campaign-pagination a[href]');
+        document.addEventListener('click', event => {
+            const link = event.target.closest('.wb-secondary-nav [data-campaign-tab], [data-campaigns] .campaign-pagination a[href]');
             if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey ||
                 event.altKey || link.target || link.hasAttribute('download')) return;
             const url = new URL(link.href);
             if (url.origin !== location.origin || !campaignTab(url)) return;
-            if (link.closest('.campaign-toolbar')) {
+            if (link.dataset.campaignTab) {
                 const form = campaignRoot.querySelector('.campaign-filters');
                 url.searchParams.set('q', form.elements.q.value);
                 url.searchParams.set('days', form.elements.days.value);
@@ -321,7 +322,7 @@ if (context) {
                 url.searchParams.delete('page');
             }
             event.preventDefault();
-            navigateCampaign(url, {focus:link.closest('.campaign-toolbar') ? 'tab' : 'page'});
+            navigateCampaign(url, {focus:link.dataset.campaignTab ? 'tab' : 'page'});
         });
         campaignRoot.querySelector('.campaign-filters').addEventListener('submit', event => {
             event.preventDefault();

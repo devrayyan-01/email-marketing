@@ -2,6 +2,12 @@
 
 Checked on 23 December 2026. The two local previews use test data. No provider was connected and no live campaign was authorized.
 
+## Find a related page
+
+Choose a section in the main sidebar. Its secondary sidebar shows the page tree. Expand a parent with the chevron, then select a child. On a narrow screen, open the navigation menu. On desktop, use **Show section navigation** beside the title if the tree is hidden.
+
+Open a specific journey or conversation first to see its related pages. For example, **Edit journey** and **Automation runs** apply to the journey you opened. Page actions such as **New reply** stay beside the table they affect.
+
 ## Try a journey safely
 
 1. Open **Automations → Templates** in the [QA preview](https://localhost:19443/automations/templates). The saved examples start with “QA - Follow-up”. Use a template to create an independent workflow. Or choose **New automation** and edit the starter tree.
@@ -20,13 +26,13 @@ Open **Permissions** in the main sidebar, or [People & access](https://localhost
 1. The workspace owner is **Super Admin**. Select **Invite member** to add someone or open **Pending invitations** to retract an outstanding invite.
 2. In the teammate row choose a role and click **Save role**. **Admin** can switch ordinary teammates between Member and Reviewer. An Admin cannot change the owner, another Admin, themselves or an automation manager. **Member** can work on campaigns and save replies. **Reviewer** has read-only access and can request changes. Switching to Reviewer clears manager rights and draft review assignments. Reviewers also disable unassigned legacy API tokens.
 3. Only the owner can open [Automation managers](https://localhost:8443/permissions/managers). Click **Grant access** or **Revoke access** for an Admin or Member. The grant is independent of the workspace role.
-4. Under **Campaign reviews**, optionally require independent approval. Choose a draft campaign, select teammates and save reviewers. A reviewer assignment alone never grants approval. Use **Role guide** to compare permissions.
+4. Under **Campaign reviews**, optionally require independent approval. Open **Assign reviewers** beneath **Campaign reviews** to choose a draft, select teammates and save reviewers. A reviewer assignment alone never grants approval. Use **Role guide** to compare permissions.
 
 ## Journeys and inbox
 
 - The workspace owner grants or revokes manager access in **Permission control**. Managers can publish and pause journeys, approve steps and emails, and queue written replies. A campaign reviewer without manager access can request changes. When independent review is enabled an author cannot approve their own work.
-- Open **Inbox → Open** beside a contact. Assign a teammate, select interest and stage, choose automatic scoring or a manual value from 0 to 100, enter custom fields as a JSON object or schedule a UTC reminder. Stages are New, Contacted, Interested, Qualified, Customer and Lost.
-- Assigned members can write notes and save reply drafts. **Use reply** copies a saved response into the editor. A manager or owner can queue a reply when the contact has a prior inbound campaign reply. Select the specific inbound thread before saving a draft. The latest matching thread is the default. The local button queues a preview only.
+- In **Inbox**, choose **Open** beside a contact to see the conversation history. Choose **Lead details** in its sidebar branch to assign a teammate, select interest and stage, choose automatic scoring or a manual value from 0 to 100, enter custom fields as a JSON object or schedule a UTC reminder. Stages are New, Contacted, Interested, Qualified, Customer and Lost.
+- In **Notes and replies**, assigned members can write notes and save reply drafts. Create reusable replies under **Conversations > Saved replies**. The **Saved reply** menu inserts one at the cursor. A manager or owner can queue a reply when the contact has a prior inbound campaign reply. Select the specific inbound thread before saving a draft. The latest matching thread is the default. The local button queues a preview only.
 - A recognized out-of-office message pauses follow-ups and alerts the assigned teammate. An owner or manager can clear the pause and save details. Real replies still block automated follow-up. An unsubscribe or suppression still blocks delivery. The preference link lets recipients turn newsletters and automated follow-ups on or off separately. A global unsubscribe still blocks both categories.
 - Automatic scores refresh every 15 minutes. Each event type counts once in 90 days. An open adds 5 points, a page visit 10, a click 15, a signup 20, a personal reply 30 and a purchase 50. The maximum is 100. Manual scores stay fixed.
 
@@ -34,7 +40,7 @@ Open **Permissions** in the main sidebar, or [People & access](https://localhost
 
 - **Email services > Mailboxes > Sending domains** compares the last two seven-day periods by send date. Rates use distinct affected messages. These are workspace feedback signals, not an external reputation score. A temporary bounce holds delivery to the address for at least 24 hours. Permanent and unclassified bounces suppress it.
 
-- **Mailboxes** lets an owner select Google, Microsoft, custom SMTP/IMAP, SES, SendGrid, Mailgun, Brevo or Postmark and associate an existing workspace SMTP service. Each record is specific to a service and sender address. The offline check reports available settings, stored DNS status and credential expiry. Selecting a provider does not authorize an account.
+- **Email services > All services > Mailboxes > Add mailbox** lets an owner select Google, Microsoft, custom SMTP/IMAP, SES, SendGrid, Mailgun, Brevo or Postmark and associate an existing workspace SMTP service. Each record is specific to a service and sender address. The offline check reports available settings, stored DNS status and credential expiry. Selecting a provider does not authorize an account.
 - Mailbox limits begin at 25%, rise to 50% after seven days and reach 100% after fourteen days. Shared quotas also apply. Hourly and at send time, at least three distinct messages affected by permanent or unclassified bounces or complaints among at least 20 sent in the last day, with a rate of at least 5%, pauses that mailbox and creates an owner alert. Expiring credentials generate warnings within seven days and expired credentials pause the mailbox. These defaults need review against the chosen provider before any pilot.
 - In a draft campaign preview, choose recipients and click **Check readiness**. Review the audience counts, limits, estimated time, saved authentication results and local content warnings. “Selected” is the population before eligibility exclusions. Duplicate selections count repeated IDs. Estimates assume current limits and no competing campaigns. They are not guaranteed delivery times. The link check examines syntax without visiting sites.
 

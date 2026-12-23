@@ -114,6 +114,7 @@
     <div class="wb-page">
         <header class="wb-header" @if($isDashboard) data-dashboard-header @endif>
             <button type="button" class="wb-mobile-toggle" aria-controls="workspace-navigation" aria-expanded="false" aria-label="Open navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
+            <button type="button" class="wb-section-open" aria-label="Show section navigation" aria-controls="workspace-secondary-navigation" title="Show section navigation" hidden><i class="fas fa-angle-double-right" aria-hidden="true"></i></button>
             <button type="button" class="wb-header-back" aria-label="Go back" title="Go back" data-parent-url="{{ route($parentRoute) }}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
             @if($isDashboard)
                 <div class="dashboard-heading"><h1>Dashboard</h1></div>
@@ -167,13 +168,6 @@
             @else
                 @include('workbench.record-filter')
             @endif
-            @if(count(\App\Support\TableViews::pages()) > 1)
-                <nav aria-label="Table pages" class="wb-table-tabs">
-                    @foreach(\App\Support\TableViews::pages() as $key => $title)
-                        <a href="{{ request()->url() }}?view={{ $key }}" @if(\App\Support\TableViews::active() === $key) aria-current="page" @endif>{{ $title }}</a>
-                    @endforeach
-                </nav>
-            @endif
             @if(request()->routeIs('sendportal.email_services.index') && auth()->user()->ownsCurrentWorkspace())
                 @include('workbench.delivery-mode')
             @endif
@@ -186,7 +180,7 @@
 <script defer src="{{ asset('workbench/filters.js') }}"></script>
 <script defer src="{{ asset('workbench/forms.js') }}"></script>
 <script defer src="{{ asset('workbench/people.js') . '?v=' . filemtime(public_path('workbench/people.js')) }}"></script>
-<script defer src="{{ asset('workbench/shell.js') }}"></script>
+<script defer src="{{ asset('workbench/shell.js').'?v='.filemtime(public_path('workbench/shell.js')) }}"></script>
 <script defer src="{{ asset('workbench/records.js') }}"></script>
 @if($workspace)<script defer src="{{ asset('js/workspace-activity.js').'?v='.filemtime(public_path('js/workspace-activity.js')) }}"></script>@endif
 @endsection

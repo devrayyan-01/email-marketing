@@ -10,6 +10,9 @@ Route::post('preferences/{hash}', [ConversationController::class, 'savePreferenc
 Route::middleware(['auth', 'verified', RequireWorkspace::class])
     ->prefix('conversations')->name('conversations.')->group(function (): void {
         Route::get('/', [ConversationController::class, 'index'])->name('index');
+        Route::get('saved-replies', [ConversationController::class, 'saved'])->name('saved');
+        Route::get('{subscriber}/details', [ConversationController::class, 'details'])->whereNumber('subscriber')->name('details');
+        Route::get('{subscriber}/compose', [ConversationController::class, 'compose'])->whereNumber('subscriber')->name('compose');
         Route::get('{subscriber}', [ConversationController::class, 'show'])->whereNumber('subscriber')->name('show');
         Route::post('{subscriber}/crm', [ConversationController::class, 'update'])->whereNumber('subscriber')->name('update');
         Route::post('{subscriber}/items', [ConversationController::class, 'item'])->whereNumber('subscriber')->name('items.store');

@@ -8,7 +8,6 @@
         <header class="wb-section-heading">
             <h2>Journeys</h2>
             <div class="wb-action-group">
-                <a class="btn btn-light" href="{{ route('automations.templates') }}"><i class="far fa-clone" aria-hidden="true"></i> Templates</a>
                 <a class="btn btn-primary" href="{{ route('automations.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New automation</a>
             </div>
         </header>
