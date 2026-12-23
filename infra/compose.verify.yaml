@@ -1,0 +1,13 @@
+services:
+  verify:
+    image: postgres:16-bookworm
+    network_mode: none
+    user: root
+    entrypoint: ["sh", "/opt/verify-backup.sh"]
+    volumes:
+      - ../backups:/backup:ro
+      - ./verify-backup.sh:/opt/verify-backup.sh:ro
+    tmpfs:
+      - /verify-tmp:size=1g,mode=1777
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
