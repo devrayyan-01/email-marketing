@@ -28,10 +28,11 @@ final class ConversationOutbox
                 ->where('workspace_id',$workspace)->where('email',strtolower(trim($person->email)))->exists()) {
                 throw ValidationException::withMessages(['reply'=>'This contact cannot receive email.']);
             }
-            $original = Message::where('workspace_id',$workspace)->where('subscriber_id',$lead)->whereNotNull('sent_at')
+            $originalQuery = Message::where('workspace_id',$workspace)->where('subscriber_id',$lead)->whereNotNull('sent_at')
                 ->where('source_type',Campaign::class)->where('recipient_email',$person->email)
                 ->whereIn('id', DB::table('outreach_events')->where('workspace_id',$workspace)->where('event_type','reply')->select('message_id'))
-                ->orderByDesc('sent_at')->first();
+                ->orderByDesc('sent_at');
+            $original = $item->parent_message_id ? (clone $originalQuery)->whereKey($item->parent_message_id)->first() : $originalQuery->first();
             $campaign = $original ? Campaign::where('workspace_id',$workspace)->whereNotNull('email_service_id')
                 ->where('status_id','!=',CampaignStatus::STATUS_CANCELLED)->find($original->source_id) : null;
             if (!$campaign || !self::reviewed($workspace,$item->author_id,$actor)) {
@@ -75,6 +76,8 @@ final class ConversationOutbox
             ->where('subscriber_id',$message->subscriber_id)->value('author_id');
         return $writer && self::authorized($message->workspace_id,$entry->authorized_by)
             && self::reviewed($message->workspace_id,$writer,$entry->authorized_by)
+            && DB::table('outreach_events')->where('workspace_id',$message->workspace_id)
+                ->where('message_id',$entry->parent_id)->where('event_type','reply')->exists()
             && DB::table('sendportal_messages')->where('id',$entry->parent_id)->where('workspace_id',$message->workspace_id)
                 ->where('subscriber_id',$message->subscriber_id)->where('recipient_email',$message->recipient_email)
                 ->where('source_id',$message->source_id)->whereNotNull('sent_at')->exists();

@@ -14,6 +14,7 @@ import re
 import ssl
 import sys
 import time
+import socket
 from urllib import error, parse, request
 
 
@@ -123,12 +124,31 @@ def run(account):
         poll(inbox,workspace,account.with_suffix('.cursor'),send)
 
 
+def reconnect(account, runner=run, sleep=time.sleep, attempts=3):
+    """Retry only transport failures; the persisted UID cursor makes replay safe."""
+    if attempts < 1 or attempts > 3:
+        raise ValueError('Invalid retry count')
+    for number in range(attempts):
+        try:
+            runner(account)
+            return
+        except (imaplib.IMAP4.abort, socket.timeout, TimeoutError, ConnectionError,
+                error.URLError, OSError) as exc:
+            if isinstance(exc, error.HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if isinstance(exc, (ssl.SSLCertVerificationError, FileNotFoundError, PermissionError)):
+                raise
+            if number + 1 == attempts:
+                raise
+            sleep(min(2 ** number, 4))
+
+
 if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser()
     parser.add_argument('account',type=Path)
     try:
-        run(parser.parse_args().account)
+        reconnect(parser.parse_args().account)
     except Exception as exc:
         # Never log IMAP, OAuth or callback response bodies.
         sys.exit(f'Reply sync failed ({type(exc).__name__}). Check provider, credentials and endpoint.')

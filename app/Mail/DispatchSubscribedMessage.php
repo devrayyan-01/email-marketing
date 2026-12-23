@@ -61,6 +61,12 @@ final class DispatchSubscribedMessage extends DispatchMessage
             }
 
             $now = CarbonImmutable::now('UTC');
+            $temporary = app(DeliverabilityHolds::class)->check($fresh->workspace_id,$fresh->recipient_email,$now);
+            if ($temporary) {
+                DB::table('outreach_deferred_messages')->updateOrInsert(['message_id'=>$fresh->id],
+                    $temporary+['created_at'=>$now,'updated_at'=>$now]);
+                return null;
+            }
             if ($fresh->isCampaign()) {
                 $serviceId = DB::table('sendportal_campaigns')->where('id', $fresh->source_id)
                     ->where('workspace_id', $fresh->workspace_id)->value('email_service_id');
@@ -181,7 +187,10 @@ final class DispatchSubscribedMessage extends DispatchMessage
 
         // Prospects can receive explicitly enrolled outreach, never a broadcast.
         if (!$enrollment) {
-            return !$outreachOnly;
+            if ($outreachOnly) return false;
+            $welcome = DB::table('audience_welcome_deliveries')->where('message_id',$message->id)->exists();
+            return \App\Services\RecipientPreferences::allows($message->workspace_id,$message->subscriber_id,
+                $welcome ? 'follow_up' : 'newsletter');
         }
 
         return (
@@ -189,6 +198,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
             (int) $enrollment->workspace_id === (int) $message->workspace_id
             && (bool) $enrollment->active
             && $enrollment->status === 'active'
+            && \App\Services\RecipientPreferences::allows($message->workspace_id,$message->subscriber_id,'follow_up')
             && !DB::table('conversation_crm')->where('workspace_id',$message->workspace_id)
                 ->where('subscriber_id',$message->subscriber_id)->where('follow_up_paused',true)->exists()
             && ! app(ReplyState::class)->hasReplied($message->workspace_id, $message->recipient_email)

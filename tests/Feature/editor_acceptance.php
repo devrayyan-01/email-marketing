@@ -26,7 +26,7 @@ $assert = static function (bool $ok, string $reason): void {
 };
 
 set_exception_handler(static function (Throwable $e): void {
-    fwrite(STDERR, $e->getMessage().PHP_EOL);
+    fwrite(STDERR, $e->getMessage()." at ".$e->getFile().":".$e->getLine().PHP_EOL);
     exit(1);
 });
 DB::beginTransaction();
@@ -204,7 +204,7 @@ try {
         $assert(substr_count($html, 'id="editor-drafts"') === 1, 'Expected one draft picker');
         $assert(str_contains($html, 'href="'.route('editor.campaigns.edit', $draft->id).'"'), 'Draft link missing');
         $assert(str_contains($html, 'name="campaign_review_required"') === ($actor === $owner), 'Review settings visibility');
-        $assert((str_contains($html, 'data-role-update') && !str_contains($html, '<ul class="wb-review-team"')) === ($actor === $owner), 'Team access visibility');
+        $assert((str_contains($html, 'Manage workspace roles') && !str_contains($html, '<ul class="wb-review-team"')) === ($actor === $owner), 'Team access visibility');
         $assert(str_contains($html, 'href="'.route('sendportal.campaigns.create').'"') === ($actor === $owner), 'Creation access');
     }
 
@@ -225,7 +225,7 @@ try {
     };
     $settings = app(App\Http\Controllers\Editor\EditorSettingsController::class);
     $reviews = app(App\Http\Controllers\Editor\CampaignReviewController::class);
-    $assign = ['campaign_id'=>$draft->id, 'selection_present'=>1];
+    $assign = ['workspace_id'=>$workspaceId, 'campaign_id'=>$draft->id, 'selection_present'=>1];
     $settings->reviewers($requestFor($owner, $assign + ['reviewers'=>$memberIds]));
     $scope = DB::table('campaign_reviewers')->where('campaign_id',$draft->id);
     $assert($scope->count() === 2, 'Expected two additional reviewers');
@@ -241,8 +241,16 @@ try {
     } catch (Symfony\Component\HttpKernel\Exception\HttpException $expected) {
         $assert($expected->getStatusCode() === 403, 'Wrong review permission');
     }
+    try {
+        $reviews->approve($requestFor($member), $draft->id);
+        throw new RuntimeException('Assignment alone must not grant approval access');
+    } catch (Symfony\Component\HttpKernel\Exception\HttpException $expected) {
+        $assert($expected->getStatusCode() === 403, 'Expected manager-only approval');
+    }
+    DB::table('workspace_users')->where('workspace_id',$workspaceId)->where('user_id',$memberId)
+        ->update(['automation_manager'=>true]);
     $reviews->approve($requestFor($member), $draft->id);
-    $assert($gate->isApproved($draft->fresh()), 'Assigned reviewer approval not recognized');
+    $assert($gate->isApproved($draft->fresh()), 'Designated manager approval not recognized');
     $settings->reviewers($requestFor($owner, $assign));
     $assert(!$scope->exists(), 'Removing campaign reviewers failed');
     $assert(DB::table('workspace_users')->where('workspace_id',$workspaceId)

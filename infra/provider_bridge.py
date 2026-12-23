@@ -14,8 +14,6 @@ def from_ses(event):
     if kind not in ('Delivery','Bounce','Complaint','Open','Click'):
         raise ValueError('Unsupported event')
     body = event[kind.lower()]
-    if kind == 'Bounce' and body['bounceType'] != 'Permanent':
-        return
     mail = event['mail']
     refs = [row['value'].strip('<> ') for row in mail['headers'] if row['name'].lower() == 'message-id']
     if len(refs) != 1 or mail.get('headersTruncated'):
@@ -30,9 +28,12 @@ def from_ses(event):
     if len(recipients) != 1:
         raise ValueError('Expected one recipient per campaign message')
     for address in recipients:
-        yield dict(provider='ses',event_id=mail['messageId']+'-'+body['timestamp'],
+        payload = dict(provider='ses',event_id=mail['messageId']+'-'+body['timestamp'],
                    event_type={'Delivery':'delivered','Open':'opened','Click':'clicked'}.get(kind,kind.lower()),
                    occurred_at=body['timestamp'],message_reference=refs[0],recipient=address)
+        if kind == 'Bounce':
+            payload['bounce_class'] = 'permanent' if body.get('bounceType') == 'Permanent' else 'temporary' if body.get('bounceType') == 'Transient' else 'unclassified'
+        yield payload
 
 
 def _required(value, label):
@@ -62,18 +63,22 @@ def _normalized(provider, event_id, kind, timestamp, reference, recipient):
                 message_reference=reference, recipient=recipient)
 
 
+def _bounce(payload, classification):
+    if payload and payload['event_type'] == 'bounce':
+        payload['bounce_class'] = classification
+    return payload
+
+
 def from_sendgrid(event):
     if not isinstance(event, list):
         raise ValueError('Expected SendGrid event batch')
     kinds = {'delivered':'delivered', 'open':'opened', 'click':'clicked',
              'bounce':'bounce', 'spamreport':'complaint'}
     for row in event:
-        if row.get('event') == 'bounce' and row.get('type') == 'blocked':
-            continue
         payload = _normalized('sendgrid', row.get('sg_event_id'), kinds.get(row.get('event')),
                               row.get('timestamp'), (row.get('custom_args') or {}).get('message_reference') or row.get('message_reference'), row.get('email'))
         if payload:
-            yield payload
+            yield _bounce(payload, 'temporary' if row.get('type') == 'blocked' else 'permanent' if row.get('type') == 'bounce' else 'unclassified' if row.get('event') == 'bounce' else None)
 
 
 def from_mailgun(event):
@@ -82,36 +87,32 @@ def from_mailgun(event):
         raise ValueError('Expected Mailgun event-data')
     kinds = {'delivered':'delivered', 'opened':'opened', 'clicked':'clicked',
              'failed':'bounce', 'complained':'complaint'}
-    if row.get('event') == 'failed' and row.get('severity') != 'permanent':
-        return
     payload = _normalized('mailgun', row.get('id'), kinds.get(row.get('event')),
                           row.get('timestamp'), (row.get('user-variables') or {}).get('message_reference'),
                           row.get('recipient'))
     if payload:
-        yield payload
+        yield _bounce(payload, row.get('severity') if row.get('severity') in ('temporary', 'permanent') else 'unclassified')
 
 
 def from_postmark(event):
     kinds = {'Delivery':'delivered', 'Open':'opened', 'Click':'clicked',
              'Bounce':'bounce', 'SpamComplaint':'complaint'}
     kind = event.get('RecordType')
-    if kind == 'Bounce' and event.get('Type') not in ('HardBounce', 'BadEmailAddress'):
-        return
     payload = _normalized('postmark', event.get('ID') or (str(event.get('MessageID', ''))+'-'+str(kind)+'-'+str(event.get('ReceivedAt', ''))), kinds.get(kind),
                           event.get('ReceivedAt'), (event.get('Metadata') or {}).get('message_reference'),
                           event.get('Recipient') or event.get('Email'))
     if payload:
-        yield payload
+        yield _bounce(payload, 'permanent' if event.get('Type') in ('HardBounce', 'BadEmailAddress') else 'temporary' if event.get('Type') in ('SoftBounce', 'Transient') else 'unclassified')
 
 
 def from_brevo(event):
     kinds = {'delivered':'delivered', 'opened':'opened', 'click':'clicked',
-             'hard_bounce':'bounce', 'spam':'complaint'}
+             'hard_bounce':'bounce', 'soft_bounce':'bounce', 'spam':'complaint'}
     payload = _normalized('brevo', event.get('id'), kinds.get(event.get('event')),
                           event.get('date'), (event.get('tags') or {}).get('message_reference') if isinstance(event.get('tags'), dict) else event.get('message_reference'),
                           event.get('email'))
     if payload:
-        yield payload
+        yield _bounce(payload, 'permanent' if event.get('event') == 'hard_bounce' else 'temporary')
 
 
 if __name__ == '__main__':

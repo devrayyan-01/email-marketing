@@ -1,131 +1,80 @@
 @extends('sendportal::layouts.app')
-
-@section('heading')
-    {{ __('Workspace Members') }}
-@endsection
-
+@section('title', 'Permission control')
+@section('heading', 'Permission control')
 @section('content')
-
-    <div class="wb-list-page">
-            @if(\App\Support\TableViews::active() !== 'invitations')
-            <section class="wb-list-section" id="workspace-members">
-                <header class="wb-section-heading"><h2>Current members</h2>
-                    @if(auth()->user()->ownsCurrentWorkspace())<a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog">Invite member</a>@endif
-                </header>
-
-                <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Current users">
-                    <table class="table">
-                        <thead>
+<div class="wb-list-page">
+    @php
+        $isOwner = auth()->user()->ownsCurrentWorkspace();
+    @endphp
+    @if(\App\Support\TableViews::active() === 'invitations')
+        @include('users.invitations')
+    @else
+        <section class="wb-list-section">
+            <header class="wb-section-heading">
+                <h2>People &amp; access</h2>
+                <div class="wb-action-group">
+                    <a class="btn btn-light" href="{{ route('users.guide') }}"><i class="fas fa-shield-alt" aria-hidden="true"></i> Role guide</a>
+                    @if($isOwner)
+                        <a class="btn btn-primary wb-form-launch" href="#workspace-invite" data-form-title="Invite member" aria-haspopup="dialog"><i class="fas fa-plus" aria-hidden="true"></i> Invite member</a>
+                    @endif
+                </div>
+            </header>
+            @if($isOwner)
+                <nav class="access-steps" aria-label="Access setup">
+                    <a href="{{ route('users.index',['view'=>'invitations']) }}"><span>1</span><div><strong>Pending invitations</strong><small>Review outstanding invites</small></div></a>
+                    <a href="{{ route('users.managers') }}"><span>2</span><div><strong>Automation managers</strong><small>Grant publish and reply access</small></div></a>
+                    <a href="{{ route('users.reviews') }}"><span>3</span><div><strong>Campaign reviews</strong><small>Set reviewers and approval rules</small></div></a>
+                </nav>
+            @endif
+            <div class="wb-records" tabindex="0" aria-label="People &amp; access">
+                <table class="table">
+                    <thead><tr><th>Team member</th><th>Workspace role</th><th>Automation access</th><th class="td-fit">Actions</th></tr></thead>
+                    <tbody>
+                    @foreach($users as $member)
+                        @php
+                            $owner = $member->id == $workspace->owner_id;
+                            $access = $owner ? 'Super Admin' : ($member->workspace_admin ? 'Admin' : ucfirst($member->role));
+                            $editable = !$owner && $member->id !== auth()->id() && ($isOwner || (!$member->workspace_admin && !$member->automation_manager));
+                        @endphp
                         <tr>
-                            <th>{{ __('Name') }}</th>
-                            <th>{{ __('Email') }}</th>
-                            <th>{{ __('Role') }}</th>
-                            <th>{{ __('Actions') }}</th>
+                            <th scope="row">@include('users.person')</th>
+                            <td><span class="badge {{ $owner || $member->workspace_admin ? 'badge-success' : '' }}">{{ $access }}</span></td>
+                            <td>{{ $owner ? 'Full access' : ($member->automation_manager ? 'Manager' : ($member->role === 'reviewer' ? 'Read only' : 'Standard')) }}</td>
+                            <td class="td-fit">
+                                @if($editable)
+                                    <div class="wb-inline-actions">
+                                        <form class="access-change" action="{{ route('users.role',$member->id) }}" method="post">
+                                            @csrf
+                                            <input type="hidden" name="workspace_id" value="{{ $workspace->id }}">
+                                            <select class="form-control wb-status-select" name="role" aria-label="Role for {{ $member->email }}">
+                                                @foreach($isOwner ? ['Admin','Member','Reviewer'] : ['Member','Reviewer'] as $choice)
+                                                    <option value="{{ strtolower($choice) }}" @selected($access === $choice)>{{ $choice }}</option>
+                                                @endforeach
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-light">Save role</button>
+                                        </form>
+                                        @if($isOwner)
+                                            <form action="{{ route('users.destroy',$member->id) }}" method="post">
+                                                @csrf
+                                                @method('delete')
+                                                <button type="submit" class="btn btn-sm btn-light">Remove</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @else
+                                    <span class="text-muted"><i class="fas fa-lock" aria-hidden="true"></i> {{ $owner ? 'Workspace owner' : 'Protected' }}</span>
+                                @endif
+                            </td>
                         </tr>
-                        </thead>
-
-                        <tbody>
-                        @forelse ($users as $user)
-                            <tr>
-                                <td>{{ $user->name }}</td>
-                                <td>{{ $user->email }}</td>
-                                <td>{{ ucwords($user->pivot->role) }}</td>
-                                <td>
-                                    @if ($user->id === auth()->user()->id)
-                                        <button
-                                            class="btn btn-sm btn-light"
-                                            disabled
-                                            title="{{ __('You cannot remove yourself from the workspace.') }}"
-                                        >
-                                            Remove
-                                        </button>
-                                    @else
-                                        <form action="{{ route('users.destroy', $user->id) }}"
-                                              method="post">
-                                            @csrf
-                                            @method('delete')
-                                            <input type="submit" class="btn btn-sm btn-light"
-                                                   value="{{ __('Remove') }}">
-                                        </form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4">@include('workbench.empty', ['message' => 'No users yet.'])</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            @elseif(auth()->user()->ownsCurrentWorkspace())
-                <section class="wb-list-section" id="workspace-invitations">
-                    <header class="wb-section-heading"><h2>Pending invitations</h2></header>
-
-                    <div class="card-table table-responsive wb-records" tabindex="0" aria-label="Invited users">
-                        <table class="table">
-                            <thead>
-                            <tr>
-                                <th>{{ __('Email') }}</th>
-                                <th>{{ __('Expires') }}</th>
-                                <th>&nbsp;</th>
-                            </tr>
-                            </thead>
-
-                            <tbody>
-                            @forelse ($invitations as $invitation)
-                                <tr>
-                                    <td>{{ $invitation->email }}</td>
-                                    <td>{{ $invitation->expires_at->format('Y-m-d') }}</td>
-                                    <td class="td-fit">
-                                        <form
-                                            action="{{ route('users.invitations.destroy', $invitation) }}"
-                                            method="post">
-                                            @csrf
-                                            @method('delete')
-                                            <button type="submit"
-                                                    class="btn btn-sm btn-light">{{ __('Retract') }}</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3">@include('workbench.empty', ['message' => 'No invitations yet.'])</td></tr>
-                            @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            @endif
-
-            @if ( auth()->user()->ownsCurrentWorkspace())
-
-                <div data-form-section class="card mt-3" id="workspace-invite">
-                    <div class="card-header">
-                        {{ __('Invite User') }}
-                    </div>
-                    <div class="card-body">
-
-                            <form action="{{ route('users.invitations.store') }}" method="post">
-
-                                @csrf
-                                <div class="form-group row">
-                                    <label for="create-invitation-email" class="col-sm-2">{{ __('Email Address') }}</label>
-
-                                    <div class="col-sm-6">
-                                        <input type="text" id="create-invitation-email" class="form-control" name="email">
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <div class="offset-sm-2 col-sm-10">
-                                        <input type="submit" class="btn btn-md btn-primary" value="{{ __('Send Invite') }}">
-                                    </div>
-                                </div>
-                            </form>
-
-                    </div>
-                </div>
-            @endif
-
-    </div>
-
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+            {{ $users->links() }}
+        </section>
+        @if($isOwner)
+            @include('users.invite')
+        @endif
+    @endif
+</div>
 @endsection

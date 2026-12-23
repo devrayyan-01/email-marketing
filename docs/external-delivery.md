@@ -77,8 +77,10 @@ Use a provider-authorized delegated grant for the mailbox. Obtain consent throug
 For providers supporting the standard refresh-token POST, store a private grant.json **outside** delivery with the HTTPS token endpoint in `endpoint`, plus `client_id`, `refresh_token` and optional `client_secret` and `scope`. Restrict access to the connector user. The helper replaces a rotated grant and access token atomically per file. Use one scheduled job per grant with a lock, refresh before provider expiry and alert on errors. For other grants, a trusted token broker can write the same access-token file. See [OAuth refresh](https://www.rfc-editor.org/rfc/rfc6749.html#section-6).
 
 ```sh
-flock -n "$PRIVATE/refresh.lock" python3 infra/renew_oauth.py "$PRIVATE/grant.json" "$PRIVATE/delivery/smtp-1-news.token"
+flock -n "$PRIVATE/refresh.lock" python3 infra/renew_oauth.py --if-due "$PRIVATE/grant.json" "$PRIVATE/delivery/smtp-1-news.token"
 ```
+
+After authorization, schedule this command every minute with a separate lock for each grant. It refreshes five minutes before expiry, or every 15 minutes when expiry is absent. The status file alongside the token records expiry and retries. If renewal is rejected, correct the grant and run once without the --if-due flag. No renewal task is active in either local preview.
 
 Add an `oauth2` entry in workspace 1's policy alongside endpoints. For instance, use `"oauth2":{"news":{"endpoint":"smtp.yourprovider.com:587","username":"news@yourdomain.com"}}`. Choose encryption **oauth2**, the same username, and type the profile name **news** in the Password field. The connector reads smtp-1-news.token on each handoff and requires XOAUTH2 over TLS. Keep access tokens readable only to the operator and application. Use a distinct grant for a different mailbox or scope. The system invitation mailer uses separate SMTP credentials.
 

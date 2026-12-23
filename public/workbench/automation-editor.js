@@ -71,7 +71,20 @@
     });
     stack.append(insertion([...prefix,list.length])); return stack;
   };
-  const renderFlow = () => { flow.replaceChildren(); const root = el('div','ae-root'); root.append(el('span','ae-root-icon','◎'),el('span','',document.getElementById('ae-list').selectedOptions[0]?.textContent || 'Choose a starting list')); flow.append(root,sequence(nodes)); if (!centered) requestAnimationFrame(centerFlow); };
+  const start = document.getElementById('ae-start');
+  const tagInput = document.getElementById('ae-start-tag');
+  const existing = document.getElementById('ae-existing');
+  function syncStart() {
+    const listed = start.value === 'listed';
+    const tagged = ['tag_added','tag_removed'].includes(start.value);
+    existing.hidden = !listed;
+    tagInput.required = tagged;
+    tagInput.disabled = !tagged;
+    document.getElementById('ae-tag-field').hidden = !tagged;
+    document.getElementById('ae-event-note').hidden = listed;
+  }
+  syncStart();
+  const renderFlow = () => { flow.replaceChildren(); const root = el('div','ae-root'); root.append(el('span','ae-root-icon','◎'),el('span','',[document.getElementById('ae-list').selectedOptions[0]?.textContent || 'Choose a starting list',start.value==='listed' ? '' : start.selectedOptions[0].textContent].filter(Boolean).join(' / '))); flow.append(root,sequence(nodes)); if (!centered) requestAnimationFrame(centerFlow); };
   const renderInspector = () => {
     fields.replaceChildren(); if (!selected) { title.textContent = 'Select a step'; desc.textContent = 'Choose any card in the flow to edit it.'; remove.hidden = true; return; }
     const node = get(selected); if (!node) { selected = null; renderInspector(); return; }
@@ -93,8 +106,16 @@
   fields.addEventListener('input', event => { if (!selected) return; const node = get(selected); const control = event.target; if (!control.name) return; if (control.name === 'duration' || control.name === 'unit') { const duration = Number(fields.querySelector('[name=duration]').value); const unit = fields.querySelector('[name=unit]').value; node.minutes = Math.max(1,Math.round(duration * ({minutes:1,hours:60,days:1440}[unit] || 1))); } else if (control.name === 'campaign_id') node[control.name] = control.value ? Number(control.value) : null; else if (control.name === 'tag_id') node.tag_id = control.value.trim(); else node[control.name] = control.value; if (control.name === 'condition' && !['tag_added','tag_removed'].includes(control.value)) delete node.tag_id; sync(); renderFlow(); if (control.name === 'condition') renderInspector(); });
   fields.addEventListener('change', event => { if (event.target.name === 'unit') renderInspector(); });
   remove.addEventListener('click', () => { if (!selected) return; const at = locate(selected); at.list.splice(at.index,1); selected = null; render(); announce('Step removed'); });
+  start.addEventListener('change', () => { syncStart(); renderFlow(); });
   document.getElementById('ae-list').addEventListener('change',renderFlow);
-  document.getElementById('ae-load-template').addEventListener('click', () => { const id = document.getElementById('ae-template').value; const template = options.templates.find(x => String(x.id) === id); if (!template) return; nodes = structuredClone(template.definition || []); selected = null; centered = false; render(); document.querySelector('.ae-template-menu').open = false; announce(`Loaded ${template.name}`); });
+  document.getElementById('ae-load-template').addEventListener('click', () => { const id = document.getElementById('ae-template').value; const template = options.templates.find(x => String(x.id) === id); if (!template) return;
+    if (!start.disabled) {
+      start.value = template.event;
+      tagInput.value = template.tag || '';
+      existing.querySelector('input[type=checkbox]').checked = template.existing;
+      syncStart();
+    }
+    nodes = structuredClone(template.definition || []); selected = null; centered = false; render(); document.querySelector('.ae-template-menu').open = false; announce(`Loaded ${template.name}`); });
   document.getElementById('ae-zoom-out').addEventListener('click', () => setZoom(zoom - .1));
   document.getElementById('ae-zoom-in').addEventListener('click', () => setZoom(zoom + .1));
   document.getElementById('ae-center').addEventListener('click', centerFlow);

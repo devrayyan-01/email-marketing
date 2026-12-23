@@ -1,10 +1,16 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Email Marketing Current State
+
+## 2026-12-23 permission control and offline readiness
+
+Supersedes the previous navigation and pending offline work. Main (8443) and QA (19443) have the migrations and refreshed workers. Permissions opens People & access. The workspace owner is Super Admin. Delegated Admins can change ordinary member and reviewer roles only. The owner grants manager authority separately on Permission control > Automation managers. Journeys have a dedicated page, no Outreach shortcut. The one-table rule is in [[Requirements]].
+
+Verified with local Edge, role and delivery rollback checks, fake renewal and reply transports, and isolated PostgreSQL with 100,000 enrollments and 600 contested runs. The application graph was refreshed. [Guide and external work](../docs/automation-and-inbox.md) covers new trigger options, scoring, preferences and domain feedback. Provider authorization, external reputation checks, native outbound integrations and live delivery remain deferred. No external mailbox connection or launch.
 
 ## 2026-12-22 visual journeys and inbox
 

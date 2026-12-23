@@ -84,6 +84,8 @@ echo 'PASS '.DB::getDriverName()." rollback, duplicate hold, workspace isolation
 if (DB::getDriverName() !== 'pgsql') exit(0);
 DB::statement('ALTER TABLE sendportal_messages ADD created_at TIMESTAMP, ADD subscriber_id INTEGER, ADD subject TEXT, ADD from_name TEXT,
     ADD from_email TEXT, ADD submitted_html TEXT, ADD source_type TEXT, ADD source_id INTEGER');
+DB::statement('CREATE TABLE recipient_preferences (workspace_id INTEGER, subscriber_id INTEGER, newsletter_enabled BOOLEAN, follow_up_enabled BOOLEAN)');
+DB::statement('CREATE TABLE outreach_temporary_holds (workspace_id INTEGER, email TEXT, held_until TIMESTAMP)');
 DB::statement('CREATE TABLE conversation_outbox (message_id INTEGER, workspace_id INTEGER)');
 DB::statement('CREATE TABLE automation_messages (message_id INTEGER, run_id INTEGER)');
 DB::statement('CREATE TABLE mailbox_connections (workspace_id INTEGER, email_service_id INTEGER, address TEXT)');

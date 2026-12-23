@@ -45,6 +45,7 @@ final class OutreachWebhookController extends Controller
             'provider_reference' => ['sometimes', 'string', 'max:255'],
             'recipient' => [$external ? 'required' : 'sometimes', 'email', 'max:255'],
             'event_type' => ['required', 'in:delivered,opened,clicked,reply,bounce,complaint,conversion'],
+            'bounce_class' => ['exclude_unless:event_type,bounce', 'nullable', 'in:temporary,permanent,unclassified'],
             'occurred_at' => ['required', 'date'],
             'reply_from' => ['exclude_unless:event_type,reply', 'nullable', 'email', 'max:255'],
             'reply_subject' => ['exclude_unless:event_type,reply', 'nullable', 'string', 'max:998'],
@@ -97,6 +98,7 @@ final class OutreachWebhookController extends Controller
                 'workspace_id' => $message->workspace_id,
                 'message_id' => $message->id,
                 'event_type' => $input['event_type'],
+                'bounce_class' => $input['event_type'] === 'bounce' ? ($input['bounce_class'] ?? 'unclassified') : null,
                 'reply_from' => $input['event_type'] === 'reply' ? ($input['reply_from'] ?? $locked->recipient_email) : null,
                 'reply_subject' => $input['reply_subject'] ?? null,
                 'reply_text' => $input['reply_text'] ?? null,
@@ -127,6 +129,21 @@ final class OutreachWebhookController extends Controller
             } elseif (in_array($input['event_type'], ['bounce', 'complaint'], true)) {
                 $column = $input['event_type'] === 'bounce' ? 'bounced_at' : 'complained_at';
                 Message::whereKey($message->id)->whereNull($column)->update([$column => $occurredAt]);
+                if ($input['event_type'] === 'bounce' && ($input['bounce_class'] ?? 'unclassified') === 'temporary') {
+                    $until = $occurredAt->addDay();
+                    if ($until->lessThan(now('UTC')->addDay())) $until = CarbonImmutable::now('UTC')->addDay();
+                    $existing = DB::table('outreach_temporary_holds')->where('workspace_id', $message->workspace_id)
+                        ->where('email', $email)->first();
+                    if ($existing && CarbonImmutable::parse($existing->held_until)->greaterThan($until)) {
+                        $until = CarbonImmutable::parse($existing->held_until);
+                    }
+                    DB::table('outreach_temporary_holds')->updateOrInsert(
+                        ['workspace_id' => $message->workspace_id, 'email' => $email],
+                        ['last_message_id' => $message->id, 'held_until' => $until,
+                            'created_at' => $existing->created_at ?? now('UTC'), 'updated_at' => now('UTC')]
+                    );
+                    return true;
+                }
                 DB::table('outreach_suppressions')->updateOrInsert(
                     ['workspace_id' => $message->workspace_id, 'email' => $email],
                     ['reason' => $input['event_type'], 'created_at' => now('UTC'), 'updated_at' => now('UTC')]

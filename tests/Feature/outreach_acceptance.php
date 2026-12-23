@@ -117,11 +117,17 @@ try {
     $assert(app(ReplyState::class)->hasReplied($workspaceId, $email), 'reply state missing');
     $assert(DB::table('outreach_enrollments')->where('sequence_id', $sequenceId)->value('status') === 'replied', 'follow-up was not paused');
 
-    $event['event_id'] = 'bounce-' . $message->id;
+    $event['event_id'] = 'temporary-bounce-' . $message->id;
     $event['event_type'] = 'bounce';
+    $event['bounce_class'] = 'temporary';
+    $assert($post($event)->getData()->status === 'recorded', 'temporary bounce was not recorded');
+    $assert(! DB::table('outreach_suppressions')->where('workspace_id', $workspaceId)->where('email', $email)->exists(), 'temporary bounce suppressed recipient');
+    $assert(app(\App\Mail\DeliverabilityHolds::class)->check($workspaceId, $email, \Carbon\CarbonImmutable::now('UTC')) !== null, 'temporary hold missing');
+    $event['event_id'] = 'bounce-' . $message->id;
+    unset($event['bounce_class']);
     $assert($post($event)->getData()->status === 'recorded', 'bounce was not recorded');
     $assert(DB::table('outreach_suppressions')->where('workspace_id', $workspaceId)->where('email', $email)->exists(), 'bounce suppression missing');
-    $assert(DB::table('outreach_events')->where('message_id', $message->id)->count() === 2, 'event count mismatch');
+    $assert(DB::table('outreach_events')->where('message_id', $message->id)->count() === 3, 'event count mismatch');
 
     $blocked = Message::create([
         'workspace_id' => $workspaceId, 'subscriber_id' => $subscriberId,

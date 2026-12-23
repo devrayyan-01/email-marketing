@@ -67,7 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsToMany(Workspace::class, 'workspace_users')
             ->orderBy('name')
-            ->withPivot('role')
+            ->withPivot('role', 'workspace_admin')
             ->withTimestamps();
     }
 

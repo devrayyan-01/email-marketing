@@ -50,7 +50,9 @@ final class DispatchOutreachFollowups extends Command
 
                 $subscriber = DB::table('sendportal_subscribers')->where('id', $enrollment->subscriber_id)
                     ->where('workspace_id', $enrollment->workspace_id)->first();
-                if (! $subscriber || $subscriber->unsubscribed_at || $replies->hasReplied($enrollment->workspace_id, $subscriber->email)
+                if (! $subscriber || $subscriber->unsubscribed_at
+                    || !\App\Services\RecipientPreferences::allows($enrollment->workspace_id,$subscriber->id,'follow_up')
+                    || $replies->hasReplied($enrollment->workspace_id, $subscriber->email)
                     || DB::table('outreach_suppressions')->where('workspace_id', $enrollment->workspace_id)
                         ->where('email', strtolower(trim($subscriber->email)))->exists()) {
                     DB::table('outreach_enrollments')->where('id', $id)->update(['status' => 'stopped', 'updated_at' => $now]);

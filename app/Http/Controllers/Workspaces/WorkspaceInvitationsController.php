@@ -41,6 +41,7 @@ class WorkspaceInvitationsController extends Controller
      */
     public function destroy(Invitation $invitation): RedirectResponse
     {
+        abort_unless((int) $invitation->workspace_id === auth()->user()->currentWorkspaceId(), 404);
         $invitation->delete();
 
         return redirect()->route('users.index');

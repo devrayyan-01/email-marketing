@@ -5,6 +5,7 @@ use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Support\Facades\Route;
 
 Route::get('preferences/{hash}', [ConversationController::class, 'preferences'])->name('conversations.preferences');
+Route::post('preferences/{hash}', [ConversationController::class, 'savePreferences'])->middleware('throttle:30,1')->name('conversations.preferences.save');
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])
     ->prefix('conversations')->name('conversations.')->group(function (): void {

@@ -89,7 +89,7 @@ final class EnrollRecipients
 
     public function eligibleSubscribers(int $workspaceId, int $sequenceId): Builder
     {
-        return DB::table('sendportal_subscribers')
+        return \App\Services\RecipientPreferences::apply(DB::table('sendportal_subscribers'),'follow_up')
             ->where('sendportal_subscribers.workspace_id', $workspaceId)
             ->whereNull('sendportal_subscribers.unsubscribed_at')
             ->whereNotExists(static function (Builder $query) use ($workspaceId): void {

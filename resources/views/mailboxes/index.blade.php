@@ -3,9 +3,10 @@
 @section('heading', 'Mailboxes & providers')
 
 @section('content')
-<div class="container py-4">
-    <h1>Mailboxes &amp; providers</h1>
-    <p>Choose a provider, link an existing workspace SMTP service, then review its limits and readiness. Saving this page does not connect to a provider or send mail.</p>
+<div class="wb-list-page">
+    <header class="wb-section-heading"><h2>Provider settings</h2>
+        <a class="btn btn-light" href="{{ route('mailboxes.domains') }}">Sending domains</a>
+    </header>
     @if (session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
     @if ($errors->any()) <div class="alert alert-danger"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div> @endif
 
@@ -38,7 +39,7 @@
             @else
                 <p>Delivery remains subject to workspace and server controls.</p>
             @endif
-            <p>Offline checks — SMTP: {{ $readiness[$mailbox->id]['smtp'] }}; IMAP: {{ $readiness[$mailbox->id]['imap'] }}; OAuth: {{ $readiness[$mailbox->id]['oauth'] }}; recorded DNS: {{ $readiness[$mailbox->id]['dns'] }}; credential: {{ $readiness[$mailbox->id]['expiry'] }}. No connection or DNS lookup was performed.</p>
+            <p>Offline checks — SMTP: {{ $readiness[$mailbox->id]['smtp'] }}; IMAP: {{ $readiness[$mailbox->id]['imap'] }}; OAuth: {{ $readiness[$mailbox->id]['oauth'] }}; renewal health: {{ str_replace('_', ' ', $readiness[$mailbox->id]['renewal']) }}; recorded DNS: {{ $readiness[$mailbox->id]['dns'] }}; credential: {{ $readiness[$mailbox->id]['expiry'] }}. No connection or DNS lookup was performed.</p>
             <form method="post" action="{{ route($mailbox->pause_reason ? 'mailboxes.resume' : 'mailboxes.pause', $mailbox->id) }}">@csrf<button type="submit" class="btn btn-secondary">{{ $mailbox->pause_reason ? 'Clear pause' : 'Pause' }}</button></form>
         </div></div>
     @empty

@@ -28,6 +28,7 @@ with sync_playwright() as pw:
     key = "QA - Follow-up " + uuid.uuid4().hex[:6]
     page.set_default_timeout(6000)
     visit("/automations/new")
+    page.locator("#ae-start").select_option("clicked")
     page.locator("#automation-editor input[name=name]").fill(key)
     page.locator("#ae-list").select_option(index=1)
     for n in range(3):
@@ -44,6 +45,7 @@ with sync_playwright() as pw:
     print("PASS saved reusable branch template",flush=True)
     page.locator("tbody tr").filter(has_text=key).first.locator("a").first.click()
     expect(page.locator(".ae-node-approval")).to_have_count(1)
+    expect(page.locator("#ae-start")).to_have_value("clicked")
     page.locator("#ae-list").select_option(index=1)
     page.locator("#automation-editor input[name=name]").fill(key)
     page.locator("#automation-editor button[type=submit]").first.click()

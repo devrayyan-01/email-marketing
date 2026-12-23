@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Automation\Engine;
+use App\Automation\Engagement;
+use Illuminate\Validation\Rule;
 use App\Automation\Tree;
 use App\Services\Audience\AudienceTags;
 use Illuminate\Http\Request;
@@ -34,13 +36,11 @@ final class AutomationController extends Controller
         $workspace = $this->workspace($request);
         $flows = DB::table('automations as a')->where('a.workspace_id',$workspace)->where('is_template',false)
             ->leftJoin('sendportal_tags as t',fn ($q) => $q->on('a.list_id','t.id')->on('a.workspace_id','t.workspace_id'))
-            ->select('a.*','t.name as list_name')->selectSub(DB::table('automation_runs')
+            ->select('a.id','a.name','a.published_at','a.active','a.version','a.start_event','a.start_tag','t.name as list_name')
+            ->selectRaw('a.draft_definition is not null as has_revision')->selectSub(DB::table('automation_runs')
                 ->whereColumn('automation_id','a.id')->where('status','!=','excluded')->selectRaw('count(*)'),'enrolled')
             ->orderByDesc('a.id')->paginate(50);
-        $team = $request->user()->ownsCurrentWorkspace() ? DB::table('workspace_users as w')
-            ->join('users as u','u.id','w.user_id')->where('workspace_id',$workspace)->where('role','member')
-            ->get(['u.id','u.email','w.automation_manager']) : collect();
-        return view('automations.index',compact('flows','team','workspace'));
+        return view('automations.index',compact('flows','workspace'));
     }
 
     public function managers(Request $request)
@@ -48,6 +48,7 @@ final class AutomationController extends Controller
         $workspace = $this->workspace($request);
         abort_unless($request->user()->ownsCurrentWorkspace(),403);
         $request->validate(['manager'=>'required|integer','grant'=>'required|boolean']);
+        abort_if($request->integer('manager') === $request->user()->id, 403);
         $count = DB::table('workspace_users')->where('workspace_id',$workspace)->where('role','member')
             ->where('user_id',$request->integer('manager'))->update(['automation_manager'=>$request->boolean('grant')]);
         abort_unless($count,404);
@@ -79,7 +80,7 @@ final class AutomationController extends Controller
         $tags = collect(AudienceTags::options($workspace))->diff(['Newsletter','Cold outreach','Qualified','Unqualified'])
             ->map(fn ($name) => (object) compact('name'))->values()->map(fn ($t) => (object)['id'=>$t->name,'name'=>$t->name]);
         $templates = DB::table('automations')->where('workspace_id',$workspace)->where('is_template',true)
-            ->orderBy('name')->get(['id','name','definition'])->each(function ($t) { $t->definition=json_decode($t->definition,true); });
+            ->orderBy('name')->get(['id','name','definition','start_event','start_tag','include_existing'])->each(function ($t) { $t->definition=json_decode($t->definition,true); });
         return view('automations.editor',compact('automation','lists','campaigns','tags','templates'));
     }
 
@@ -87,6 +88,8 @@ final class AutomationController extends Controller
     {
         $workspace = $this->workspace($request);
         $request->validate(['intent'=>'required|in:save,template','name'=>'required|string|max:120',
+            'start_event'=>['sometimes',Rule::in(array_keys(Engagement::STARTS))],
+            'start_tag'=>'required_if:start_event,tag_added,tag_removed|nullable|string|max:100',
             'definition'=>'required|string|max:64000','list_id'=>'required_unless:intent,template|nullable|integer']);
         $template = $request->input('intent') === 'template';
         $list = $template ? null : $request->integer('list_id');
@@ -98,7 +101,9 @@ final class AutomationController extends Controller
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['definition'=>$e->getMessage()]);
         }
-        $row = ['name'=>$request->input('name'),'list_id'=>$list,'include_existing'=>$request->boolean('include_existing'),
+        $start = $request->input('start_event','listed');
+        $tag = in_array($start,['tag_added','tag_removed'],true) ? trim($request->input('start_tag')) : null;
+        $row = ['start_event'=>$start,'start_tag'=>$tag,'name'=>$request->input('name'),'list_id'=>$list,'include_existing'=>$request->boolean('include_existing'),
             'definition'=>json_encode($nodes,JSON_THROW_ON_ERROR),'updated_at'=>now('UTC')];
         if ($id && !$template) {
             $query = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->where('is_template',false);
@@ -107,7 +112,8 @@ final class AutomationController extends Controller
             if ($flow->published_at) {
                 abort_unless($request->filled('draft_revision') && $request->integer('draft_revision') === (int)$flow->draft_revision,409);
                 abort_unless($request->integer('list_id') === (int)$flow->list_id
-                    && $request->boolean('include_existing') === (bool)$flow->include_existing,409);
+                    && $request->boolean('include_existing') === (bool)$flow->include_existing
+                    && $start === $flow->start_event && $tag === $flow->start_tag,409);
                 abort_unless((clone $query)->where('draft_revision',$flow->draft_revision)->update([
                     'draft_name'=>$row['name'],'draft_definition'=>$row['definition'],
                     'draft_base_version'=>$flow->version,'draft_revision'=>DB::raw('draft_revision+1'),
@@ -178,7 +184,7 @@ final class AutomationController extends Controller
             if ($active === $flow->active) return;
             if ($active) {
                 Engine::validatePublish($flow);
-                if (!$flow->published_at && !$flow->include_existing) Engine::enroll($flow,true);
+                if (!$flow->published_at && $flow->start_event==='listed' && !$flow->include_existing) Engine::enroll($flow,true);
                 Engine::resume($flow);
             }
             $query->update(['active'=>$active,'published_at'=>$flow->published_at ?: now('UTC'),

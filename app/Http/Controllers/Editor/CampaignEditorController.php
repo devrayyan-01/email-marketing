@@ -29,6 +29,17 @@ final class CampaignEditorController extends Controller
             ->where('workspace_id', $workspaceId)
             ->whereIn('campaign_id', $campaigns->pluck('id'))
             ->orderByDesc('version')->get()->unique('campaign_id')->keyBy('campaign_id');
+        return view('editor.index', compact('campaigns', 'reviews', 'versions') + $this->reviewSettings($request));
+    }
+
+    public function permissions(Request $request)
+    {
+        return view('users.reviews', $this->reviewSettings($request));
+    }
+
+    private function reviewSettings(Request $request): array
+    {
+        $workspaceId = $request->user()->currentWorkspaceId();
         $workspace = $request->user()->currentWorkspace();
         $team = $request->user()->ownsCurrentWorkspace() ? $workspace->users : collect();
         $reviewDrafts = $team->isEmpty() ? collect() : Campaign::where('workspace_id', $workspaceId)
@@ -37,7 +48,7 @@ final class CampaignEditorController extends Controller
             ->where('workspace_id', $workspaceId)->whereIn('campaign_id', $reviewDrafts->pluck('id'))
             ->get()->groupBy('campaign_id')->map(fn ($rows) => $rows->pluck('user_id'));
 
-        return view('editor.index', compact('campaigns', 'reviews', 'versions', 'workspace', 'team', 'assignments', 'reviewDrafts'));
+        return compact('workspace', 'team', 'assignments', 'reviewDrafts');
     }
 
     public function edit(Request $request, int $id)

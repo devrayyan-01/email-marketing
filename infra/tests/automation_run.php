@@ -18,6 +18,10 @@ function verifyRun($ok,string $what): void {
     if (!$ok) throw new RuntimeException($what);
     echo "PASS $what\n";
 }
+set_exception_handler(static function (Throwable $error): void {
+    fwrite(STDERR, $error->getMessage()." at ".$error->getFile().':'.$error->getLine().PHP_EOL);
+    exit(1);
+});
 DB::beginTransaction();
 try {
     $now = CarbonImmutable::now('UTC');
@@ -66,6 +70,9 @@ try {
     Engine::tick($run->id);
     $message=Message::findOrFail((clone $q)->value('pending_message'));
     verifyRun(Engine::permits($message),'one eligible send');
+    DB::table('recipient_preferences')->insert(['workspace_id'=>1,'subscriber_id'=>$lead->id,'newsletter_enabled'=>true,'follow_up_enabled'=>false]);
+    verifyRun(!Engine::permits($message),'recipient follow-up preference blocks queued step');
+    DB::table('recipient_preferences')->where('workspace_id',1)->where('subscriber_id',$lead->id)->delete();
     DB::table('automations')->where('id',$id)->update(['active'=>false]);
     verifyRun(!Engine::permits($message),'paused flow blocks queued job');
     DB::table('automations')->where('id',$id)->update(['active'=>true]);
@@ -102,6 +109,33 @@ try {
     }
     $controller = app(App\Http\Controllers\AutomationController::class);
     verifyRun(!$controller::allowed($member),'member cannot publish');
+    $access=App\Services\Workspaces\WorkspaceAccess::class;
+    $target=App\Models\User::whereNotIn('id',[$member->id,$owner->id])->firstOrFail();
+    DB::table('workspace_users')->updateOrInsert(['workspace_id'=>1,'user_id'=>$target->id],
+        ['role'=>'member','automation_manager'=>false,'workspace_admin'=>false]);
+    $access::changeRole($owner,1,$member->id,'admin');
+    verifyRun(!$controller::allowed($member),'Admin cannot publish by role alone');
+    $access::changeRole($member,1,$target->id,'reviewer');
+    $access::changeRole($member,1,$target->id,'member');
+    foreach ([[1,$owner->id,'member'],[1,$target->id,'admin'],[1,$member->id,'member'],[17,$target->id,'member']] as [$wid,$who,$role]) {
+        try {
+            $access::changeRole($member,$wid,$who,$role);
+            throw new RuntimeException('Protected role changed');
+        } catch (Symfony\Component\HttpKernel\Exception\HttpException $error) {
+            verifyRun(in_array($error->getStatusCode(),[403,409],true),'protected or stale workspace role denied');
+        }
+    }
+    $controller->managers($request(['manager'=>$target->id,'grant'=>1]));
+    try {
+        $access::changeRole($member,1,$target->id,'reviewer');
+        throw new RuntimeException('Admin changed manager');
+    } catch (Symfony\Component\HttpKernel\Exception\HttpException $error) {
+        verifyRun($error->getStatusCode()===403,'admin cannot demote a manager');
+    }
+    $access::changeRole($owner,1,$target->id,'reviewer');
+    $access::changeRole($owner,1,$target->id,'member');
+    verifyRun(!DB::table('workspace_users')->where('workspace_id',1)->where('user_id',$target->id)->value('automation_manager'),'old manager grant stays revoked');
+    $access::changeRole($owner,1,$member->id,'member');
     $controller->managers($request(['manager'=>$member->id,'grant'=>1]));
     verifyRun($controller::allowed($member),'owner grants manager access');
     $controller->managers($request(['manager'=>$member->id,'grant'=>0]));
@@ -138,7 +172,7 @@ try {
         'message_id'=>$message->id,'event_type'=>'reply','occurred_at'=>$now,'created_at'=>$now]);
     DB::table('workspaces')->where('id',1)->update(['campaign_review_required'=>false]);
     $draft=DB::table('conversation_items')->insertGetId(['workspace_id'=>1,'subscriber_id'=>$lead->id,
-        'author_id'=>$owner->id,'kind'=>'draft','body'=>'Thanks for replying!','created_at'=>$now,'updated_at'=>$now]);
+        'author_id'=>$owner->id,'parent_message_id'=>$message->id,'kind'=>'draft','body'=>'Thanks for replying!','created_at'=>$now,'updated_at'=>$now]);
     try {
         App\Mail\ConversationOutbox::queue(1,$lead->id,$draft,0);
         throw new RuntimeException('Unauthorized reply');
@@ -162,11 +196,51 @@ try {
         ->where('author_id',$owner->id)->exists(),'out of office alerts assignee');
     $crm->update($request($fields),$lead->id);
     verifyRun(!DB::table('conversation_crm')->where('subscriber_id',$lead->id)->value('follow_up_paused'),'manager clears away hold');
+    $crm->savePreferences($request(['newsletter_enabled'=>0,'follow_up_enabled'=>1]),$message->hash);
+    verifyRun(!App\Services\Audience\NewsletterAudience::eligible(1)->whereKey($lead->id)->exists()
+        && App\Services\RecipientPreferences::allows(1,$lead->id,'follow_up'),'newsletter opt-out independent of automated follow-ups');
+    DB::table('sendportal_subscribers')->where('id',$lead->id)->update(['unsubscribed_at'=>$now]);
+    $crm->savePreferences($request(['newsletter_enabled'=>1,'follow_up_enabled'=>1]),$message->hash);
+    verifyRun(!App\Services\RecipientPreferences::allows(1,$lead->id,'newsletter')
+        && !App\Services\RecipientPreferences::allows(1,$lead->id,'follow_up'),'global unsubscribe cannot be reversed through preferences');
+    DB::table('sendportal_subscribers')->where('id',$lead->id)->update(['unsubscribed_at'=>null]);
+    try {
+        $stale=$request(['campaign_review_required'=>1]);
+        $stale->merge(['workspace_id'=>17]);
+        app(App\Http\Controllers\Editor\EditorSettingsController::class)->update($stale);
+        throw new RuntimeException('Accepted stale review form');
+    } catch (Symfony\Component\HttpKernel\Exception\HttpException $error) {
+        verifyRun($error->getStatusCode()===409,'stale review settings rejected');
+    }
     $check=app(CampaignReadinessController::class);
     $report=$check($request(['lead_ids'=>[$lead->id,$lead->id]]),$campaign->id)->getData();
     verifyRun($report->audience->duplicates_excluded===1 && $report->audience->eligible<=1,'preview explicit selection');
     $all=$check($request(['all_matches'=>1,'tags'=>[$list]]),$campaign->id)->getData();
     verifyRun($all->audience->eligible<=2 && $all->audience->selected===2,'preview select all limited to list');
+
+    $sample = (array) DB::table('sendportal_messages')->find($message->id);
+    unset($sample['id']);
+    $sample['workspace_id']=18;
+    $sample['from_email']='test@example.test';
+    $sample['sent_at']=$now->subMinutes(5);
+    $ids=[];
+    for ($i=0; $i<20; ++$i) {
+        $sample['hash']=bin2hex(random_bytes(16));
+        $sample['recipient_email']="sample{$i}@example.test";
+        $ids[]=DB::table('sendportal_messages')->insertGetId($sample);
+    }
+    foreach (array_slice($ids,0,3) as $mid) {
+        DB::table('outreach_events')->insert(['provider'=>'fixture','external_event_id'=>uniqid(),'workspace_id'=>18,
+            'message_id'=>$mid,'event_type'=>'bounce','bounce_class'=>'temporary','occurred_at'=>$now,'created_at'=>$now]);
+    }
+    $monitor=app(App\Mail\DeliverabilityMonitor::class);
+    $metrics=$monitor->trends(18,$now)['example.test']['current'];
+    verifyRun($metrics['temporary']===3 && $metrics['bounces']===0 && !$safety->check(18,7,'test@example.test',$now),
+        'temporary bounces recorded separately without mailbox pause');
+    DB::table('outreach_events')->whereIn('message_id',$ids)->update(['bounce_class'=>'permanent']);
+    verifyRun($safety->check(18,7,'test@example.test',$now)['reason']==='mailbox_paused'
+        && DB::table('mailbox_alerts')->where('workspace_id',18)->where('kind','feedback_threshold')->exists(),
+        'permanent bounce threshold pauses mailbox and alerts owner');
 } finally {
     DB::rollBack();
 }

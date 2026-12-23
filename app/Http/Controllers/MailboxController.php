@@ -21,6 +21,14 @@ final class MailboxController extends Controller
         'custom' => 'Custom SMTP / IMAP', 'ses' => 'Amazon SES', 'sendgrid' => 'SendGrid',
         'mailgun' => 'Mailgun', 'brevo' => 'Brevo', 'postmark' => 'Postmark'];
 
+    public function domains(): View
+    {
+        return view('mailboxes.domains', [
+            'domainTrends' => app(\App\Mail\DeliverabilityMonitor::class)
+                ->trends(Sendportal::currentWorkspaceId(), CarbonImmutable::now('UTC')),
+        ]);
+    }
+
     public function index(): View
     {
         $workspace = Sendportal::currentWorkspaceId();

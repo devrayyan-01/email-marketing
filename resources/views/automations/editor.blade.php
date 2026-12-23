@@ -15,7 +15,7 @@
         ]],
     ];
     $definition = old('definition', json_encode($automation->definition ?? $starter));
-    $editorOptions = ['lists'=>$lists->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'tags'=>$tags->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'campaigns'=>$campaigns->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'subject'=>$item->subject,'draft'=>(bool)$item->draft])->values(), 'templates'=>$templates->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'definition'=>$item->definition])->values()];
+    $editorOptions = ['lists'=>$lists->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'tags'=>$tags->map(fn($item)=>['id'=>$item->id,'name'=>$item->name])->values(), 'campaigns'=>$campaigns->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'subject'=>$item->subject,'draft'=>(bool)$item->draft])->values(), 'templates'=>$templates->map(fn($item)=>['id'=>$item->id,'name'=>$item->name,'definition'=>$item->definition,'event'=>$item->start_event,'tag'=>$item->start_tag,'existing'=>$item->include_existing])->values()];
     $isRevision = $automation?->id && $automation->published_at;
 @endphp
 <form id="automation-editor" class="automation-editor" method="post" action="{{ $automation?->id ? route('automations.update', $automation->id) : route('automations.store') }}">
@@ -36,7 +36,20 @@
     <div class="ae-setup">
         <label class="ae-field ae-name">Automation name<input name="name" maxlength="120" required placeholder="e.g. New lead welcome" value="{{ old('name', $automation->name ?? '') }}"></label>
         <label class="ae-field ae-list">Starting list @if($isRevision)<input type="hidden" name="list_id" value="{{ $automation->list_id }}">@endif<select name="list_id" id="ae-list" required @disabled($isRevision)><option value="">Choose a list</option>@foreach($lists as $list)<option value="{{ $list->id }}" @selected((string) old('list_id', $automation->list_id ?? '') === (string)$list->id)>{{ $list->name }}</option>@endforeach</select></label>
-        <label class="ae-check"><input type="hidden" name="include_existing" value="{{ $isRevision ? (int)$automation->include_existing : 0 }}"><input type="checkbox" name="include_existing" value="1" @checked((bool) old('include_existing', $automation->include_existing ?? true)) @disabled($isRevision)><span><strong>Include people already on this list</strong><small>They enter when the automation is activated.</small></span></label>
+        <label class="ae-field">Start when
+            @if($isRevision)<input type="hidden" name="start_event" value="{{ $automation->start_event }}">@endif
+            <select id="ae-start" name="start_event" @disabled($isRevision)>
+                @foreach(\App\Automation\Engagement::STARTS as $value=>$label)
+                    <option value="{{ $value }}" @selected(old('start_event',$automation->start_event ?? 'listed')===$value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="ae-field" id="ae-tag-field" hidden>Lead tag
+            <input id="ae-start-tag" name="start_tag" maxlength="100" list="ae-lead-tags" value="{{ old('start_tag',$automation->start_tag ?? '') }}" placeholder="e.g. Interested" @readonly($isRevision)>
+            <datalist id="ae-lead-tags">@foreach($tags as $tag)<option value="{{ $tag->name }}"></option>@endforeach</datalist>
+        </label>
+        <small id="ae-event-note" hidden>Only events after activation count. Each person on the selected list can enter once.</small>
+        <label class="ae-check" id="ae-existing"><input type="hidden" name="include_existing" value="{{ $isRevision ? (int)$automation->include_existing : 0 }}"><input type="checkbox" name="include_existing" value="1" @checked((bool) old('include_existing', $automation->include_existing ?? true)) @disabled($isRevision)><span><strong>Include people already on this list</strong><small>They enter when the automation is activated.</small></span></label>
     </div>
     <div class="ae-workspace">
         <section class="ae-canvas" aria-label="Automation journey">

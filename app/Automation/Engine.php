@@ -41,6 +41,8 @@ final class Engine
             ->whereNotExists(fn ($q) => $q->from('automation_runs as r')->where('r.automation_id',$flow->id)->whereColumn('r.subscriber_id','s.id'))
             ->selectRaw('?,s.id,lower(trim(s.email)),?,?,cast(? as jsonb),s.labels,?,?',
                 [$flow->id,$exclude?'excluded':'running',$now,$exclude?'[]':$flow->definition,$now,$now]);
+        Engagement::restrict($members,$flow);
+        $members->orderBy('s.id');
         DB::table('automation_runs')->insertOrIgnoreUsing(['automation_id','subscriber_id','email','status','due_at','remaining','initial_tags','created_at','updated_at'], $members);
     }
 
@@ -70,7 +72,7 @@ final class Engine
         return !$lead->unsubscribed_at && filter_var($email,FILTER_VALIDATE_EMAIL)
             && self::listed($flow,$lead) && !self::paused($flow->workspace_id,$lead->id)
             && !app(ReplyState::class)->hasReplied($flow->workspace_id,$email)
-            && !DB::table('outreach_suppressions')->where('workspace_id',$flow->workspace_id)->where('email',$email)->exists();
+            && \App\Services\RecipientPreferences::allows($flow->workspace_id,$lead->id,'follow_up');
     }
 
     // Null means a regular campaign or legacy sequence. Never fall back for a mapped job.

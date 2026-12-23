@@ -23,7 +23,37 @@ with sync_playwright() as pw:
 
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)[:100]))
-    for path in ["/automations", "/automations/templates", "/conversations", "/mailboxes", "/notifications", "/automations/new"]:
+    for path, title, route in [
+        ("/automations", "Automation journeys", "automations.index"),
+        ("/users", "People & access", "users.index"),
+        ("/permissions/managers", "Automation managers", "users.managers"),
+        ("/mailboxes/domains", "Sending domains", "mailboxes.domains"),
+    ]:
+        visit(path)
+        expect(page.locator("#workspace-main table")).to_have_count(1)
+        expect(page.get_by_label(title, exact=True).locator("table")).to_be_visible()
+        expect(page.locator(f'[data-secondary-link="{route}"][aria-current="page"]')).to_have_count(1)
+        expect(page.locator("#workspace-main .wb-grid-tools")).to_have_count(1)
+        for width in [1366, 390]:
+            page.set_viewport_size({"width":width, "height":844})
+            if not main:
+                page.screenshot(path=f".local/{route}-{width}.png")
+            assert page.evaluate("document.documentElement.scrollWidth") <= width, (path, width)
+            page.wait_for_function("""() => {
+                const list = document.querySelector('#workspace-main .wb-list-page');
+                const records = list?.querySelector('.wb-records');
+                return records && records.clientWidth >= list.clientWidth - 2;
+            }""", timeout=5000)
+        page.set_viewport_size({"width":1366,"height":900})
+    for path in ["/permissions/roles", "/users?view=invitations", "/permissions/reviews"]:
+        visit(path)
+    expect(page.locator("input[name=campaign_review_required][type=checkbox]")).to_be_visible()
+    if not main:
+        expect(page.locator("[data-people=team] input[type=search]")).to_be_visible()
+        page.screenshot(path=".local/review-settings.png")
+    visit("/outreach")
+    expect(page.locator('[data-secondary-link="automations.index"]')).to_have_count(0)
+    for path in ["/automations/templates", "/conversations", "/mailboxes", "/notifications", "/automations/new"]:
         result = page.goto(base + path)
         print(path,result.status,flush=True)
         assert result.status == 200
@@ -36,6 +66,27 @@ with sync_playwright() as pw:
                 campaign = str(next(c["id"] for c in options["campaigns"] if c["draft"]))
             page.set_viewport_size({"width":390,"height":844})
             print("mobile width",page.evaluate("document.documentElement.scrollWidth"))
+            assert page.evaluate("document.documentElement.scrollWidth") <= 390
+            page.locator("#ae-start").select_option("tag_added")
+            expect(page.locator("#ae-start-tag")).to_be_visible()
+            expect(page.locator("#ae-existing")).to_be_hidden()
+            page.locator("#ae-start-tag").fill("Interested")
+            page.locator("#ae-start").select_option("signup")
+            expect(page.locator("#ae-start-tag")).to_be_hidden()
+            expect(page.locator("#ae-flow")).to_contain_text("Signup confirmed")
+            page.locator("#ae-start").select_option("listed")
+            expect(page.locator("#ae-existing")).to_be_visible()
+    page.set_viewport_size({"width":1366,"height":900})
+    visit("/subscribers")
+    expect(page.locator(".wb-lead-list thead")).to_contain_text("Score")
+    visit("/conversations")
+    if page.locator("tbody a",has_text="Open").count():
+        page.locator("tbody a",has_text="Open").first.click()
+        page.locator("#score-mode").select_option("0")
+        expect(page.locator("#lead-score")).not_to_be_editable()
+        page.locator("#score-mode").select_option("1")
+        expect(page.locator("#lead-score")).to_be_editable()
+        expect(page.locator("#parent-message")).to_be_visible()
     if not main:
         page.set_viewport_size({"width":1366,"height":900})
         visit("/campaigns/"+campaign+"/preview")

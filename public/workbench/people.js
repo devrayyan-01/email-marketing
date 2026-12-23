@@ -284,12 +284,4 @@
     initEditors();
     document.addEventListener('workspace:records-updated', initEditors);
     document.querySelectorAll('[data-people]').forEach(init);
-    document.querySelectorAll('[data-role-update]').forEach(form => {
-        const person = form.querySelector('[data-person]');
-        person.onchange = () => {
-            form.action = person.value;
-            form.elements.role.value = person.selectedOptions[0].dataset.role || 'member';
-            form.querySelector('button').disabled = !person.value;
-        };
-    });
 })();

@@ -25,6 +25,10 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('mailboxes:check-credentials')->hourly()->withoutOverlapping();
+        $schedule->call(fn () => \App\Automation\Engagement::refresh())
+            ->name('Refresh automatic lead scores')->everyFifteenMinutes()->withoutOverlapping(15);
+        $schedule->call(fn () => app(\App\Mail\DeliverabilityMonitor::class)->inspectAll(\Carbon\CarbonImmutable::now('UTC')))
+            ->name('Review mailbox feedback')->hourly()->withoutOverlapping(30);
         $schedule->command('automations:process')->everyMinute()->withoutOverlapping(10);
         $schedule->command('outreach:dispatch-followups')->everyMinute()->withoutOverlapping(10);
         $schedule->command('conversations:remind')->everyMinute()->withoutOverlapping(10);

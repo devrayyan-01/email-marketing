@@ -83,6 +83,24 @@ final class DeliveryPolicy
         $this->service($workspace, $settings);
         if (strtolower($settings['encryption']) !== 'oauth2') throw new DomainException('Expected an OAuth profile.');
         $path = dirname(config('delivery.policy')).'/smtp-'.$workspace.'-'.$settings['password'].'.token';
+        $status = json_decode((string) @file_get_contents($path.'.status.json'), true);
+        if (file_exists($path.'.status.json') &&
+            (!is_array($status) || !in_array($status['state'] ?? null,['ready','retrying','renewal_required'],true))) {
+            throw new DomainException('Invalid SMTP token status.');
+        }
+        if (is_array($status)) {
+            if (($status['state'] ?? null) === 'renewal_required') {
+                throw new DomainException('OAuth grant requires renewal.');
+            }
+            if (!empty($status['expires_at'])) {
+                try {
+                    $expires = new \DateTimeImmutable($status['expires_at']);
+                } catch (\Exception $exception) {
+                    throw new DomainException('Invalid SMTP access token expiry.', 0, $exception);
+                }
+                if ($expires <= new \DateTimeImmutable('now')) throw new DomainException('SMTP access token expired.');
+            }
+        }
         $token = trim((string) @file_get_contents($path));
         if (!$token || preg_match('/[\x00-\x20]/', $token)) throw new DomainException('Missing or invalid SMTP access token.');
 

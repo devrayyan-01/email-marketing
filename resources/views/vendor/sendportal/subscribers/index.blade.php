@@ -70,11 +70,11 @@
                 if (!row?.hasAttribute('data-pending-controls')) return;
                 const first = row.parentElement.rows[0];
                 const contact = row.cells[0].querySelector('a');
-                const actions = first.cells[5].querySelector('form').cloneNode(true);
+                const actions = first.cells[6].querySelector('form').cloneNode(true);
                 actions.action = row.dataset.destroy;
                 actions.querySelector('[aria-label="Messages"]').href = contact.href;
                 actions.querySelector('a:not([aria-label])').href = row.dataset.edit;
-                row.cells[5].replaceChildren(actions);
+                row.cells[6].replaceChildren(actions);
                 row.removeAttribute('data-pending-controls');
                 observer?.unobserve(row);
             }
@@ -106,7 +106,7 @@
                     <th>{{ __('Name') }}</th>
                     <th>{{ __('Tags') }}</th>
                     <th>{{ __('Created') }}</th>
-                    <th>Subscription</th>
+                    <th>Subscription</th><th>Score</th>
                     <th>{{ __('Actions') }}</th>
                 </tr>
                 </thead>
@@ -115,6 +115,9 @@
                     // A bulk import often shares the same timestamp and list tag.
                     // Reuse formatting within this response only.
                     $relativeDates = [];
+                    $scores = \Illuminate\Support\Facades\DB::table('conversation_crm')
+                        ->where('workspace_id',auth()->user()->currentWorkspaceId())
+                        ->whereIn('subscriber_id',collect($subscribers->items())->pluck('id'))->pluck('score','subscriber_id');
                 @endphp
                 @forelse($subscribers as $subscriber)
                     @php
@@ -151,6 +154,7 @@
                                 <span class="badge badge-success">{{ __('Subscribed') }}</span>
                             @endif
                         </td>
+                        <td>{{ $scores[$subscriber->id] ?? 0 }}</td>
                         @if($deferControls)
                             <td><noscript>
                                 <a href="{{ $leadUrl }}">Messages</a>
@@ -173,7 +177,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6">
+                        <td colspan="7">
                             <p class="empty-table-text">{{ __('No Subscribers Found') }}</p>
                         </td>
                     </tr>

@@ -20,7 +20,6 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('editor
     Route::post('campaigns/{id}/reject', [CampaignReviewController::class, 'reject'])->name('reviews.reject');
     Route::post('reviewers', [EditorSettingsController::class, 'reviewers'])->name('reviewers');
     Route::post('settings', [EditorSettingsController::class, 'update'])->name('settings.update');
-    Route::post('team/{userId}/role', [EditorSettingsController::class, 'role'])->name('team.role');
     Route::get('assets', [EditorAssetController::class, 'index'])->name('assets.index');
     Route::post('assets', [EditorAssetController::class, 'upload'])->name('assets.upload');
 });

@@ -25,7 +25,13 @@ final class MailboxSafety
         $bad = DB::table('outreach_events as e')->join('sendportal_messages as m', 'm.id', '=', 'e.message_id')
             ->where('e.workspace_id', $workspace)->where('m.workspace_id', $workspace)
             ->whereRaw('lower(m.from_email) = ?', [strtolower($address)])->where('m.sent_at', '>=', $now->subDay())
-            ->whereIn('e.event_type', ['bounce', 'complaint'])->distinct()->count('m.id');
+            ->where(function ($query): void {
+                $query->where('e.event_type', 'complaint')->orWhere(function ($bounce): void {
+                    $bounce->where('e.event_type', 'bounce')->where(function ($class): void {
+                        $class->whereNull('e.bounce_class')->orWhere('e.bounce_class', '<>', 'temporary');
+                    });
+                });
+            })->distinct()->count('m.id');
         $sent = DB::table('sendportal_messages')->where('workspace_id', $workspace)
             ->whereRaw('lower(from_email) = ?', [strtolower($address)])->where('sent_at', '>=', $now->subDay())->count();
         if ($bad >= 3 && $sent >= 20 && $bad / $sent >= 0.05) {

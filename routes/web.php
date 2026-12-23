@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\ApiTokenController;
+use App\Http\Controllers\Workspaces\PermissionController;
+use App\Http\Controllers\Workspaces\WorkspaceUsersController;
+use App\Http\Controllers\Editor\CampaignEditorController;
 use App\Http\Middleware\OwnsCurrentWorkspace;
 use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Routing\Router;
@@ -51,14 +54,22 @@ Route::middleware('auth')->namespace('Auth')->group(
     }
 );
 
-// Workspace User Management.
+// Permission control. Ordinary member actions remain owner-only.
+Route::middleware(['auth','verified', RequireWorkspace::class])->name('users.')->group(function () {
+    Route::get('users', [WorkspaceUsersController::class, 'index'])->name('index');
+    Route::get('permissions/roles', [PermissionController::class, 'guide'])->name('guide');
+    Route::post('permissions/roles/{id}', [PermissionController::class, 'update'])->whereNumber('id')->name('role');
+    Route::middleware(OwnsCurrentWorkspace::class)->group(function () {
+        Route::get('permissions/managers', [PermissionController::class, 'managers'])->name('managers');
+        Route::get('permissions/reviews', [CampaignEditorController::class, 'permissions'])->name('reviews');
+    });
+});
 Route::namespace('Workspaces')
     ->middleware(['auth', 'verified', RequireWorkspace::class, OwnsCurrentWorkspace::class])
     ->name('users.')
     ->prefix('users')
     ->group(
         static function (Router $workspacesRouter) {
-            $workspacesRouter->get('/', 'WorkspaceUsersController@index')->name('index');
             $workspacesRouter->delete('{userId}', 'WorkspaceUsersController@destroy')->name('destroy');
 
             // Invitations.

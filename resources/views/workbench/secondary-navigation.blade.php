@@ -13,10 +13,10 @@
         'replies' => ['Replies', ['replies.*'], [['All replies', 'replies.index']]],
         'outreach' => ['Outreach', ['outreach.*'], [['Outreach', 'outreach.index']]],
         'audience' => ['Audience tools', ['audience.*'], [['Audience tools', 'audience.index']]],
-        'automations' => ['Automations',['automations.*'],[['Automations','automations.index',[],[['New automation','automations.create'],['Templates','automations.templates']]]]],
+        'automations' => ['Automations',['automations.*'],[['Automation journeys','automations.index',[],[['New automation','automations.create'],['Templates','automations.templates']]]]],
         'conversations' => ['Inbox',['conversations.*'],[['Conversations','conversations.index']]],
         'services' => ['Email services', ['sendportal.email_services.*','mailboxes.*'], [['All services', 'sendportal.email_services.index']]],
-        'users' => ['Manage users', ['users.*'], [['Manage users', 'users.index']]],
+        'users' => ['Permission control', ['users.*'], [['People & access', 'users.index']]],
         'account' => ['Account and workspaces', ['profile.*', 'workspaces.*', 'api-tokens.*'], [['Profile', 'profile.show'], ['Workspaces', 'workspaces.index']]],
     ];
     $section = null;
@@ -43,7 +43,7 @@
         $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
         $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
-    if ($section === 'services' && $isOwner) $browseLinks[] = ['Mailboxes','mailboxes.index'];
+    if ($section === 'services' && $isOwner) $browseLinks[] = ['Mailboxes','mailboxes.index',[],[['Sending domains','mailboxes.domains']]];
     if ($section === 'automations' && $id) $browseLinks[0][3][] = ['Automation runs','automations.runs',[$id]];
     if ($section === 'outreach') {
         $sequencePage = $id ? 'outreach.sequences.show' : 'outreach.choose';
@@ -54,7 +54,6 @@
         }
         $browseLinks = [
             ['Follow-up sequences','outreach.index',[], [['Messages and timing',$sequencePage,$sequenceArgs,$stepLinks]]],
-            ['Automations','automations.index'],
             ['Sender profiles','outreach.index',['view'=>'senders']],
             ['Delivery and reply activity','outreach.index',['view'=>'activity']],
         ];
@@ -67,8 +66,13 @@
         ]]];
     } elseif ($section === 'audience') {
         $browseLinks = [['Audience segments','audience.index',[],[['Audience lists','audience.index',['view'=>'lists']]]]];
-    } elseif ($section === 'users' && $isOwner) {
-        $browseLinks[0][3] = [['Pending invitations','users.index',['view'=>'invitations']]];
+    } elseif ($section === 'users') {
+        $browseLinks[0][3] = [['Role guide','users.guide']];
+        if ($isOwner) {
+            $browseLinks[0][3][] = ['Pending invitations','users.index',['view'=>'invitations']];
+            $browseLinks[0][3][] = ['Automation managers','users.managers'];
+            $browseLinks[0][3][] = ['Campaign reviews','users.reviews'];
+        }
     } elseif ($section === 'account') {
         $browseLinks[1][3] = [['Invitations','workspaces.index',['view'=>'invitations']]];
     }

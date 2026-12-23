@@ -44,8 +44,8 @@
     if ($role !== 'reviewer') {
         $settings[] = ['Email services', 'sendportal.email_services.index', 'sendportal.email_services.*', 'server'];
     }
-    if ($isOwner) {
-        $settings[] = ['Manage users', 'users.index', 'users.*', 'user-cog'];
+    if ($isOwner || ($role === 'member' && $workspace?->pivot?->workspace_admin)) {
+        $settings[] = ['Permission control', 'users.index', 'users.*', 'user-cog'];
     }
     $title = $workspace?->name ?? __('Workspace');
     $isDashboard = request()->routeIs('sendportal.dashboard');
@@ -85,12 +85,13 @@
                                 $active = $isDashboardReport
                                     ? $name === 'sendportal.dashboard'
                                     : request()->routeIs($pattern)
+                                        || ($name === 'sendportal.email_services.index' && request()->routeIs('mailboxes.*'))
                                         || ($name === 'sendportal.campaigns.index' && request()->routeIs('editor.*'))
                                         || ($name === 'sendportal.subscribers.index' && request()->routeIs('sendportal.tags.*'));
                             @endphp
                             <a class="wb-nav-link" href="{{ route($name) }}" aria-label="{{ $label }}" @if($active) aria-current="page" @endif>
                                 @include('workbench.nav-icon', ['icon' => $icon])
-                                <span class="wb-nav-label">{{ $label }}</span>
+                                <span class="wb-nav-label">{{ $name === 'users.index' ? 'Permissions' : $label }}</span>
                             </a>
                         @endforeach
                     </div>

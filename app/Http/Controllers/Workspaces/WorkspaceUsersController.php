@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Workspaces\RemoveUserFromWorkspace;
+use App\Services\Workspaces\WorkspaceAccess;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +25,17 @@ class WorkspaceUsersController extends Controller
 
     public function index(Request $request): ViewContract
     {
+        $actor = $request->user();
+        abort_unless(WorkspaceAccess::canManage($actor), 404);
+        $workspace = $actor->currentWorkspace();
+        $invites = $actor->ownsCurrentWorkspace() && $request->query('view') === 'invitations';
+        $users = $invites ? null : DB::table('workspace_users as w')->join('users as u','u.id','w.user_id')
+            ->where('w.workspace_id',$workspace->id)->orderByRaw('case when u.id = ? then 0 else 1 end',[$workspace->owner_id])
+            ->orderBy('u.name')->orderBy('u.id')
+            ->paginate(50,['u.id','u.name','u.email','w.role','w.workspace_admin','w.automation_manager']);
         return view('users.index', [
-            'users' => $request->user()->currentWorkspace->users,
-            'invitations' => $request->user()->currentWorkspace->invitations,
+            'users' => $users, 'workspace' => $workspace,
+            'invitations' => $invites ? $workspace->invitations : collect(),
         ]);
     }
 
@@ -45,7 +55,7 @@ class WorkspaceUsersController extends Controller
 
         $workspace = $requestUser->currentWorkspace();
 
-        $user = User::find($userId);
+        $user = $workspace->users()->whereKey($userId)->firstOrFail();
 
         $this->removeUserFromWorkspace->handle($user, $workspace);
 
