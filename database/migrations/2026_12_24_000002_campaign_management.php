@@ -38,7 +38,7 @@ return new class extends Migration {
             $table->index(['workspace_id', 'campaign_id', 'id']);
         });
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION snapshot_campaign_draft_change() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION snapshot_campaign_draft_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.status_id = 1 AND NEW.status_id = 1 AND (
         OLD.name IS DISTINCT FROM NEW.name OR OLD.subject IS DISTINCT FROM NEW.subject OR

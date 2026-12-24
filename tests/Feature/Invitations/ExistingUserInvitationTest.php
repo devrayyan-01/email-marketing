@@ -35,7 +35,8 @@ class ExistingUserInvitationTest extends TestCase
 
         // when
         $response = $this->actingAs($user)
-            ->get(route('workspaces.index'));
+            ->get(route('workspaces.index', ['view' => 'invitations']))
+            ->assertOk();
 
         // then
         $response->assertSee($newWorkspace->name);
@@ -65,7 +66,8 @@ class ExistingUserInvitationTest extends TestCase
 
         // when
         $response = $this->actingAs($user)
-            ->get(route('workspaces.index'));
+            ->get(route('workspaces.index', ['view' => 'invitations']))
+            ->assertOk();
 
         // then
         $response->assertDontSee($newWorkspace->name);

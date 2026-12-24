@@ -14,7 +14,7 @@ return new class extends Migration {
 
         // A bulk list edit needs one refresh per affected workspace, not per lead.
         DB::unprepared(<<<'SQL'
-            CREATE FUNCTION workspace_list_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_list_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE wid bigint;
             BEGIN
                 FOR wid IN

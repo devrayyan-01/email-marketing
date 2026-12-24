@@ -23,7 +23,7 @@ CREATE TABLE journey_tag_changes (
     PRIMARY KEY (workspace_id, subscriber_id, tag, event_type)
 );
 CREATE INDEX journey_tag_time ON journey_tag_changes (workspace_id,tag,event_type,occurred_at);
-CREATE FUNCTION capture_journey_tags() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION capture_journey_tags() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE previous jsonb := '[]';
 BEGIN
     IF TG_OP='UPDATE' THEN previous := OLD.labels; END IF;

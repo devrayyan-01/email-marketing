@@ -6,6 +6,10 @@ updated: 2026-12-24
 
 # Email Marketing Current State
 
+## 2026-12-24 Laravel CI repair
+
+Reproduced missing workspace assets, repeated Postgres function creation after db:wipe and an obsolete invitation URL. The isolated PHP 8.4 and PostgreSQL 16 suite passed 46 tests with 146 assertions. CI builds the live asset, checks each PHP version independently and resolves compatible Symfony packages for 8.3 only. The Docker lock remains unchanged. Check the hosted matrix after pushing. A separate dependency update is needed for Composer audit findings.
+
 ## 2026-12-24 Consolidated navigation
 
 Both local instances passed browser checks for 17 owner-visible report destinations, campaign List and Calendar, lead List and Board, and Messages. One campaign report now has 12 metrics, email previews and delivery history. Edge checked the 1,501-message QA fixture, CSV export, cross-workspace isolation and the campaign detail flow. Transactional checks covered folder assignment, calendar filters, archive guards, CRM stage and subscription filters, planning labels and send protection. See [handoff](../docs/marketing-system-handoff.md) and [QA notes](../docs/qa-external-readiness.md). Keep provider access and live sending off until the separate VPS and pilot are verified.

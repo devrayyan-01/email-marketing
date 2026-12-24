@@ -42,7 +42,7 @@ return new class extends Migration {
         }
 
         DB::unprepared(<<<'SQL'
-            CREATE FUNCTION workspace_record_bump(wid bigint) RETURNS void LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_record_bump(wid bigint) RETURNS void LANGUAGE plpgsql AS $$
             BEGIN
                 IF wid IS NULL THEN RETURN; END IF;
                 INSERT INTO workspace_activity (workspace_id, revision) VALUES (wid, 1)
@@ -50,7 +50,7 @@ return new class extends Migration {
                 PERFORM pg_notify('workspace_activity_changed', wid::text);
             END $$;
 
-            CREATE FUNCTION workspace_record_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_record_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF TG_OP = 'UPDATE' THEN
                     IF OLD IS NOT DISTINCT FROM NEW THEN RETURN NULL; END IF;
@@ -62,7 +62,7 @@ return new class extends Migration {
                 RETURN NULL;
             END $$;
 
-            CREATE FUNCTION workspace_relation_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_relation_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE old_workspace bigint; new_workspace bigint; foreign_id bigint;
             BEGIN
                 IF TG_OP = 'UPDATE' THEN
@@ -85,7 +85,7 @@ return new class extends Migration {
                 RETURN NULL;
             END $$;
 
-            CREATE FUNCTION workspace_profile_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_profile_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE wid bigint;
             BEGIN
                 IF OLD.name IS NOT DISTINCT FROM NEW.name
@@ -98,7 +98,7 @@ return new class extends Migration {
                 RETURN NULL;
             END $$;
 
-            CREATE FUNCTION workspace_settings_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_settings_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF OLD.name IS DISTINCT FROM NEW.name
                     OR OLD.campaign_review_required IS DISTINCT FROM NEW.campaign_review_required THEN
@@ -108,7 +108,7 @@ return new class extends Migration {
             END $$;
 
             -- Outreach shows the shared daily sending quota to every workspace.
-            CREATE FUNCTION workspace_daily_usage_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_daily_usage_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE wid bigint; today_utc date := (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date;
             BEGIN
                 IF TG_OP = 'INSERT' THEN
@@ -125,7 +125,7 @@ return new class extends Migration {
                 RETURN NULL;
             END $$;
 
-            CREATE FUNCTION workspace_membership_revocation_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION workspace_membership_revocation_changed() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF TG_OP = 'DELETE' THEN
                     INSERT INTO workspace_member_revocations (workspace_id, user_id)

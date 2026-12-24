@@ -26,11 +26,11 @@ If you would like to add SendPortal to an existing application, please follow th
 If you are upgrading from SendPortal V3, please follow the [upgrade guide](https://sendportal.io/docs/v4/getting-started/upgrade-guide).
 
 ## Requirements
-SendPortal V4 requires:
+This marketing workspace uses the following runtime.
 
-- PHP 8.3+
+- PHP 8.4.1+ for the committed lock file (CI also resolves compatible dependencies on PHP 8.3)
 - Laravel 13
-- MySQL (≥ 5.7) or PostgreSQL (≥ 10)
+- PostgreSQL 16 for workspace notifications, trigger functions and partial indexes. The upstream MySQL schema cannot run these migrations.
 
 If you are on PHP 8.2 or Laravel 10/11, please use [SendPortal V3](https://github.com/mettle/sendportal/releases/tag/v3.0.0)
 
