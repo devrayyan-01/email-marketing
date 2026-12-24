@@ -6,6 +6,12 @@ updated: 2026-12-24
 
 # Email Marketing Current State
 
+## 2026-12-24 Hostinger preparation
+
+The existing plan includes web hosting, domain and email only. See [Hostinger setup](../docs/hostinger-setup.md). The Docker and PostgreSQL app needs a separate VPS. infra/prepare_vps.py defaults to a configuration check. Its explicit install path starts only private services. Hostinger Email and Titan mailbox suggestions are available on both local previews. Keep live sending off pending a provider permitting the intended messages and verified authentication, feedback and reply handling.
+
+The Compose dry run, mocked installer guards, private Docker startup rehearsal and simulated SMTP checks passed. Both local Edge previews passed mailbox and navigation checks. No VPS was provisioned, DNS changed, provider connected or real message sent.
+
 ## 2026-12-24 pipeline and automation layouts
 
 Sales pipeline pages each stage independently, 30 leads at a time. Search uses name, company and address. Manage leads keeps selections through live updates. The automation editor shares the app heading and fits the available height. Optional settings are under Schedule & goal.

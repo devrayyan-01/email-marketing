@@ -11,7 +11,15 @@
         @endif
         <p class="text-muted">Saving records settings only. Verify the connection and domain before sending. Limits start at 25%, increase to 50% after seven days and reach 100% after fourteen.</p>
         <form class="wb-page-fields" method="post" action="{{ route('mailboxes.store') }}">@csrf
-            <div class="form-group"><label for="provider">Provider</label><select id="provider" name="provider" class="form-control" required>@foreach ($providers as $key => $name)<option value="{{ $key }}" @selected(old('provider') === $key)>{{ $name }}</option>@endforeach</select></div>
+            <div class="form-group">
+                <label for="provider">Provider</label>
+                <select id="provider" name="provider" class="form-control" required aria-describedby="provider-settings">
+                    @foreach ($providers as $key => $name)
+                        <option value="{{ $key }}" @selected(old('provider') === $key)>{{ $name }}</option>
+                    @endforeach
+                </select>
+                <small class="form-text text-muted" id="provider-settings" aria-live="polite" hidden></small>
+            </div>
             <div class="form-group"><label for="email_service_id">Workspace SMTP service</label><select id="email_service_id" name="email_service_id" class="form-control" required><option value="">Select a configured service</option>@foreach ($services as $service)<option value="{{ $service->id }}" @selected(old('email_service_id') == $service->id)>{{ $service->name }}</option>@endforeach</select></div>
             <div class="form-group"><label for="address">Sender address</label><input id="address" name="address" type="email" class="form-control" value="{{ old('address') }}" required></div>
             <div class="form-group"><label for="label">Label</label><input id="label" name="label" class="form-control" value="{{ old('label') }}" required maxlength="120"></div>
@@ -26,3 +34,26 @@
     </section>
 </div>
 @endsection
+@push('js')
+<script>
+(() => {
+    const provider = document.querySelector('#provider');
+    const host = document.querySelector('#imap_host');
+    const hint = document.querySelector('#provider-settings');
+    const domains = {hostinger:'hostinger.com', titan:'titan.email'};
+    let suggested = '';
+    function update() {
+        const domain = domains[provider.value];
+        const next = domain ? 'imap.' + domain : '';
+        if (!host.value || host.value === suggested) host.value = next;
+        suggested = next;
+        hint.hidden = !domain;
+        hint.textContent = domain
+            ? 'For outgoing mail through this provider, use smtp.' + domain + ' on port 465 with SMTPS and your full email address under All services.'
+            : '';
+    }
+    provider.addEventListener('change', update);
+    update();
+})();
+</script>
+@endpush

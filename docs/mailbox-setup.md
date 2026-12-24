@@ -1,5 +1,7 @@
 # Mailbox setup and your first campaign
 
+If your website includes a Hostinger or Titan mailbox, use the [Hostinger setup and first live campaign guide](hostinger-setup.md).
+
 Connect a business inbox, test delivery and launch an opt-in newsletter with the Email Marketing app.
 
 **Start in preview mode.** The current installation captures email in Mailpit. A message there proves the app generated it. Only a test received in a separate, real inbox proves external delivery.

@@ -18,6 +18,7 @@ use Sendportal\Base\Facades\Sendportal;
 final class MailboxController extends Controller
 {
     public const PROVIDERS = ['gmail' => 'Gmail / Google Workspace', 'microsoft' => 'Microsoft 365',
+        'hostinger' => 'Hostinger Email', 'titan' => 'Titan Email',
         'custom' => 'Custom SMTP / IMAP', 'ses' => 'Amazon SES', 'sendgrid' => 'SendGrid',
         'mailgun' => 'Mailgun', 'brevo' => 'Brevo', 'postmark' => 'Postmark'];
 

@@ -1,5 +1,7 @@
 # Connecting a provider when you are ready
 
+For Hostinger, begin with the [VPS and mailbox checklist](hostinger-setup.md). If you used the private installer, skip the initialization commands in section 1 and keep the generated keys.
+
 **Current state** — The local app and QA capture mail internally. The external profile starts with sending disabled. The steps below are for a later deployment on a dedicated Linux host. Preparing these files does not authorize or start a campaign.
 
 ## Choose a connection

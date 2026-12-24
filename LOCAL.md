@@ -2,6 +2,8 @@
 
 **External deployments** use [Connecting a provider](docs/external-delivery.md). This page describes the isolated local stack. The public profile has separate volumes, restricted SMTP, per-workspace keys, permission records and different event identifiers.
 
+**Using Hostinger?** Start with the [Hostinger setup and go-live checklist](docs/hostinger-setup.md). It covers the existing website, domain, mailbox and dedicated VPS.
+
 For business email, see [Mailbox setup and your first campaign](docs/mailbox-setup.md) or [download the PDF](docs/mailbox-setup.pdf). The guide separates local practice from the setup required for external delivery.
 
 With Docker Desktop running in Linux container mode, open PowerShell in this project and run:

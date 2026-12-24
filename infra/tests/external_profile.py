@@ -6,6 +6,15 @@ import tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
+check = [sys.executable, str(root/'infra/prepare_vps.py')]
+for host, address in [('localhost', 'owner@sender.org'), ('https://app.sender.org','owner@sender.org'),
+                      ('campaigns.example.com','owner@sender.org'), ('campaigns.sender.org','owner@example.test')]:
+    assert subprocess.run(check+[host, address], capture_output=True).returncode == 2
+result = subprocess.run(check+['campaigns.sender.org', 'owner@sender.org'], check=True,
+                        capture_output=True, text=True)
+assert 'No services started' in result.stdout
+assert 'DB_PASSWORD' not in result.stdout and 'APP_KEY' not in result.stdout
+print('PASS VPS configuration dry run and example address rejection')
 with tempfile.TemporaryDirectory() as work:
     config = Path(work) / 'config'
     command = [sys.executable, str(root/'infra/prepare_external.py'), str(config),
