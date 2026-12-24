@@ -16,6 +16,7 @@ Route::get('/local-preview-access', function (Request $request) {
 });
 
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->group(function () {
+    Route::view('/reports', 'workbench.reports')->name('reports.index');
     foreach (array_keys(\App\Http\Controllers\RecordSelectionController::PAGES) as $section) {
         if ($section === 'outreach') continue;
         $prefix = $section === 'replies' ? 'replies' : 'sendportal.'.$section;

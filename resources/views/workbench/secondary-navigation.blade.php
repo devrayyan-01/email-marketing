@@ -1,10 +1,10 @@
 @php
     $tableKey = \App\Support\TableViews::active();
     $defaultTableKey = array_key_first(\App\Support\TableViews::pages());
-    $reportDays = $days ?? $filters['days'] ?? 30;
     $sections = [
-        'dashboard' => ['Dashboard', ['sendportal.dashboard', 'activity.reports', 'dashboard.records'], [['Overview', 'sendportal.dashboard'], ['Campaign history', 'activity.reports'], ['Records', 'dashboard.records'], ['Completed campaigns', 'sendportal.campaigns.sent'], ['All leads','sendportal.subscribers.index']]],
-        'analytics' => ['Analytics', ['activity.show','activity.forms','activity.campaigns','activity.trend','activity.insights.*'], [['Overview', 'activity.show'], ['Daily email activity', 'activity.trend', ['days' => $reportDays]], ['Form conversion', 'activity.forms', ['days' => $reportDays]], ['Campaign comparison', 'activity.campaigns', ['days' => $reportDays]]]],
+        'reports' => ['Reports', ['reports.index'], []],
+        'dashboard' => ['Dashboard', ['sendportal.dashboard'], [['Overview', 'sendportal.dashboard'], ['Completed campaigns', 'sendportal.campaigns.sent'], ['All leads','sendportal.subscribers.index']]],
+        'analytics' => ['Analytics', ['activity.show'], [['Overview', 'activity.show']]],
         'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
         'subscribers' => ['Leads', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All leads', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
@@ -23,6 +23,7 @@
     foreach ($sections as $sectionKey => $definition) {
         if (request()->routeIs(...$definition[1])) { $section = $sectionKey; break; }
     }
+    if ($isReportPage) $section = 'reports';
     $section ??= 'account';
     [$secondaryTitle, , $browseLinks] = $sections[$section];
     $contextLinks = [];
@@ -40,7 +41,8 @@
     $id = $routeId('id', 'campaign', 'template', 'subscriber', 'message', 'reply', 'sequence');
     $chooseRoute = (in_array($section, ['replies', 'outreach'], true) ? $section : 'sendportal.'.$section).'.choose';
     foreach ($pages as $page => [$label, $target]) {
-        $useRecord = $id && !($section === 'campaigns' && $page !== 'status' && isset($campaign) && $campaign->draft);
+        if ($section === 'campaigns' && $page !== 'status') continue;
+        $useRecord = $id;
         $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
     }
     if ($section === 'services' && $isOwner) {
@@ -65,7 +67,6 @@
     if ($section === 'automations' && $id) {
         $browseLinks[0][3][] = ['Edit journey', 'automations.edit', [$id]];
         $browseLinks[0][3][] = ['Simulation','automations.simulate',[$id]];
-        $browseLinks[0][3][] = ['Step results', 'automations.results', [$id]];
         $history = $routeId('run');
         $browseLinks[0][3][] = ['Automation runs', 'automations.runs', [$id],
             $history ? [['Execution history','automations.history',[$id,$history]]] : []];
@@ -83,13 +84,12 @@
         $sequencePage = $id ? 'outreach.sequences.show' : 'outreach.choose';
         $sequenceArgs = $id ? [$id] : ['page'=>'details'];
         $stepLinks = [];
-        foreach (['recipients'=>'Recipients', 'performance'=>'Step performance', 'replies'=>'Replies'] as $key=>$title) {
+        foreach (['recipients'=>'Recipients', 'replies'=>'Replies'] as $key=>$title) {
             $stepLinks[] = [$title, $sequencePage, $sequenceArgs + ['view'=>$key]];
         }
         $browseLinks = [
             ['Follow-up sequences','outreach.index',[], [['Messages and timing',$sequencePage,$sequenceArgs,$stepLinks]]],
             ['Sender profiles','outreach.index',['view'=>'senders']],
-            ['Delivery and reply activity','outreach.index',['view'=>'activity']],
         ];
         $contextLinks = [];
     } elseif ($section === 'templates') {
@@ -109,22 +109,14 @@
     } elseif ($section === 'account') {
         $browseLinks[1][3] = [['Invitations','workspaces.index',['view'=>'invitations']]];
     }
-    if ($section === 'analytics') {
-        $insights = [];
-        foreach (\App\Http\Controllers\InsightsController::PAGES as $key=>$label) {
-            if ($key === 'funnel' || (!$isOwner && in_array($key,['revenue','saved']))) continue;
-            $insights[] = [$label,'activity.insights.'.$key,request()->only('from','to')];
-        }
-        $browseLinks[] = ['Marketing funnel','activity.insights.funnel',request()->only('from','to'),$insights];
+    if ($section === 'reports') {
+        $browseLinks = [['All reports', 'reports.index'], ...\App\Support\ReportNavigation::tree()];
     }
     $onlyCurrentPage = count($browseLinks) === 1 && empty($browseLinks[0][3]) && !$contextLinks && request()->routeIs($browseLinks[0][1]);
     // Page nodes contain the pages reached from them. Forms stay on the owning page.
-    if (in_array($section, ['dashboard', 'analytics'], true)) {
+    if ($section === 'dashboard') {
         $browseLinks[0][3] = array_splice($browseLinks, 1);
     } elseif ($section === 'campaigns') {
-        $report = $contextLinks['report'];
-        $report[3] = array_diff_key($contextLinks, array_flip(['status', 'report']));
-        $browseLinks[1][3] = [$report];
         array_splice($browseLinks,1,0,[
             ['Scheduled campaigns','sendportal.campaigns.tools.scheduled'],
             ['Active campaigns','sendportal.campaigns.tools.active'],

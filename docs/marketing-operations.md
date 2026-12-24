@@ -27,7 +27,7 @@ The health page checks database and cache access, worker and scheduler heartbeat
 ## Reporting
 
 - Open a sent campaign for sent emails and message detail. Select other report pages from the sidebar, or export the campaign CSV for its message-level results.
-- In **Analytics**, select a UTC date range. The marketing funnel uses messages sent in that range. Confirmed form signups and recorded conversions are counted separately. A signup alone never establishes a purchase.
+- In **Reports > Marketing funnel**, select a UTC date range. The marketing funnel uses messages sent in that range. Confirmed form signups and recorded conversions are counted separately. A signup alone never establishes a purchase.
 - Enter conversion amounts under Revenue attribution and campaign costs in Campaign performance. Use one currency. ROI requires a positive cost and a value for every purchase. Select the full campaign period to compare total spend and revenue.
 - Use engagement by send time, audience cohorts, mailbox and domain reports and journey results to compare outcomes. Time recommendations require at least ten messages in a time slot and one click.
 - Owners can save a snapshot. The scheduler checks for the last complete week and month daily at 00:15 UTC. Snapshots remain in the app. Reopening current data may include later events. Run `php artisan marketing:reports` to check the most recent periods manually.

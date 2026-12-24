@@ -1,6 +1,7 @@
 @php
     $paths = [
         'th-large' => 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+        'report' => 'M5 2h9l5 5v15H5z M14 2v6h5 M9 18v-3 M12 18v-7 M15 18v-5',
         'signal' => 'M2 12h5l3-8 4 16 3-8h5',
         'paper-plane' => 'M21 3 3 10l7 3 3 8 8-18z M10 13 21 3',
         'pen-nib' => 'm14 5 5 5 M4 20l5-1 12-12a2 2 0 0 0-5-5L4 15z',

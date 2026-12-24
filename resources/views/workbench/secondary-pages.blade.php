@@ -14,7 +14,7 @@
             }
             $current = request()->routeIs($name)
                 && ($tableKey === null || $tableKey === ($parameters['view'] ?? $defaultTableKey))
-                && ($name !== $chooseRoute || request()->route('page') === $parameters['page']);
+                && (!isset($parameters['page']) || request()->route('page') === $parameters['page']);
         @endphp
         @if(Route::has($name))
             <li>
@@ -23,7 +23,7 @@
                     <span>{{ $label }}</span>
                 </a>
                 @if($children)
-                    <details class="wb-tree-branch" open>
+                    <details class="wb-tree-branch" @if($section !== 'reports' || $current || request()->routeIs(...array_column($children, 1))) open @endif>
                         <summary aria-label="Subpages of {{ $label }}"></summary>
                         @include('workbench.secondary-pages', ['items' => $children])
                     </details>

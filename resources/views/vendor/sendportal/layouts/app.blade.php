@@ -25,6 +25,7 @@
     $links = [
         ['Dashboard', 'sendportal.dashboard', 'sendportal.dashboard', 'th-large'],
         ['Analytics', 'activity.show', 'activity.*', 'signal'],
+        ['Reports', 'reports.index', 'reports.*', 'report'],
         ['Campaigns', 'sendportal.campaigns.index', 'sendportal.campaigns.*', 'paper-plane'],
         ['Templates', 'sendportal.templates.index', 'sendportal.templates.*', 'clone'],
         ['Leads', 'sendportal.subscribers.index', 'sendportal.subscribers.*', 'user-friends'],
@@ -49,7 +50,7 @@
     }
     $title = $workspace?->name ?? __('Workspace');
     $isDashboard = request()->routeIs('sendportal.dashboard');
-    $isDashboardReport = request()->routeIs('activity.reports', 'dashboard.records');
+    $isReportPage = \App\Support\ReportNavigation::active();
     $parentRoute = 'sendportal.dashboard';
     foreach (array_merge($links, $settings) as [, $index, $pattern]) {
         if (!request()->routeIs($index) && request()->routeIs($pattern)) $parentRoute = $index;
@@ -58,7 +59,7 @@
     if (request()->routeIs('sendportal.tags.*')) $parentRoute = 'sendportal.subscribers.index';
     if (request()->routeIs('profile.edit', 'profile.password.*')) $parentRoute = 'profile.show';
     if (request()->routeIs('workspaces.edit')) $parentRoute = 'workspaces.index';
-    if ($isDashboardReport) $parentRoute = 'sendportal.dashboard';
+    if ($isReportPage && !request()->routeIs('reports.index')) $parentRoute = 'reports.index';
 @endphp
 <script>document.body.classList.add('mail-workbench');</script>
 <div class="mail-workbench" data-workbench data-workspace-directory="{{ route('workspaces.index') }}">
@@ -82,8 +83,8 @@
                     <div class="wb-nav-group">
                         @foreach ($group as [$label, $name, $pattern, $icon])
                             @php
-                                $active = $isDashboardReport
-                                    ? $name === 'sendportal.dashboard'
+                                $active = $isReportPage
+                                    ? $name === 'reports.index'
                                     : request()->routeIs($pattern)
                                         || ($name === 'sendportal.email_services.index' && request()->routeIs('mailboxes.*'))
                                         || ($name === 'sendportal.campaigns.index' && request()->routeIs('editor.*'))

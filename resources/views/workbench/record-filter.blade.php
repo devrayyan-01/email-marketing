@@ -15,7 +15,7 @@
             @endphp
             <details class="wb-filter-menu wb-menu wb-record-picker" data-record-picker="{{ route($prefix.'.choose', ['page' => $page] + request()->only('view')) }}">
                 <summary>
-                    <span class="wb-picker-label">{{ __(ucfirst($noun)) }}</span>
+                    <span class="wb-picker-label">{{ $section === 'journeys' ? 'Journey' : __(ucfirst($noun)) }}</span>
                     <strong>{{ $record->{$field} ?: ucfirst($noun).' #'.$record->id }}</strong>
                     <i class="fas fa-chevron-down" aria-hidden="true"></i>
                 </summary>

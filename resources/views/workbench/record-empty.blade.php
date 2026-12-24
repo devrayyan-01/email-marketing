@@ -16,6 +16,7 @@
     @else
         @php
             [$name, $route] = match ($noun) {
+                'flow' => ['Automations', 'automations.index'],
                 'campaign' => ['Campaigns', 'sendportal.campaigns.index'],
                 'subscriber' => ['Leads', 'sendportal.subscribers.index'],
                 'template' => ['Templates', 'sendportal.templates.index'],

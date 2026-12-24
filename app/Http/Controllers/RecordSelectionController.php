@@ -9,6 +9,7 @@ use Sendportal\Base\Models\Campaign;
 final class RecordSelectionController extends Controller
 {
     public const SOURCES = [
+        'journeys' => ['automations', 'name', 'flow'],
         'outreach' => ['outreach_sequences', 'name', 'sequence'],
         'campaigns' => ['sendportal_campaigns', 'name', 'campaign'],
         'templates' => ['sendportal_templates', 'name', 'template'],
@@ -26,6 +27,7 @@ final class RecordSelectionController extends Controller
 
     // These are also the stable destinations in the secondary navigation.
     public const PAGES = [
+        'journeys' => ['results' => ['Step results', 'automations.results']],
         'outreach' => ['details' => ['Follow-up sequence', 'outreach.sequences.show']],
         'campaigns' => [
             'status' => ['Campaign status', 'sendportal.campaigns.status'],
@@ -61,6 +63,10 @@ final class RecordSelectionController extends Controller
         [$table, $column, $noun] = self::SOURCES[$section];
         $query = DB::table($table)->where('workspace_id', $workspace);
         if ($section === 'campaigns' && $page !== 'status') $query->where('status_id', '<>', 1);
+        if ($section === 'journeys') {
+            abort_unless(AutomationController::allowed($request->user()), 403);
+            $query->where('is_template', false);
+        }
         if ($section === 'replies') $query->where('event_type', 'reply');
         $search = $request->validate(['q' => 'nullable|string|max:255'])['q'] ?? '';
         if ($search !== '') $query->where($column, 'ilike', '%'.addcslashes($search, '\\%_').'%');

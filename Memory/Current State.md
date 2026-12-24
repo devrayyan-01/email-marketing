@@ -6,6 +6,10 @@ updated: 2026-12-24
 
 # Email Marketing Current State
 
+## 2026-12-24 Reports directory
+
+Reports has a main sidebar tab with a searchable directory. QA Edge tested its 28 destinations and active navigation, including context links and roles scoped by the server. Next, consolidate campaign views and retain legacy links.
+
 ## 2026-12-24 Canvas and delivery checks
 
 Both local previews have the full journey canvas, Start from scratch, folder and document icons, and expanded provider choices. External campaign SMTP now requires confirmed authentication. The external profile bounds worker resources. [Readiness checks](../docs/qa-external-readiness.md) records the Edge runs, 25 PHP checks, local two-message Mailpit sequence and isolated recovery checks. Real provider testing and VPS deployment remain pending. No external mail was enabled.

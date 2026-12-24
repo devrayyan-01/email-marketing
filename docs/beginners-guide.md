@@ -18,7 +18,7 @@ Begin with a small internal list. Build the email, preview its recipients and co
 
 1. Open [the local dashboard](https://localhost:8443) and sign in with your account.
 2. Read the current workspace name in the header. If you belong to more than one, open the workspace switcher and choose the correct one.
-3. Use the main sidebar to open Dashboard, Analytics, Campaigns, Leads, Audience, Templates, Outreach, Notifications and account settings. The second sidebar shows pages within the selected area. On a phone, open the navigation drawer first.
+3. Use the main sidebar to open Dashboard, Analytics, Reports, Campaigns, Leads, Audience, Templates, Outreach, Notifications and account settings. The second sidebar shows pages within the selected area. On a phone, open the navigation drawer first.
 4. If you own the workspace and need another one, open Workspaces and choose **Add workspace**. Give it a name that clearly identifies the business or client.
 
 The Dashboard is the home page. Its charts and cards open the underlying records. **Records** collects message and lead records in one place. Use page search, **Filters** and the numbered pages when a list is long. A collapsed sidebar shows the name of an icon when you hover over it or focus it with a keyboard.
@@ -105,7 +105,7 @@ External delivery and provider feedback have not been launched on this installat
 
 ## 10. Build automated follow-ups in Outreach
 
-Open **Outreach**, then **Follow-up sequences** and choose **Create sequence**. Give it a clear name. Open the sequence and work through **Messages and timing**, **Recipients**, **Step performance** and **Replies**.
+Open **Outreach**, then **Follow-up sequences** and choose **Create sequence**. Give it a clear name. Open the sequence and work through **Messages and timing**, **Recipients** and **Replies**. For results, open **Reports > Step performance**.
 
 1. Under **Messages and timing**, choose **Add step** to write the first email. Choose a sender, subject, content and delay. You can also choose **Use existing email**.
 2. Add further steps in order. The first delay starts when a lead enrolls. Later delays start after the previous email is sent.
@@ -119,7 +119,7 @@ On an unused step of a paused sequence, **Timing & rule** can change its delay a
 
 Open **Replies** to read inbound events attributed to messages in the current workspace. Open a reply for its details and related original message when available. The list shows the newest replies first and updates with the workspace event stream. A Demo or empty example is only guidance. Real mailbox replies require an inbound provider connection, which is not yet configured for this local installation.
 
-In **Outreach > Step performance**, read these columns separately. **Campaign report > Recipients** shows when each result was first recorded for an email.
+In **Reports > Step performance**, read these columns separately. **Campaign report > Recipients** shows when each result was first recorded for an email.
 
 - **Confirmed signups** counts an email once when its recipient follows a link to this app's signup form and confirms with the same address. Copy the full public form URL into your email button. Direct visits, pending requests and older links without tracking stay outside this count.
 - **Converted** counts an email once when a connected service reports a conversion for that message. For purchase tracking, configure your store integration to report completed orders. A signup alone leaves the purchase follow-up unchanged. Without provider feedback, a zero means no event was recorded.
@@ -127,6 +127,8 @@ In **Outreach > Step performance**, read these columns separately. **Campaign re
 One person can appear in both columns. Keep the counts separate.
 
 ## 12. Understand Dashboard, Analytics and reports
+
+Open **Reports** in the main sidebar. Search by report name or section and choose **Open**. The folder icon expands into related reports using the chevron. Under **Campaign report**, choose a campaign once to explore its messages, recipients, outcomes and activity. Use **Step results** for an automation journey and **Step performance** for an outreach sequence. The reports you can open depend on your workspace role.
 
 The **Dashboard** shows recent performance and leads for the current workspace. Click a metric, chart mark or message outcome to open the corresponding **Records** view. The country map uses the country stored on lead records. It does not track a person's live location. **Campaign reports** provides historical campaign views.
 
