@@ -9,14 +9,11 @@
 .campaign-switch,.campaign-switch form {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
 .campaign-switch {justify-content:space-between;margin-block:1rem;gap:.85rem}
 .campaign-switch .form-control {width:auto;max-width:13rem}
-.campaign-insights summary {font-size:.875rem;color:var(--ui-muted);cursor:pointer;margin-bottom:.75rem;width:fit-content}
 .campaign-stages nav {max-width:100%}
-.campaign-workbench .campaign-page-top {align-items:center;justify-content:flex-end;margin-top:0;gap:0}
-.campaign-insights {margin-bottom:.25rem}
 @media(max-width:40rem){.campaign-switch {margin-block:.6rem}.campaign-switch nav a {padding:.48rem .65rem}.campaign-stages nav {gap:.22rem}.campaign-stages nav a {font-size:.8rem;padding:.4rem .48rem}}
 </style>
 @endpush
-<div class="campaign-switch">
+<div class="campaign-switch wb-action-group">
     <nav class="wb-view-switch" aria-label="Campaign view">
         <a href="{{ route('sendportal.campaigns.index', $selection + ['tab'=>$current]) }}" @unless($calendar) aria-current="page" @endunless><i class="fas fa-list" aria-hidden="true"></i> List</a>
         <a data-calendar-switch href="{{ route('sendportal.campaigns.index', $selection + ['view'=>'calendar','tab'=>$current]) }}" @if($calendar) aria-current="page" @endif><i class="far fa-calendar-alt" aria-hidden="true"></i> Calendar</a>
@@ -42,6 +39,12 @@
         <noscript><button class="btn btn-light">Apply</button></noscript>
         <a href="#new-campaign-folder" class="btn btn-light wb-form-launch" data-form-title="New folder" aria-haspopup="dialog">New folder</a>
     </form>
+    @unless($calendar)
+        <div class="campaign-page-actions wb-action-group">
+            <a class="campaign-editor-link btn btn-light" href="{{ route('editor.index') }}"><i class="fas fa-pen-nib" aria-hidden="true"></i> Campaign editor</a>
+            <a class="campaign-new-link btn btn-primary" href="{{ route('sendportal.campaigns.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New campaign</a>
+        </div>
+    @endunless
     <details data-form-section id="new-campaign-folder">
         <summary>New folder</summary>
         <form class="wb-sequence-form" method="post" action="{{ route('sendportal.campaigns.tools.folders.create') }}">

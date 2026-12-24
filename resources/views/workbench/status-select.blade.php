@@ -3,5 +3,5 @@
         <option value="">Unassigned</option>
         @foreach($workflowStatuses as $id=>$name)<option value="{{ $id }}" @selected($record->workflow_status_id==$id)>{{ $name }}</option>@endforeach
     </select>
-    <noscript><button class="btn btn-sm btn-light">Save status</button></noscript>
+    @unless($fallback ?? false)<noscript>@endunless<button class="btn btn-sm btn-light">Save status</button>@unless($fallback ?? false)</noscript>@endunless
 </form>

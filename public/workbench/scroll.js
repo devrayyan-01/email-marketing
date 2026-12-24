@@ -90,6 +90,7 @@
         }
 
         function setTargets(next) {
+            if (!next.x && !next.y && !targets.x && !targets.y) return;
             for (const axis of ['x', 'y']) {
                 const prior = targets[axis];
                 const current = next[axis] || null;
@@ -259,7 +260,9 @@
             if (!drag) setTargets({});
         });
         document.addEventListener('focusin', event => inspect(event.target));
-        document.addEventListener('scroll', schedule, true);
+        document.addEventListener('scroll', () => {
+            if (targets.x || targets.y) schedule();
+        }, {capture:true, passive:true});
         window.addEventListener('resize', schedule);
         window.addEventListener('blur', () => { stopDrag(); setTargets({ x: null, y: null }); });
         finePointer.addEventListener('change', mode);

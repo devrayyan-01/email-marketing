@@ -127,8 +127,10 @@
         if (link.bottom > bounds.bottom) mainNav.scrollTop += link.bottom - bounds.bottom + 6;
         else if (link.top < bounds.top) mainNav.scrollTop += link.top - bounds.top - 6;
     }
-    new ResizeObserver(revealSection).observe(mainNav);
-    document.fonts.ready.then(revealSection);
+    // Reading geometry synchronously here forces layout before the table is prepared.
+    const navObserver = new ResizeObserver(revealSection);
+    navObserver.observe(mainNav);
+    document.fonts.ready.then(() => requestAnimationFrame(revealSection));
     mobile.addEventListener('change', () => {
         render();
         revealSection();

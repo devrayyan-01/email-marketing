@@ -2,6 +2,7 @@
 @section('title', 'Reports')
 @section('heading', 'Reports')
 @push('css')
+<link rel="stylesheet" href="{{ asset('workbench/dashboard-header.css') }}">
 <style>
 @media(max-width: 36rem) {
     .mail-workbench #workspace-main .wb-records table.wb-report-directory {table-layout:fixed;min-width:0;width:100%}

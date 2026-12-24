@@ -182,15 +182,15 @@
 .mail-workbench .wb-records tbody th[scope=row] {font-weight:550}
 .wb-row-identity {display:inline-flex;align-items:center;gap:.65rem;overflow-wrap:anywhere}
 .wb-row-avatar {display:inline-grid;flex:none;place-items:center;inline-size:1.75rem;block-size:1.75rem;border-radius:.5rem;background:var(--ui-soft);color:var(--ui-text);font-size:.7rem;font-weight:650}
-.mail-workbench .wb-records :is(.wb-kind,.campaign-type,.badge) {
+.mail-workbench #workspace-main :is(.wb-kind,.campaign-type,.badge):not(.btn *) {
     display:inline-flex;align-items:center;gap:.32rem;padding:.2rem .52rem;
     border-radius:99px;background:var(--ui-raised);color:var(--ui-text);
     border:1px solid var(--ui-line);font:500 .75rem/1.2 var(--wb-font);white-space:nowrap;
 }
-.wb-kind::before,.wb-records .badge::before {content:"";width:.38rem;height:.38rem;border-radius:50%;background:var(--ui-muted)}
-.wb-kind[data-kind=message]::before,.wb-records .badge-success::before {background:var(--ui-accent)}
-.wb-records .badge-danger::before {background:#d85b66}
-.wb-records .badge-warning::before {background:#c78d36}
+.wb-kind::before,#workspace-main .badge:not(.btn *)::before {content:"";width:.38rem;height:.38rem;border-radius:50%;background:var(--ui-muted)}
+.wb-kind[data-kind=message]::before,#workspace-main .badge-success:not(.btn *)::before {background:var(--ui-accent)}
+#workspace-main .badge-danger:not(.btn *)::before {background:#d85b66}
+#workspace-main .badge-warning:not(.btn *)::before {background:#c78d36}
 .wb-grid-tools {
     display:grid;grid-template-columns:minmax(0, min(17rem,60%)) auto minmax(max-content,1fr);
     align-items:center;gap:.45rem .65rem;margin:0 0 .75rem;min-width:0;
@@ -220,7 +220,7 @@
 .wb-view-options input {accent-color:var(--ui-accent)}
 .mail-workbench .wb-records .wb-column-hidden {display:none}
 .wb-records .dashboard-performance-table tr > :nth-child(n+3),
-.wb-records .campaign-table tr > :nth-child(n+4):nth-child(-n+7),
+.wb-records .campaign-table tr > :nth-child(n+5):nth-child(-n+8),
 .overview-table-panel[aria-labelledby="campaigns-title"] .overview-table tr > :nth-child(n+2):nth-child(-n+4) {
     text-align: right;
 }
@@ -378,6 +378,14 @@ tr[data-sent-message] {cursor:pointer}
 .wb-list-section .wb-records {width:100%;max-width:100%;overflow:auto}
 .wb-list-section .wb-demo-label {margin:0 0 0 .35rem;padding:.1rem .4rem;border-radius:.4rem;background:var(--ui-raised)}
 .wb-inline-actions {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.mail-workbench #workspace-main :is(.wb-inline-actions,.wb-action-group) > .btn {margin:0;line-height:1.25;text-align:center}
+.mail-workbench #workspace-main :is(.wb-performance-filters,.campaign-report-insights-body,.campaign-switch) .form-control {
+    min-height:var(--wb-action-height,2.4rem);font:500 var(--wb-control)/1.25 var(--wb-font);margin:0;
+}
+.mail-workbench #workspace-main .wb-records .wb-inline-actions > .btn {min-height:2rem;padding:.375rem .625rem;font-size:.8rem}
+.mail-workbench #workspace-main .wb-tags {align-items:center;gap:.35rem}
+.mail-workbench #workspace-main .wb-tag {line-height:1.35;min-height:1.55rem}
+
 .wb-inline-actions form {margin:0}
 .wb-records td :is(form.wb-inline-actions,.wb-inline-actions form):has(> .btn + .btn) {flex-wrap:nowrap}
 .wb-inline-actions .btn {margin:0}

@@ -2,6 +2,8 @@
 
 Updated 24 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
 
+[Remaining implementation and release checks](remaining-implementation.md)
+
 ## Current navigation
 
 - [Campaigns](https://localhost:19443/campaigns) has one list with stage filters, a folder selector and a calendar switch. Change planning labels and folders in a row. Select a campaign name to open details and review its progress. Old campaign tool links redirect to the matching filter or calendar.

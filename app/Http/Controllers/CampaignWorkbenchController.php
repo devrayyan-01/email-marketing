@@ -64,6 +64,11 @@ final class CampaignWorkbenchController extends CampaignsController
         return view('sendportal::campaigns.index', $this->viewData(request(), $this->tab(request())));
     }
 
+    public function performance(Request $request): View
+    {
+        return view('workbench.campaign-performance', $this->viewData($request, $this->tab($request), report: true));
+    }
+
     private function tab(Request $request): string
     {
         $tab = $request->query('tab');
@@ -110,7 +115,7 @@ final class CampaignWorkbenchController extends CampaignsController
         return (int) DB::table('workspace_activity')->where('workspace_id', $workspace->id)->value('revision');
     }
 
-    private function viewData(Request $request, string $tab, ?int $revision = null): array
+    private function viewData(Request $request, string $tab, ?int $revision = null, bool $report = false): array
     {
         $workspace = $request->user()->currentWorkspace();
         abort_unless($workspace, 403);
@@ -136,7 +141,7 @@ final class CampaignWorkbenchController extends CampaignsController
         // A change during the query must still cause a refresh on connection.
         $revision ??= $this->revision($workspace);
 
-        return app(CampaignWorkbench::class)->data((int) $workspace->id, $search, $days, $statuses, $path, $tab, $folder)
+        return app(CampaignWorkbench::class)->data((int) $workspace->id, $search, $days, $statuses, $path, $tab, $folder, $report)
             + [
                 'workspace' => $workspace,
                 'revision' => $revision,

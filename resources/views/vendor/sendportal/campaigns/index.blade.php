@@ -11,19 +11,13 @@
     $days = $days === 'all' ? 'all' : (in_array((int) $days, [7, 30, 90], true) ? (int) $days : 30);
 @endphp
 <div class="campaign-workbench" data-campaigns data-tab="{{ $tab }}">
-    <div class="campaign-page-top">
-        <div class="sr-only">
-            <span id="campaigns-live" data-initial-user="{{ auth()->id() }}" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
-                data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
-                data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'folder' => $folder, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}"
-                data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">
-                <small class="sr-only" id="campaigns-status" role="status">Connecting&hellip;</small>
-            </span>
-        </div>
-        <div class="campaign-page-actions">
-            <a class="campaign-editor-link" href="{{ route('editor.index') }}"><i class="fas fa-pen-nib" aria-hidden="true"></i> Campaign editor</a>
-            <a class="campaign-new-link" href="{{ route('sendportal.campaigns.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New campaign</a>
-        </div>
+    <div class="sr-only">
+        <span id="campaigns-live" data-initial-user="{{ auth()->id() }}" data-workspace="{{ $workspaceId }}" data-revision="{{ $revision ?? 0 }}"
+            data-channel="workspaces.{{ $workspaceId }}.users.{{ auth()->id() }}"
+            data-snapshot="{{ route('campaigns.live', ['workspace' => $workspaceId, 'tab' => $tab, 'folder' => $folder, 'q' => $search, 'status' => $statusFilter, 'days' => $days, 'page' => $campaigns->currentPage(), 'per_page' => $campaigns->perPage()]) }}"
+            data-key="{{ config('broadcasting.connections.reverb.key') }}" data-token="{{ csrf_token() }}">
+            <small class="sr-only" id="campaigns-status" role="status">Connecting&hellip;</small>
+        </span>
     </div>
     @include('workbench.campaign-switch')
     <form class="campaign-filters" id="campaign-filters" action="{{ route('sendportal.campaigns.index') }}" method="get" role="search">

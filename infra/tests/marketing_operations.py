@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     expect(page.locator(".wb-secondary-nav details[open]")).to_have_count(0)
     directory = page.locator("main [data-report-link]")
     targets = directory.evaluate_all("links => links.map(link => link.pathname + link.search)")
-    assert len(targets) == 17 and len(targets) == len(set(targets)), targets
+    assert len(targets) == 18 and '/reports/performance' in targets and len(targets) == len(set(targets)), targets
     assert "/browse/campaigns/report" in targets and "/browse/campaigns/sent-emails" not in targets and "/insights/saved" in targets
     for path in targets:
         visit(path)

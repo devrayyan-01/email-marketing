@@ -22,6 +22,7 @@
 
     function cellText(cell) {
         if (!cell) return '';
+        if (cell.firstElementChild?.hasAttribute('data-campaign-select')) return cell.firstElementChild.textContent;
         const tags = cell.querySelector('.wb-tag-list');
         if (tags) return tags.textContent;
         if (cell.firstElementChild?.matches('form')) {
@@ -306,7 +307,10 @@
     }, true);
 
     function prepareRowMenus(table) {
-        if (!HTMLElement.prototype.showPopover) return;
+        if (!HTMLElement.prototype.showPopover) {
+            for (const items of table.querySelectorAll('.dropdown-menu > template')) items.replaceWith(items.content);
+            return;
+        }
         for (const trigger of table.querySelectorAll('td .dropdown > [data-toggle="dropdown"]')) {
             const menu = trigger.parentElement.querySelector(':scope > .dropdown-menu');
             if (!menu) continue;
@@ -325,6 +329,8 @@
                 const open = event.newState === 'open';
                 button.setAttribute('aria-expanded', String(open));
                 if (open) {
+                    const items = menu.querySelector('template');
+                    if (items) items.replaceWith(items.content);
                     openRowMenu = menu;
                     lastOpenAction = button.id || null;
                     positionRowMenu(menu);
@@ -359,6 +365,39 @@
         fitFrame = requestAnimationFrame(() => { fitFrame = null; fitPage(); });
     }
 
+    // A single set of folder/status options per page. Leave selected text searchable
+    // until the row is near the viewport, and preserve its own POST destination.
+    function watchCampaigns(panel, table) {
+        const body = table.tBodies[0];
+        const first = body.rows[0];
+        if (!first?.hasAttribute('data-campaign-id')) return;
+        const controls = new Map([...first.querySelectorAll('select[data-auto-status]')]
+            .map(select => [select.name, select.form.cloneNode(true)]));
+        function mount(row) {
+            for (const slot of row.querySelectorAll('[data-campaign-select]')) {
+                const name = slot.dataset.campaignSelect;
+                const form = controls.get(name)?.cloneNode(true);
+                if (!form) continue;
+                form.action = slot.dataset.action;
+                const select = form.elements.namedItem(name);
+                select.value = slot.dataset.value;
+                const label = name === 'folder_id' ? 'Folder for ' : 'Custom status for ';
+                select.setAttribute('aria-label', label + row.querySelector('.campaign-name-link').textContent);
+                slot.replaceWith(form);
+            }
+        }
+        if (!window.IntersectionObserver) return [...body.rows].forEach(mount);
+        const nearby = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting || !entry.target.isConnected) continue;
+                mount(entry.target);
+                nearby.unobserve(entry.target);
+            }
+        }, {root:panel, rootMargin:'320px 0px'});
+        for (const row of body.rows) if (row.hasAttribute('data-campaign-id') && row !== first) nearby.observe(row);
+        return nearby;
+    }
+
     function watch(panel) {
         panel.setAttribute('role', 'region');
         panel.tabIndex = 0;
@@ -370,7 +409,8 @@
         observer.observe(panel);
         observer.observe(table);
         if (panel.previousElementSibling) observer.observe(panel.previousElementSibling);
-        observed.set(panel, observer);
+        const nearby = table.matches('.campaign-table') ? watchCampaigns(panel, table) : null;
+        observed.set(panel, {disconnect() {observer.disconnect(); nearby?.disconnect();}});
     }
 
     function refresh() {
@@ -386,7 +426,7 @@
             !table.closest('.sr-only, [aria-hidden=true], [data-dashboard], #analytics-content, form, [data-form-frame]') &&
             // The lead list is a dedicated page. Reading layout here forces an
             // extra pass over all 100 rows before the toolbar is in place.
-            (table.matches('.wb-lead-panel > .wb-lead-list') || table.getClientRects().length));
+            (table.matches('.wb-lead-panel > .wb-lead-list, .campaign-list-scroll > .campaign-table') || table.getClientRects().length));
         // Campaign snapshots replace the list. Keep the form with its navigation listener.
         campaignFilterMenu ??= main.querySelector('.campaign-filters')?.closest('.wb-filter-menu');
         const renderedMenu = main.querySelector('.wb-filter-menu:has(form[data-auto-filter], nav.wb-filters)');
@@ -473,10 +513,24 @@
             // Later sections scroll up beneath the sticky application header.
             const available = innerHeight - (top > innerHeight * .65 ? rem * 8 : top) - margin;
             const height = Math.floor(Math.max(Math.min(innerHeight * .5, rem * 12), available));
-            sizes.push({panel, pager, space: height + 'px'});
+            // A sticky header and a partial last row otherwise hide content at both edges.
+            // Size the row once per layout, letting native scrolling handle wheel and touch.
+            let campaign;
+            if (table.matches('.campaign-table')) {
+                const head = table.tHead.getBoundingClientRect().height;
+                const gutter = panel.offsetHeight - panel.clientHeight;
+                const body = height - head - gutter;
+                const count = Math.max(1, Math.floor(body / (4 * rem)));
+                campaign = {head, row: Math.floor(body * 64 / count) / 64};
+            }
+            sizes.push({panel, pager, campaign, space: height + 'px'});
         }
         // Finish reading all panels before resizing any of them.
-        for (const {panel, pager, space} of sizes) {
+        for (const {panel, pager, space, campaign} of sizes) {
+            if (campaign) {
+                panel.style.setProperty('--campaign-head', campaign.head + 'px');
+                panel.style.setProperty('--campaign-row', campaign.row + 'px');
+            }
             if (panel.style.getPropertyValue('--wb-table-space') !== space) {
                 panel.style.setProperty('--wb-table-space', space);
             }

@@ -9,14 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Sendportal\Base\Models\Campaign;
 use Sendportal\Base\Models\CampaignStatus;
-use Sendportal\Base\Services\Campaigns\CampaignStatisticsService;
 
 final class CampaignWorkbench
 {
-    public function __construct(private readonly CampaignStatisticsService $statistics)
-    {
-    }
-
     public static function active(int $workspace): Builder
     {
         return Campaign::where('workspace_id', $workspace)->whereNull('archived_at')
@@ -46,7 +41,7 @@ final class CampaignWorkbench
         return $query->when($folder > 0, fn (Builder $q) => $q->where('folder_id', $folder));
     }
 
-    public function data(int $workspace, string $search, int|string $days, array $statuses, string $path, string $tab = 'all', int $folder = 0): array
+    public function data(int $workspace, string $search, int|string $days, array $statuses, string $path, string $tab = 'all', int $folder = 0, bool $includeInsights = true): array
     {
         $allDates = $days === 'all';
         $days = $allDates ? 'all' : (in_array($days, [7, 30, 90], true) ? $days : 30);
@@ -76,7 +71,12 @@ final class CampaignWorkbench
                     });
             }));
 
-        $campaigns = (clone $base)->with('status')->when($tab === 'scheduled', fn ($q) => $q->orderBy('scheduled_at'))->orderByDesc('created_at')->orderByDesc('id')
+        // A list row needs a preview flag, never the full HTML email or audience payload.
+        $campaigns = (clone $base)
+            ->select(['id', 'name', 'subject', 'folder_id', 'workflow_status_id', 'status_id',
+                'created_at', 'archived_at', 'template_id', 'save_as_draft', 'workspace_id'])
+            ->selectRaw("nullif(trim(content), '') is not null as has_content")
+            ->with('status')->when($tab === 'scheduled', fn ($q) => $q->orderBy('scheduled_at'))->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(\App\Support\TablePageSize::forRequest(25))->withPath($path)->appends([
                 'tab' => $tab, 'folder' => $folder ?: null, 'q' => $search,
                 'days' => $days,
@@ -86,7 +86,7 @@ final class CampaignWorkbench
         $rowCounts = DB::table('sendportal_messages')->where('workspace_id', $workspace)
             ->where('source_type', Campaign::class)->whereIn('source_id', $ids)
             ->groupBy('source_id')
-            ->selectRaw('source_id, count(sent_at) AS sent, count(delivered_at) AS delivered, count(opened_at) AS opened, count(clicked_at) AS clicked')
+            ->selectRaw('source_id, count(*) AS total, count(sent_at) AS sent, count(delivered_at) AS delivered, count(opened_at) AS opened, count(clicked_at) AS clicked')
             ->get()->keyBy('source_id');
         $sequenceIds = DB::table('outreach_sequence_steps AS step')
             ->join('outreach_sequences AS sequence', 'sequence.id', '=', 'step.sequence_id')
@@ -98,10 +98,15 @@ final class CampaignWorkbench
             ->whereIn('step.campaign_id', $ids)
             ->pluck('step.campaign_id')->flip();
         $campaignRows = [];
-        foreach ($ids as $id) {
+        foreach ($campaigns as $campaign) {
+            $id = $campaign->id;
             $counts = $rowCounts->get($id);
             $sent = (int) ($counts->sent ?? 0);
             $campaignRows[$id] = [
+                // Same eligibility as Campaign::canBeCancelled, using the grouped counts
+                // instead of loading two message counts per sent draft.
+                'can_cancel' => $campaign->queued || $campaign->sending
+                    || ($campaign->sent && $campaign->save_as_draft && $sent < (int) ($counts->total ?? 0)),
                 'type' => $sequenceIds->has($id) ? 'Sequence' : ($welcomeIds->has($id) ? 'Welcome' : 'Email'),
                 'sent' => $sent,
                 'delivered' => (int) ($counts->delivered ?? 0),
@@ -111,6 +116,10 @@ final class CampaignWorkbench
                 'open_rate' => $this->rate((int) ($counts->opened ?? 0), $sent),
                 'click_rate' => $this->rate((int) ($counts->clicked ?? 0), $sent),
             ];
+        }
+
+        if (!$includeInsights) {
+            return compact('campaigns', 'campaignRows');
         }
 
         $matchingIds = (clone $base)->select('id');
@@ -154,7 +163,6 @@ final class CampaignWorkbench
 
         return [
             'campaigns' => $campaigns,
-            'campaignStats' => $this->statistics->getForPaginator($campaigns, $workspace),
             'campaignRows' => $campaignRows,
             'campaignWorkbench' => [
                 'days' => $days,

@@ -6,6 +6,10 @@ updated: 2026-12-24
 
 # Email Marketing Current State
 
+## 2026-12-24 Campaign table and report checkpoint
+
+Campaign performance now opens under Reports. Dashboard no longer lists Campaigns or Leads in its sidebar. Local QA passed the five Edge suites, including 18 report destinations and whole campaign rows after scrolling at four sizes. The isolated PHP suite passed 46 tests with 146 assertions. GitHub confirmed all three PHP jobs for the CI repair at 3d788af. See [remaining implementation](../docs/remaining-implementation.md) for dependency advisories, final UI and automation checks, clean build and separate VPS verification. No launch or provider connection.
+
 ## 2026-12-24 Laravel CI repair
 
 Reproduced missing workspace assets, repeated Postgres function creation after db:wipe and an obsolete invitation URL. The isolated PHP 8.4 and PostgreSQL 16 suite passed 46 tests with 146 assertions. CI builds the live asset, checks each PHP version independently and resolves compatible Symfony packages for 8.3 only. The Docker lock remains unchanged. Check the hosted matrix after pushing. A separate dependency update is needed for Composer audit findings.

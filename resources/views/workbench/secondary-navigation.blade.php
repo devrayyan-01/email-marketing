@@ -3,7 +3,7 @@
     $defaultTableKey = array_key_first(\App\Support\TableViews::pages());
     $sections = [
         'reports' => ['Reports', ['reports.index'], []],
-        'dashboard' => ['Dashboard', ['sendportal.dashboard'], [['Overview', 'sendportal.dashboard'], ['Completed campaigns', 'sendportal.campaigns.sent'], ['All leads','sendportal.subscribers.index']]],
+        'dashboard' => ['Dashboard', ['sendportal.dashboard'], [['Overview', 'sendportal.dashboard']]],
         'analytics' => ['Analytics', ['activity.show'], [['Overview', 'activity.show']]],
         'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['All campaigns', 'sendportal.campaigns.index']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
@@ -103,9 +103,7 @@
         $browseLinks = [['All reports', 'reports.index'], ...\App\Support\ReportNavigation::tree()];
     }
     // Page nodes contain the pages reached from them. Forms stay on the owning page.
-    if ($section === 'dashboard') {
-        $browseLinks[0][3] = array_splice($browseLinks, 1);
-    } elseif ($section === 'campaigns') {
+    if ($section === 'campaigns') {
         if ($id) {
             $browseLinks[0][3] = [['Campaign details', 'sendportal.campaigns.status', [$id], [
                 ['Versions','sendportal.campaigns.tools.versions',[$id]],

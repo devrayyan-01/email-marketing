@@ -10,7 +10,7 @@ final class ReportNavigation
     public static function active(): bool
     {
         return request()->routeIs(
-            'reports.index', 'dashboard.records', 'activity.reports', 'activity.trend',
+            'reports.*', 'dashboard.records', 'activity.reports', 'activity.trend',
             'activity.forms', 'activity.campaigns', 'activity.insights.*',
             'sendportal.campaigns.reports.*', 'automations.results', 'sendportal.journeys.choose'
         ) || (request()->routeIs('sendportal.campaigns.choose') && request()->route('page') !== 'status')
@@ -40,6 +40,7 @@ final class ReportNavigation
         $tree = [
             $overview,
             ['Campaign history', 'activity.reports', [], [
+                ['Campaign performance', 'reports.performance', []],
                 ['Campaign comparison', 'activity.campaigns', $period],
             ]],
             ['Records', 'dashboard.records', [], [

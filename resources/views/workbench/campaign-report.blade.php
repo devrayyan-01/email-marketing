@@ -4,10 +4,10 @@
 @section('heading', 'Campaign report')
 
 @section('record-actions')
-        <div class="campaign-report-actions">
-            <a href="{{ route('sendportal.campaigns.reports.timeline', $campaign->id) }}">Delivery timeline</a>
-            <a href="{{ route('sendportal.campaigns.reports.activity', $campaign->id) }}">Activity history</a>
-            <a href="{{ route('sendportal.campaigns.tools.export', $campaign->id) }}">Export CSV</a>
+        <div class="campaign-report-actions wb-action-group">
+            <a class="btn btn-light" href="{{ route('sendportal.campaigns.reports.timeline', $campaign->id) }}">Delivery timeline</a>
+            <a class="btn btn-light" href="{{ route('sendportal.campaigns.reports.activity', $campaign->id) }}">Activity history</a>
+            <a class="btn btn-light" href="{{ route('sendportal.campaigns.tools.export', $campaign->id) }}">Export CSV</a>
         </div>
 @endsection
 
@@ -48,7 +48,11 @@
                     data-full="{{ route('sendportal.messages.show', $message->id) }}">{{ $message->recipient_email }}</button></td>
                 <td class="campaign-report-subject">{{ $message->subject }}</td>
                 <td>{{ $message->sent_at ? \Illuminate\Support\Carbon::parse($message->sent_at)->format('d M Y, H:i') : '—' }}</td>
-                <td>{{ $status }} @if($message->failure_reason)<small>{{ $message->failure_reason }}</small>@endif</td>
+                <td><span class="badge {{ match($status) {
+                    'Delivered', 'Sent' => 'badge-success',
+                    'Bounced', 'Failed', 'Complained' => 'badge-danger',
+                    default => 'badge-warning',
+                } }}">{{ $status }}</span> @if($message->failure_reason)<small>{{ $message->failure_reason }}</small>@endif</td>
                 <td>{{ $engagement ? implode(', ', $engagement) : '—' }}</td>
             </tr>
         @empty
@@ -57,12 +61,13 @@
         </tbody></table></div>
         <div class="campaign-report-pagination">{{ $messages->links() }}</div>
     </div>
-    <details class="campaign-report-insights" @if(request()->has("interval")) open @endif><summary>Open activity and top links</summary>
+    <details class="campaign-report-insights wb-disclosure" @if(request()->has("interval")) open @endif><summary>Open activity and top links</summary>
         <div class="campaign-report-insights-body">
             <form method="get" action="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}">
                 <input type="hidden" name="metric" value="{{ $metric }}">
+                @if($messages->currentPage() > 1)<input type="hidden" name="page" value="{{ $messages->currentPage() }}">@endif
                 <label for="campaign-report-interval">Open activity</label>
-                <select id="campaign-report-interval" name="interval" data-auto-status>
+                <select class="form-control" id="campaign-report-interval" name="interval" data-auto-status>
                     @foreach([12,24,48] as $hours)<option value="{{ $hours }}" {{ $interval === $hours ? 'selected' : '' }}>{{ $hours }} hours</option>@endforeach
                 </select>
             </form>
@@ -72,7 +77,13 @@
                 @endforeach
             </div>
             <h3>Top clicked links</h3>
-            <ul>@forelse($topLinks as $link)<li><span>{{ $link->url }}</span><strong>{{ number_format($link->click_count) }}</strong></li>@empty<li>No links have been clicked.</li>@endforelse</ul>
+            <ul>
+                @forelse($topLinks as $link)
+                    <li><span>{{ $link->url }}</span><strong class="wb-tag">{{ number_format($link->click_count) }}</strong></li>
+                @empty
+                    <li>No links have been clicked.</li>
+                @endforelse
+            </ul>
         </div>
     </details>
 </section>

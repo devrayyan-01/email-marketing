@@ -113,19 +113,20 @@
         @include('workbench.secondary-navigation', ['role' => $role, 'isOwner' => $isOwner, 'workspace' => $workspace])
     </aside>
     <div class="wb-page">
-        <header class="wb-header" @if($isDashboard) data-dashboard-header @endif>
+        <header class="wb-header" @if(request()->routeIs('reports.index')) data-dashboard-header @endif>
             <button type="button" class="wb-mobile-toggle" aria-controls="workspace-navigation" aria-expanded="false" aria-label="Open navigation"><i class="fas fa-bars" aria-hidden="true"></i></button>
             <button type="button" class="wb-section-open" aria-label="Show section navigation" aria-controls="workspace-secondary-navigation" title="Show section navigation" hidden><i class="fas fa-angle-double-right" aria-hidden="true"></i></button>
             <button type="button" class="wb-header-back" aria-label="Go back" title="Go back" data-parent-url="{{ route($parentRoute) }}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
             @if($isDashboard)
-                <div class="dashboard-heading"><h1>Dashboard</h1></div>
+                <h1>Dashboard</h1>
+            @elseif(request()->routeIs('reports.index'))
+                <div class="dashboard-heading"><h1>Reports</h1></div>
                 <form action="{{ route('dashboard.records', 'sent') }}" method="get" class="dashboard-header-search" role="search" aria-label="Find email performance">
-                    <input type="hidden" name="months" value="{{ $period }}"><input type="hidden" name="performance" value="1">
-                    <input name="q" type="search" value="{{ $search }}" maxlength="255" aria-label="Search email performance" placeholder="Search emails" list="wb-recipient-suggestions" data-recipient-search="{{ route('performance.recipients', $workspace->id) }}">
+                    <input type="hidden" name="months" value="{{ 3 }}"><input type="hidden" name="performance" value="1">
+                    <input name="q" type="search" value="" maxlength="255" aria-label="Search email performance" placeholder="Search emails" list="wb-recipient-suggestions" data-recipient-search="{{ route('performance.recipients', $workspace->id) }}">
                     <datalist id="wb-recipient-suggestions"></datalist>
                     <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
                 </form>
-                <a class="dashboard-header-activity" href="{{ route('activity.show') }}" aria-label="Open Analytics" title="Open Analytics"><i class="fas fa-chart-line" aria-hidden="true"></i></a>
             @elseif(request()->routeIs('sendportal.campaigns.reports.*'))
                 <h1>{{ __('Campaign report') }}</h1>
             @else
