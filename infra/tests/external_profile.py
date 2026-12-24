@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory() as work:
     project = json.loads(output)
     services = project['services']
     assert project['name'] == 'email-marketing-external'
+    for name, service in services.items():
+        assert 'no-new-privileges:true' in service['security_opt'], name
+        assert 0 < int(service['pids_limit']) <= 256, name
     assert not services['backend'].get('ports') and not services['db'].get('ports')
     assert set(services['db']['networks']) == {'private'} and project['networks']['private']['internal']
     env = services['backend']['environment']

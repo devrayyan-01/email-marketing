@@ -15,7 +15,7 @@
                 <label for="provider">Provider</label>
                 <select id="provider" name="provider" class="form-control" required aria-describedby="provider-settings">
                     @foreach ($providers as $key => $name)
-                        <option value="{{ $key }}" @selected(old('provider') === $key)>{{ $name }}</option>
+                        <option value="{{ $key }}" @selected(old('provider', 'custom') === $key)>{{ $name }}</option>
                     @endforeach
                 </select>
                 <small class="form-text text-muted" id="provider-settings" aria-live="polite" hidden></small>
@@ -40,17 +40,25 @@
     const provider = document.querySelector('#provider');
     const host = document.querySelector('#imap_host');
     const hint = document.querySelector('#provider-settings');
-    const domains = {hostinger:'hostinger.com', titan:'titan.email'};
+    // Suggestions only. The selected SMTP service is configured separately.
+    const presets = {
+        gmail: ['imap.gmail.com', 'smtp.gmail.com:587 with STARTTLS. Use an authorized OAuth profile or an allowed app password.'],
+        microsoft: ['outlook.office365.com', 'smtp.office365.com:587 with STARTTLS. Check SMTP AUTH and delegated OAuth access.'],
+        hostinger: ['imap.hostinger.com', 'smtp.hostinger.com:465 with SMTPS. Use your full mailbox address.'],
+        titan: ['imap.titan.email', 'smtp.titan.email:465 with SMTPS. Enable third-party app access.'],
+        ses: ['', 'Use the regional Amazon SES SMTP endpoint on port 587 with STARTTLS and regional SMTP credentials.'],
+        sendgrid: ['', 'smtp.sendgrid.net:587 with STARTTLS. Use the username apikey and a mail sending key.'],
+        mailgun: ['', 'Use the SMTP host for your Mailgun region, such as smtp.mailgun.org or smtp.eu.mailgun.org, on port 587 with STARTTLS.'],
+        brevo: ['', 'smtp-relay.brevo.com:587 with STARTTLS. Use the SMTP login and SMTP key.'],
+        postmark: ['', 'smtp-broadcasts.postmarkapp.com:587 with STARTTLS for broadcasts. Use a separate transactional service for account mail.'],
+    };
     let suggested = '';
     function update() {
-        const domain = domains[provider.value];
-        const next = domain ? 'imap.' + domain : '';
+        const [next, instructions] = presets[provider.value] || ['', ''];
         if (!host.value || host.value === suggested) host.value = next;
         suggested = next;
-        hint.hidden = !domain;
-        hint.textContent = domain
-            ? 'For outgoing mail through this provider, use smtp.' + domain + ' on port 465 with SMTPS and your full email address under All services.'
-            : '';
+        hint.hidden = !instructions;
+        hint.textContent = instructions;
     }
     provider.addEventListener('change', update);
     update();

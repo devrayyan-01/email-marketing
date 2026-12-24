@@ -6,9 +6,11 @@ from provider_bridge import from_ses
 base = {'mail':{'messageId':'relay-id','headers':[{'name':'Message-ID','value':'<original@sender.org>'}]},
         'notificationType':'Bounce','bounce':{'bounceType':'Transient','timestamp':'2026-12-01T10:00:00Z',
         'bouncedRecipients':[{'emailAddress':'x@recipient.org'}]}}
-assert list(from_ses(base)) == []
+temporary, = from_ses(base)
+assert temporary['event_type'] == 'bounce' and temporary['bounce_class'] == 'temporary'
 base['bounce']['bounceType'] = 'Permanent'
-assert list(from_ses(base))[0]['recipient'] == 'x@recipient.org'
+permanent, = from_ses(base)
+assert permanent['recipient'] == 'x@recipient.org' and permanent['bounce_class'] == 'permanent'
 base['notificationType'] = 'Delivery'
 base['delivery'] = {'recipients':['x@recipient.org'], 'timestamp':'2026-12-01T10:00:00Z'}
 delivery = list(from_ses(base))[0]

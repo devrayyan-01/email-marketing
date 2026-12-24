@@ -6,6 +6,10 @@ updated: 2026-12-24
 
 # Email Marketing Current State
 
+## 2026-12-24 Canvas and delivery checks
+
+Both local previews have the full journey canvas, Start from scratch, folder and document icons, and expanded provider choices. External campaign SMTP now requires confirmed authentication. The external profile bounds worker resources. [Readiness checks](../docs/qa-external-readiness.md) records the Edge runs, 25 PHP checks, local two-message Mailpit sequence and isolated recovery checks. Real provider testing and VPS deployment remain pending. No external mail was enabled.
+
 ## 2026-12-24 Hostinger preparation
 
 The existing plan includes web hosting, domain and email only. See [Hostinger setup](../docs/hostinger-setup.md). The Docker and PostgreSQL app needs a separate VPS. infra/prepare_vps.py defaults to a configuration check. Its explicit install path starts only private services. Hostinger Email and Titan mailbox suggestions are available on both local previews. Keep live sending off pending a provider permitting the intended messages and verified authentication, feedback and reply handling.

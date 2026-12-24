@@ -78,9 +78,14 @@ with tempfile.TemporaryDirectory() as work:
         print('PASS permission dry run, atomic rollback, import and repeat')
         app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php')
         app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php','--oauth')
-        for scenario in ['--lost', '--reject']:
+        for scenario in ['--smtps', '--no-auth', '--no-tls', '--lost', '--reject']:
             app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php',scenario)
         app('php','infra/tests/delivery_policy.php')
+        # This fixture builds its own minimal schema. Never use the application database.
+        sql('CREATE DATABASE smtp_handoff_fixture OWNER marketing')
+        app('env', 'ISOLATED_MAIL_FIXTURE=1', 'APP_ENV=testing',
+            'APP_CONFIG_CACHE=/tmp/fixture-config.php', 'DB_DATABASE=smtp_handoff_fixture',
+            'php', 'infra/tests/smtp_handoffs.php')
         print('PASS fresh isolated startup, health, blocked preflight, routes and zero preview services')
     finally:
         subprocess.run(compose+['down','--volumes','--timeout','15'],cwd=root,check=True)

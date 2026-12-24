@@ -1,12 +1,18 @@
 # Automations, inbox and sending readiness
 
-Checked on 23 December 2026. The two local previews use test data. No provider was connected and no live campaign was authorized.
+Checked on 24 December 2026. The two local previews use test data. No provider was connected and no live campaign was authorized.
 
 ## Find a related page
 
-Choose a section in the main sidebar. Its secondary sidebar shows the page tree. Expand a parent with the chevron, then select a child. On a narrow screen, open the navigation menu. On desktop, use **Show section navigation** beside the title if the tree is hidden.
+Choose a section in the main sidebar. Its secondary sidebar shows the page tree. A folder marks a parent and a document marks an individual page. Expand a folder with the chevron, then select a child. On a narrow screen, open the navigation menu. On desktop, use **Show section navigation** beside the title if the tree is hidden.
 
 Open a specific journey or conversation first to see its related pages. For example, **Edit journey** and **Automation runs** apply to the journey you opened. Page actions such as **New reply** stay beside the table they affect.
+
+## Start from scratch
+
+Choose **Automations > Start from scratch** to open a blank canvas. Name the automation in the upper left. Choose the list and entry event on the Trigger card. Select **Add step** below it. For a simple review flow, add **Approval** followed by **Send email**, select a campaign and save. This creates a draft. Check the list, simulate a lead and review the steps before activation.
+
+Drag the dotted background to pan or scroll on a phone. The bottom controls let you zoom, center, expand the canvas and change **Schedule & goal**. Escape closes the open settings or exits full screen. The **Templates** menu lets you load a saved flow or start again with an empty sequence of steps. Clearing steps keeps the current name, trigger and schedule.
 
 ## Try a journey safely
 

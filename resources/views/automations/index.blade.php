@@ -8,6 +8,7 @@
         <header class="wb-section-heading">
             <h2>Journeys</h2>
             <div class="wb-action-group">
+                <a class="btn btn-light" href="{{ route('automations.create',['blank'=>1]) }}"><i class="far fa-file" aria-hidden="true"></i> Start from scratch</a>
                 <a class="btn btn-primary" href="{{ route('automations.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> New automation</a>
             </div>
         </header>

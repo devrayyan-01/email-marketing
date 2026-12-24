@@ -260,7 +260,10 @@ html[data-secondary=closed] .mail-secondary {display:none}
 .wb-page-tree li {position:relative}
 .wb-page-tree li:has(> details a[aria-current=page]) > a {color:var(--ui-text)!important;font-weight:600}
 .wb-page-tree details:has(a[aria-current=page]) > summary {color:var(--ui-accent)}
-.wb-page-tree .wb-secondary-link {overflow-wrap:anywhere}
+.wb-page-tree .wb-secondary-link {overflow-wrap:anywhere;gap:.52rem}
+.wb-tree-icon {flex:0 0 .94rem;text-align:center;font-size:.8rem;color:var(--ui-muted)}
+.wb-secondary-link[aria-current=page] .wb-tree-icon {color:var(--ui-text)}
+.wb-secondary-link:has(+ .wb-tree-branch[open]) .wb-tree-icon::before {content:"\f07c"}
 .wb-section-open:is(:hover,:focus-visible) {background:var(--ui-raised)}
 
 .wb-page-tree .wb-page-tree {margin-inline-start:.85rem;padding-inline-start:.55rem;border-inline-start:1px solid var(--ui-line)}

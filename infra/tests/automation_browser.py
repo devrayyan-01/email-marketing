@@ -112,6 +112,15 @@ with sync_playwright() as pw:
         expect(page.locator("#imap_port")).to_have_value("993")
         expect(hint).to_contain_text("smtp." + domain)
         expect(hint).to_contain_text("465")
+    for key, smtp, imap in [
+        ("gmail","smtp.gmail.com","imap.gmail.com"), ("microsoft","smtp.office365.com","outlook.office365.com"),
+        ("ses","regional",""), ("sendgrid","smtp.sendgrid.net",""), ("mailgun","smtp.mailgun.org",""),
+        ("brevo","smtp-relay.brevo.com",""), ("postmark","smtp-broadcasts.postmarkapp.com","")
+    ]:
+        provider.select_option(key)
+        expect(host).to_have_value(imap)
+        expect(hint).to_contain_text(smtp)
+        expect(hint).to_contain_text("587")
     provider.select_option("custom")
     expect(host).to_have_value("")
     expect(hint).to_be_hidden()

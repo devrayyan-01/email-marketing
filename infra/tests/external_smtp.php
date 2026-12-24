@@ -18,7 +18,7 @@ $app->make(Kernel::class)->bootstrap();
 if (getenv('ISOLATED_MAIL_FIXTURE') !== '1' || !config('delivery.external')
     || gethostbyname('smtp.fixture.org') !== '127.0.0.1' || config('app.url') !== 'https://campaigns.sender.org') exit(2);
 set_exception_handler(static function (Throwable $e): void {
-    fwrite(STDERR, 'Test failed at line '.$e->getLine().' '.get_class($e).PHP_EOL);
+    fwrite(STDERR, 'Test failed in '.basename($e->getFile()).' at line '.$e->getLine().' '.get_class($e).PHP_EOL);
     exit(1);
 });
 
@@ -46,6 +46,9 @@ $context = stream_context_create(['ssl'=>[
 $server = stream_socket_server('tcp://127.0.0.1:0',$code,$error,STREAM_SERVER_BIND|STREAM_SERVER_LISTEN,$context);
 $port = (int) explode(':',stream_socket_get_name($server,false))[1];
 $oauth = in_array('--oauth', $argv, true);
+$implicit = in_array('--smtps', $argv, true);
+$noAuth = in_array('--no-auth', $argv, true);
+$noTls = in_array('--no-tls', $argv, true);
 $lost = in_array('--lost', $argv, true);
 $reject = in_array('--reject', $argv, true);
 $recipient = 'reader@recipient.org';
@@ -62,27 +65,39 @@ $service->workspace_id = 1;
 $service->type_id = EmailServiceType::SMTP;
 $pass = bin2hex(random_bytes(16));
 if ($oauth) file_put_contents(sys_get_temp_dir().'/smtp-1-campaigns.token',$pass);
-$service->settings = ['host'=>'smtp.fixture.org','port'=>$port,'username'=>'test','password'=>$oauth ? 'campaigns' : $pass,'encryption'=>$oauth ? 'oauth2' : 'tls'];
+$service->settings = ['host'=>'smtp.fixture.org','port'=>$port,'username'=>'test','password'=>$oauth ? 'campaigns' : $pass,'encryption'=>$oauth ? 'oauth2' : ($implicit ? 'smtps' : 'tls')];
 $factory = app(MailAdapterFactory::class);
 $mailer = $factory->adapter($service);
 $source = new Message(['workspace_id'=>1,'hash'=>bin2hex(random_bytes(20)),'recipient_email'=>$recipient]);
-$source->id = $reject ? 23 : ($lost ? 22 : ($oauth ? 21 : 20));
+$source->id = match (true) {
+    $noAuth => 25, $noTls => 26, $implicit => 24, $reject => 23, $lost => 22, $oauth => 21, default => 20,
+};
 $send = fn ($address) => $mailer->send($from,'QA',$address,'Test',new MessageTrackingOptions(),'<p>Local test</p>');
 try {
     $send('stranger@recipient.org');
     exit(3);
 } catch (DomainException) {}
+// Never share the PostgreSQL session between the local mail fixture and the worker.
+if (DB::getDriverName() === 'pgsql') DB::disconnect();
 $pid = pcntl_fork();
 if ($pid === -1) exit(4);
 if (!$pid) {
     $client = stream_socket_accept($server,12);
     if (!$client) exit(5);
     stream_set_timeout($client,12);
+    $tls = $implicit && stream_socket_enable_crypto($client,true,STREAM_CRYPTO_METHOD_TLS_SERVER);
+    if ($implicit && !$tls) exit(11);
     fwrite($client,"220 local fixture\r\n");
-    $tls = $auth = false;
+    $auth = false;
     while (($line = fgets($client)) !== false) {
         if (str_starts_with($line,'EHLO ')) {
-            fwrite($client,$tls ? "250-local\r\n250 AUTH PLAIN XOAUTH2\r\n" : "250-local\r\n250 STARTTLS\r\n");
+            fwrite($client, ($noTls || ($tls && $noAuth)) ? "250 local\r\n"
+                : ($tls ? "250-local\r\n250 AUTH PLAIN XOAUTH2\r\n" : "250-local\r\n250 STARTTLS\r\n"));
+        } elseif (($noAuth || $noTls) && preg_match('/^(MAIL|AUTH|RCPT|DATA)/', $line)) {
+            exit(12);
+        } elseif (trim($line) === 'QUIT') {
+            fwrite($client,"221 Bye\r\n");
+            exit(($noAuth || $noTls) ? 0 : 7);
         } elseif (trim($line) === 'STARTTLS') {
             fwrite($client,"220 Ready\r\n");
             $tls = stream_socket_enable_crypto($client,true,STREAM_CRYPTO_METHOD_TLS_SERVER);
@@ -110,19 +125,24 @@ if (!$pid) {
             fwrite($client,"250 OK\r\n");
         }
     }
-    exit(7);
+    exit(($noAuth || $noTls) && !stream_get_meta_data($client)['timed_out'] ? 0 : 7);
 }
 DB::beginTransaction();
 try {
     $id = OutreachSenderContext::withReplyTo('replies@sender.org',fn () => $send($recipient),$source);
     if ($lost || $reject || $id !== MessageReference::id($source)) exit(8);
 } catch (Symfony\Component\Mailer\Exception\TransportExceptionInterface $error) {
-    if (!$lost && !$reject) throw $error;
+    if (!$lost && !$reject && !$noAuth && !$noTls) throw $error;
 } finally {
     DB::rollBack(); // Simulate a worker lost after acceptance but before marking sent.
 }
 pcntl_waitpid($pid,$status);
 if (!pcntl_wifexited($status) || pcntl_wexitstatus($status)) exit(8);
+if ($noAuth || $noTls) {
+    if (DB::table('smtp_handoffs')->where('message_id',$source->id)->exists()) exit(10);
+    echo "PASS blocked before envelope when ".($noAuth ? "authentication" : "TLS")." unavailable\n";
+    exit(0);
+}
 if ($reject) {
     if (DB::table('smtp_handoffs')->where('message_id',$source->id)->exists()) exit(10);
     echo "PASS Temporary recipient rejection leaves message retryable\n";
@@ -146,4 +166,4 @@ try {
     $send($recipient);
     exit(9);
 } catch (DomainException) {}
-echo ($oauth ? 'XOAUTH2 ' : 'PLAIN ')."PASS SMTP pilot restriction, STARTTLS, authentication, headers, message ID and hot stop\n";
+echo ($oauth ? 'XOAUTH2 ' : 'PLAIN ')."PASS SMTP pilot restriction, ".($implicit ? 'implicit TLS' : 'STARTTLS').", authentication, headers, message ID and hot stop\n";

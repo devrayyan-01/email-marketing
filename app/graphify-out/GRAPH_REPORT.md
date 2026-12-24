@@ -1,16 +1,16 @@
 # Graph Report - app  (2026-12-24)
 
 ## Corpus Check
-- 176 files · ~36,796 words
+- 176 files · ~36,871 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1318 nodes · 2852 edges · 81 communities (29 shown, 52 thin omitted)
+- 1319 nodes · 2853 edges · 86 communities (31 shown, 55 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 44 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6cfd44f7`
+- Built from commit: `b8d12e37`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -86,8 +86,13 @@
 - ConfirmPasswordController
 - WorkspaceMailFactory.php
 - SubscriptionController.php
-- DeliveryModeController.php
+- .current
+- ReconcileSmtpHandoffs.php
 - AudienceCampaignDispatchService
+- OutreachWebhookController.php
+- .resolveMessage
+- ConversationOutbox
+- SafeContent.php
 - ConversationReplies
 
 ## God Nodes (most connected - your core abstractions)
@@ -117,7 +122,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (81 total, 52 thin omitted)
+## Communities (86 total, 55 thin omitted)
 
 ### Community 1 - "Setup.php"
 Cohesion: 0.05
@@ -170,10 +175,6 @@ Nodes (8): ChangePasswordController, ForgotPasswordController, LoginController, 
 ### Community 30 - "CountryImportController.php"
 Cohesion: 0.19
 Nodes (3): {closure#3}(), CountryImportController, AudienceTags
-
-### Community 32 - "DeliveryPolicy"
-Cohesion: 0.25
-Nodes (3): {closure#1}(), DeliveryPolicy, {closure#7}()
 
 ### Community 33 - "CampaignToolsController.php"
 Cohesion: 0.11
@@ -228,25 +229,37 @@ Cohesion: 0.21
 Nodes (3): ApiTokenController, ApiTokenStoreRequest, ApiTokenRepository
 
 ### Community 62 - "Sendportal\Base\Models\Message"
-Cohesion: 0.06
-Nodes (15): {closure#1}(), {closure#2}(), EditorSettingsController, {closure#1}(), OneClickController, OutreachWebhookController, ConversationOutbox, {closure#1}() (+7 more)
+Cohesion: 0.21
+Nodes (3): {closure#1}(), DispatchSubscribedMessage, Permission
 
 ### Community 70 - "Illuminate\Contracts\View\View"
 Cohesion: 0.13
 Nodes (3): ProfileController, MailboxController, ProfileUpdateRequest
 
+### Community 78 - ".current"
+Cohesion: 0.25
+Nodes (3): DeliveryModeController, {closure#1}(), {closure#7}()
+
+### Community 79 - "ReconcileSmtpHandoffs.php"
+Cohesion: 0.19
+Nodes (6): {closure#1}(), {closure#2}(), {closure#1}(), OneClickController, MessageReference, SmtpHandoff
+
+### Community 81 - "OutreachWebhookController.php"
+Cohesion: 0.19
+Nodes (3): EditorSettingsController, OutreachWebhookController, WebhookSignature
+
 ## Knowledge Gaps
-- **52 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **55 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `User` connect `User` to `AddWorkspaceMember`, `Workspace`, `Models/Workspace.php`, `InstallApplication`, `AppServiceProvider.php`, `RegisterController.php`, `Illuminate\Foundation\Http\FormRequest`, `Invitation`, `Controller`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Should `Setup.php` be split into smaller, more focused modules?**
   _Cohesion score 0.054693877551020405 - nodes in this community are weakly interconnected._
-- **Why does `Controller` connect `Controller` to `ConversationController`, `Illuminate\View\View`, `EnrollRecipients.php`, `CampaignToolsController`, `Illuminate\Foundation\Http\FormRequest`, `PublishWorkspaceActivity.php`, `Illuminate\Http\RedirectResponse`, `Illuminate\Support\Facades\DB`, `Illuminate\Http\Request`, `User`, `LeadCrmController`, `RegisterController.php`, `Invitation`, `AudienceController`, `CampaignEditorController.php`, `Illuminate\Support\Str`, `ApiTokenController.php`, `Sendportal\Base\Models\Message`, `NotificationController`, `EditorAssetController`, `CampaignThumbnailController.php`, `CampaignReviewController`, `Illuminate\Contracts\View\View`, `ConfirmPasswordController`, `AudienceCampaignDispatchService`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+- **Why does `Controller` connect `Controller` to `ConversationController`, `Illuminate\View\View`, `EnrollRecipients.php`, `CampaignToolsController`, `Illuminate\Foundation\Http\FormRequest`, `PublishWorkspaceActivity.php`, `Illuminate\Http\RedirectResponse`, `Illuminate\Support\Facades\DB`, `Illuminate\Http\Request`, `User`, `LeadCrmController`, `RegisterController.php`, `Invitation`, `AudienceController`, `CampaignEditorController.php`, `Illuminate\Support\Str`, `ApiTokenController.php`, `NotificationController`, `EditorAssetController`, `CampaignThumbnailController.php`, `CampaignReviewController`, `Illuminate\Contracts\View\View`, `ConfirmPasswordController`, `AudienceCampaignDispatchService`, `OutreachWebhookController.php`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._
 - **Should `Carbon\CarbonImmutable` be split into smaller, more focused modules?**
   _Cohesion score 0.05034965034965035 - nodes in this community are weakly interconnected._
 - **Why does `Workspace` connect `Workspace` to `Illuminate\Contracts\View\View`, `AddWorkspaceMember`, `SubscriberCountryController.php`, `User`, `InstallApplication`, `Models/Workspace.php`, `RegisterController.php`, `PublishWorkspaceActivity.php`, `Illuminate\Foundation\Http\FormRequest`, `Invitation`, `Controller`, `WorkspaceInvitationStoreRequest`?**

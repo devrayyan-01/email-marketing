@@ -1,4 +1,5 @@
 """QA-only Edge test for automation editor, inbox, mailbox settings and notifications."""
+import re
 import sys
 sys.stdout.reconfigure(encoding="utf-8")
 from pathlib import Path
@@ -58,6 +59,25 @@ with sync_playwright() as pw:
     row.locator("a",has_text="Runs").click()
     expect(page.locator("main")).to_contain_text(key)
     print("PASS saved inactive automation and opened runs",flush=True)
+    visit("/automations/new?blank=1")
+    blank_name = "QA - From scratch " + uuid.uuid4().hex[:6]
+    page.locator("#automation-editor input[name=name]").fill(blank_name)
+    page.locator("#ae-list").select_option(index=1)
+    expect(page.locator(".ae-node")).to_have_count(0)
+    for step in ["Approval", "Send email"]:
+        page.locator(".ae-add").last.click()
+        page.locator(".ae-picker").get_by_role("button", name=step, exact=True).click()
+        if step == "Send email":
+            page.locator("#ae-inspector-fields select[name=campaign_id]").select_option(index=1)
+        page.locator("#ae-step-dialog [value=apply]").click()
+    page.locator("#automation-editor button[type=submit]").click()
+    blank = page.locator("tbody tr").filter(has_text=blank_name)
+    expect(blank).to_contain_text("Draft")
+    blank.get_by_role("link", name="Edit", exact=True).click()
+    expect(page.locator(".ae-node")).to_have_count(2)
+    expect(page.locator(".ae-node").first).to_have_class(re.compile("ae-node-approval"))
+    expect(page.locator(".ae-node").last).to_have_class(re.compile("ae-node-send"))
+    print("PASS blank draft saved and reopened with approval and email", flush=True)
     visit("/conversations")
     if page.locator("a",has_text="Open").count():
         page.locator("a",has_text="Open").first.click()

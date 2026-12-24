@@ -18,7 +18,10 @@
         @endphp
         @if(Route::has($name))
             <li>
-                <a class="wb-secondary-link" data-secondary-link="{{ $name }}" @if($campaignTab) data-campaign-tab="{{ $campaignTab }}" @endif href="{{ route($name, $parameters) }}" @if($current) aria-current="page" @endif>{{ $label }}</a>
+                <a class="wb-secondary-link" data-secondary-link="{{ $name }}" @if($campaignTab) data-campaign-tab="{{ $campaignTab }}" @endif href="{{ route($name, $parameters) }}" @if($current) aria-current="page" @endif>
+                    <i aria-hidden="true" class="wb-tree-icon far {{ $children ? 'fa-folder' : 'fa-file-alt' }}"></i>
+                    <span>{{ $label }}</span>
+                </a>
                 @if($children)
                     <details class="wb-tree-branch" open>
                         <summary aria-label="Subpages of {{ $label }}"></summary>

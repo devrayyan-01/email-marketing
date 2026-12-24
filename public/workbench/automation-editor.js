@@ -93,7 +93,10 @@
     document.getElementById('ae-event-note').hidden = listed;
   }
   syncStart();
-  const renderFlow = () => { flow.replaceChildren(); const root = el('div','ae-root'); root.append(el('span','ae-root-icon','◎'),el('span','',[document.getElementById('ae-list').selectedOptions[0]?.textContent || 'Choose a starting list',start.value==='listed' ? '' : start.selectedOptions[0].textContent].filter(Boolean).join(' / '))); flow.append(root,sequence(nodes)); if (!centered) requestAnimationFrame(centerFlow); };
+  const renderFlow = () => {
+    document.getElementById('ae-steps').replaceChildren(sequence(nodes));
+    if (!centered) requestAnimationFrame(centerFlow);
+  };
   const renderInspector = () => {
     const {node} = editing;
     fields.replaceChildren();
@@ -183,16 +186,68 @@
       fields.querySelector('[name=condition]').focus();
     }
   });
-  start.addEventListener('change', () => { syncStart(); renderFlow(); });
-  document.getElementById('ae-list').addEventListener('change',renderFlow);
-  document.getElementById('ae-load-template').addEventListener('click', () => { const id = document.getElementById('ae-template').value; const template = options.templates.find(x => String(x.id) === id); if (!template) return;
+  start.addEventListener('change', syncStart);
+  const menu = document.querySelector('.ae-template-menu');
+  const initial = source.value;
+  const allowReplace = () => !nodes.length || (form.dataset.fresh === '1' && source.value === initial)
+      || window.confirm('Replace the current steps? Unsaved changes to these steps will be lost.');
+  document.getElementById('ae-blank').addEventListener('click', () => {
+    if (!allowReplace()) return;
+    nodes = [];
+    centered = false;
+    render();
+    menu.open = false;
+    viewport.scrollTop = 0;
+    flow.querySelector('.ae-add').focus({preventScroll:true});
+    announce('Blank journey. Add your first step.');
+  });
+  const expand = document.getElementById('ae-expand');
+  function fullscreen(enabled) {
+    form.classList.toggle('ae-expanded', enabled);
+    expand.setAttribute('aria-pressed', String(enabled));
+    expand.title = enabled ? 'Exit full screen' : 'Full screen';
+    expand.setAttribute('aria-label', expand.title);
+    expand.querySelector('i').className = enabled ? 'fas fa-compress' : 'fas fa-expand';
+  }
+  expand.addEventListener('click', () => fullscreen(!form.classList.contains('ae-expanded')));
+  document.getElementById('ae-dismiss').onclick = () => { showSettings(false); settings.focus(); };
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    if (menu.open) menu.open = false;
+    else if (!controls.hidden) showSettings(false);
+    else if (flow.querySelector('.ae-picker')) flow.querySelector('.ae-picker').remove();
+    else fullscreen(false);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!menu.contains(event.target)) menu.open = false;
+    if (!controls.contains(event.target) && !settings.contains(event.target)) showSettings(false);
+  });
+  let drag = null;
+  viewport.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' || event.button !== 0 ||
+        event.target.closest('button, input, select, label, a, .ae-root, .ae-picker')) return;
+    if (event.offsetX >= viewport.clientWidth && event.target === viewport) return;
+    event.preventDefault();
+    viewport.setPointerCapture(event.pointerId);
+    drag = {x: event.clientX + viewport.scrollLeft, y: event.clientY + viewport.scrollTop};
+    viewport.classList.add('is-panning');
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!drag || !viewport.hasPointerCapture(event.pointerId)) return;
+    viewport.scrollTo(drag.x - event.clientX, drag.y - event.clientY);
+  });
+  viewport.addEventListener('lostpointercapture', () => {
+    drag = null;
+    viewport.classList.remove('is-panning');
+  });
+  document.getElementById('ae-load-template').addEventListener('click', () => { const id = document.getElementById('ae-template').value; const template = options.templates.find(x => String(x.id) === id); if (!template || !allowReplace()) return;
     if (!start.disabled) {
       start.value = template.event;
       tagInput.value = template.tag || '';
       existing.querySelector('input[type=checkbox]').checked = template.existing;
       syncStart();
     }
-    nodes = structuredClone(template.definition || []); centered = false; render(); document.querySelector('.ae-template-menu').open = false; announce(`Loaded ${template.name}`); });
+    nodes = structuredClone(template.definition || []); centered = false; render(); viewport.scrollTop = 0; document.querySelector('.ae-template-menu').open = false; announce(`Loaded ${template.name}`); });
   document.getElementById('ae-zoom-out').addEventListener('click', () => setZoom(zoom - .1));
   document.getElementById('ae-zoom-in').addEventListener('click', () => setZoom(zoom + .1));
   document.getElementById('ae-center').addEventListener('click', () => { centerFlow(); viewport.scrollTop = 0; });
