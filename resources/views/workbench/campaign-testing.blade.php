@@ -4,7 +4,7 @@
 @section('content')
 <p>Read-only checks. No email is sent.</p>
 <div class="card mb-3"><div class="card-body"><h2 class="h5">Content checks</h2><dl class="row mb-0"><dt class="col-sm-4">Subject</dt><dd class="col-sm-8">{{ $checks['subject_present'] ? $campaign->subject : 'Missing' }}</dd><dt class="col-sm-4">Body</dt><dd class="col-sm-8">{{ $checks['body_present'] ? 'Present' : 'Missing' }}</dd><dt class="col-sm-4">Links</dt><dd class="col-sm-8">{{ $checks['links_checked'] }} found; {{ $checks['unsafe_links'] }} unsafe. {{ $checks['broken_links'] }}</dd><dt class="col-sm-4">Local warnings</dt><dd class="col-sm-8">{{ $checks['spam_risk'] }}</dd></dl></div></div>
-<form method="get" class="wb-action-group mb-3">
+<form method="get" class="wb-action-group mb-3" data-standalone-search>
     <input name="search" type="search" class="form-control" style="max-width:22rem" aria-label="Find an eligible lead" placeholder="Lead name or email" value="{{ $search }}">
     <button class="btn btn-light">Search</button>
 </form>

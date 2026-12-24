@@ -1,6 +1,7 @@
 @extends('sendportal::layouts.app')
-@section('title', $automation?->id ? 'Edit automation' : 'New automation')
-@section('heading', $automation?->id ? 'Edit automation' : 'New automation')
+@php $pageHeading = $automation?->id ? 'Edit automation' : 'New automation'; @endphp
+@section('title', $pageHeading)
+@section('heading', $pageHeading)
 
 @push('css')<link rel="stylesheet" href="{{ asset('workbench/automation-editor.css').'?v='.filemtime(public_path('workbench/automation-editor.css')) }}">@endpush
 
@@ -47,19 +48,26 @@
             <datalist id="ae-lead-tags">@foreach($tags as $tag)<option value="{{ $tag->name }}"></option>@endforeach</datalist>
         </label>
     </div>
-    <div class="ae-setup" aria-label="Journey controls">
-        <label class="ae-field">Exit when goal is reached<select name="goal"><option value="">No automatic goal</option>@foreach(['replied'=>'Lead replies','signup'=>'Lead signs up','purchase'=>'Purchase event','customer'=>'CRM stage is Customer'] as $value=>$label)<option value="{{ $value }}" @selected(old('goal',$automation->goal ?? '')===$value)>{{ $label }}</option>@endforeach</select></label>
-        <label class="ae-field">Working day starts<input type="time" name="workday_start" value="{{ old('workday_start',substr($automation->workday_start ?? '09:00',0,5)) }}" required></label>
-        <label class="ae-field">Working day ends<input type="time" name="workday_end" value="{{ old('workday_end',substr($automation->workday_end ?? '17:00',0,5)) }}" required></label>
-        <label class="ae-check"><input type="hidden" name="working_hours_only" value="0"><input type="checkbox" name="working_hours_only" value="1" @checked(old('working_hours_only',$automation->working_hours_only ?? false))><span>Send during lead working hours only</span></label>
-        <label class="ae-check"><input type="hidden" name="weekends_allowed" value="0"><input type="checkbox" name="weekends_allowed" value="1" @checked(old('weekends_allowed',$automation->weekends_allowed ?? true))><span>Allow weekends</span></label>
-    </div>
     <div class="ae-actions">
-        <small id="ae-event-note" hidden>Only events after activation count. Each person on the selected list can enter once.</small>
+        <div class="wb-action-group"><button type="button" class="btn btn-light" id="ae-settings" aria-controls="ae-controls" aria-expanded="false">
+            <i class="fas fa-sliders-h" aria-hidden="true"></i> Schedule &amp; goal
+        </button></div>
         <label class="ae-check" id="ae-existing"><input type="hidden" name="include_existing" value="{{ $isRevision ? (int)$automation->include_existing : 0 }}"><input type="checkbox" name="include_existing" value="1" @checked((bool) old('include_existing', $automation->include_existing ?? true)) @disabled($isRevision)><span>Include current list members</span></label>
+        <small id="ae-event-note" hidden>Only new events count after activation.</small>
         <div class="wb-action-group">
             <button class="btn btn-light" type="button" id="ae-save-template">Save as template</button>
             <button class="btn btn-primary" type="submit">Save automation</button>
+        </div>
+    </div>
+    <div id="ae-controls" aria-label="Journey controls" hidden>
+        <div class="ae-setup">
+        <label class="ae-field">Exit when<select name="goal"><option value="">No exit goal</option>@foreach(['replied'=>'Lead replies','signup'=>'Lead signs up','purchase'=>'Purchase event','customer'=>'CRM stage is Customer'] as $value=>$label)<option value="{{ $value }}" @selected(old('goal',$automation->goal ?? '')===$value)>{{ $label }}</option>@endforeach</select></label>
+        <label class="ae-field">Working day starts<input type="time" name="workday_start" value="{{ old('workday_start',substr($automation->workday_start ?? '09:00',0,5)) }}" required></label>
+        <label class="ae-field">Working day ends<input type="time" name="workday_end" value="{{ old('workday_end',substr($automation->workday_end ?? '17:00',0,5)) }}" required></label>
+        </div>
+        <div class="ae-policy">
+        <label class="ae-check"><input type="hidden" name="working_hours_only" value="0"><input type="checkbox" name="working_hours_only" value="1" @checked(old('working_hours_only',$automation->working_hours_only ?? false))><span>Send during lead working hours only</span></label>
+        <label class="ae-check"><input type="hidden" name="weekends_allowed" value="0"><input type="checkbox" name="weekends_allowed" value="1" @checked(old('weekends_allowed',$automation->weekends_allowed ?? true))><span>Allow weekends</span></label>
         </div>
     </div>
     <section class="ae-canvas" aria-label="Automation journey">
@@ -71,7 +79,7 @@
                 <button type="button" class="ae-button ae-center-button" id="ae-center" aria-label="Center flow" title="Center flow"><i class="fas fa-crosshairs" aria-hidden="true"></i><span>Center</span></button>
             </div>
         </header>
-        <div class="ae-flow-scroll" tabindex="0" aria-label="Journey flow. Scroll to explore branches.">
+        <div class="ae-flow-scroll" data-fit-workspace tabindex="0" aria-label="Journey flow. Scroll to explore branches.">
             <div id="ae-flow" class="ae-flow">
                 <p class="ae-fallback" role="status">If your journey doesn't appear, <a href="{{ request()->fullUrl() }}">reload the editor</a> with JavaScript enabled.</p>
             </div>
@@ -97,4 +105,6 @@
 @endif
 </div>
 @endsection
-@push('js')<script defer src="{{ asset('workbench/automation-editor.js').'?v='.filemtime(public_path('workbench/automation-editor.js')) }}"></script>@endpush
+@push('js')
+<script defer src="{{ asset('workbench/fit-workspace.js').'?v='.filemtime(public_path('workbench/fit-workspace.js')) }}"></script>
+<script defer src="{{ asset('workbench/automation-editor.js').'?v='.filemtime(public_path('workbench/automation-editor.js')) }}"></script>@endpush

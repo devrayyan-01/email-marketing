@@ -17,6 +17,15 @@
   let nodes;
   try { nodes = JSON.parse(source.value); if (!Array.isArray(nodes)) nodes = []; } catch (_) { nodes = []; }
   let editing = null;
+  const settings = document.getElementById('ae-settings');
+  const controls = document.getElementById('ae-controls');
+  function showSettings(open) {
+    controls.hidden = !open;
+    settings.setAttribute('aria-expanded', String(open));
+  }
+  settings.addEventListener('click', () => showSettings(controls.hidden));
+  controls.addEventListener('invalid', () => showSettings(true), true);
+  if (form.querySelector('[role=alert]')) showSettings(true);
   let zoom = 1;
   let centered = false;
   const centerFlow = () => {
@@ -189,8 +198,25 @@
   document.getElementById('ae-center').addEventListener('click', () => { centerFlow(); viewport.scrollTop = 0; });
   if ('ResizeObserver' in window) { let width = 0; new ResizeObserver(entries => { const next = entries[0].contentRect.width; if (Math.abs(next - width) > 1) { width = next; requestAnimationFrame(centerFlow); } }).observe(viewport); }
   else window.addEventListener('resize', () => requestAnimationFrame(centerFlow));
-  document.getElementById('ae-save-template').addEventListener('click', () => { if (!form.elements.namedItem('name').reportValidity()) return; document.getElementById('automation-intent').value = 'template'; document.getElementById('ae-list').required = false; form.requestSubmit(); });
-  form.addEventListener('submit', event => { sync(); if (document.getElementById('automation-intent').value !== 'template' && !document.getElementById('ae-list').value) { event.preventDefault(); document.getElementById('ae-list').focus(); return; } });
+  const saveTemplate = document.getElementById('ae-save-template');
+  const list = document.getElementById('ae-list');
+  saveTemplate.addEventListener('click', () => {
+    const required = list.required;
+    list.required = false;
+    document.getElementById('automation-intent').value = 'template';
+    try { form.requestSubmit(); }
+    finally {
+      list.required = required;
+      document.getElementById('automation-intent').value = 'save';
+    }
+  });
+  form.addEventListener('submit', event => {
+    sync();
+    if (document.getElementById('automation-intent').value !== 'template' && !list.value) {
+      event.preventDefault();
+      list.focus();
+    }
+  });
   document.addEventListener('click', event => { if (!event.target.closest('.ae-insertion')) document.querySelectorAll('.ae-picker').forEach(x=>x.remove()); });
   render();
 })();

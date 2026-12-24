@@ -14,9 +14,10 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect, sync_playwright
 
 
-BASE = "https://localhost:19443"
+MAIN = "--main" in sys.argv
+BASE = "https://localhost:8443" if MAIN else "https://localhost:19443"
 ROOT = Path(__file__).resolve().parents[2]
-PASSWORD = ROOT / ".local" / "qa-owner-password"
+PASSWORD = ROOT / ".local" / ("owner-password" if MAIN else "qa-owner-password")
 
 
 def main() -> None:
@@ -50,11 +51,39 @@ def main() -> None:
 
         visit("/automations/new")
         editor = page.locator("#automation-editor")
+        expect(page.locator('.wb-header h1')).to_have_text('New automation')
+        expect(page.locator('h1')).to_have_count(1)
+        # Observe the submit intent without saving a template or starting a journey.
+        editor.evaluate("""form => {
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                form.dataset.testIntent = new FormData(form).get('intent');
+            });
+        }""")
+        editor.locator('#ae-save-template').click()
+        expect(editor.locator('#automation-intent')).to_have_value('save')
+        assert editor.locator('#ae-list').evaluate('el => el.required')
+        editor.locator('[name=name]').fill('Layout test')
+        editor.locator('#ae-save-template').click()
+        expect(editor).to_have_attribute('data-test-intent','template')
+        if editor.locator('#ae-list option').count() > 1:
+            editor.locator('#ae-list').select_option(index=1)
+            editor.get_by_role("button",name="Save automation",exact=True).click()
+            expect(editor).to_have_attribute('data-test-intent','save')
+        canvas = page.locator('.ae-flow-scroll')
+        expect(canvas).to_be_visible()
+        page.wait_for_timeout(250)
+        assert canvas.evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+        settings = page.locator('#ae-settings')
+        expect(settings).to_have_attribute('aria-expanded','false')
+        settings.click()
         expect(editor.locator("[name=goal]")).to_be_visible()
         expect(editor.locator("[name=workday_start]")).to_have_value(re.compile(r"^\d\d:\d\d$"))
         expect(editor.locator("[name=workday_end]")).to_have_value(re.compile(r"^\d\d:\d\d$"))
         expect(editor.locator("[name=working_hours_only][type=checkbox]")).to_have_count(1)
         expect(editor.locator("[name=weekends_allowed][type=checkbox]")).to_have_count(1)
+        settings.click()
+        expect(editor.locator("[name=goal]")).to_be_hidden()
         expect(page.locator("#ae-flow .ae-node").first).to_be_visible()
         page.locator(".ae-node-wait").first.click()
         expect(page.locator("#ae-step-dialog")).to_be_visible()
@@ -63,6 +92,12 @@ def main() -> None:
         expect(page.locator("#ae-step-dialog")).to_be_hidden()
         page.set_viewport_size({"width": 390, "height": 844})
         no_document_overflow()
+        page.wait_for_timeout(350)
+        assert canvas.evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+        settings.click()
+        expect(editor.locator("[name=goal]")).to_be_visible()
+        no_document_overflow()
+        settings.click()
         page.set_viewport_size({"width": 1366, "height": 900})
         print("PASS journey editor settings and mobile layout", flush=True)
 
@@ -87,6 +122,10 @@ def main() -> None:
         expect(page.get_by_text("Communication history", exact=True)).to_be_visible()
         print("PASS lead management, pipeline and profile", flush=True)
 
+        if MAIN:
+            assert not errors, errors
+            browser.close()
+            return
         visit("/automations")
         rows = page.locator(".wb-records tbody tr")
         populated = rows.filter(has=page.locator("a", has_text="Runs"))

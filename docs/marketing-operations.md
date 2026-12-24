@@ -2,7 +2,7 @@
 
 ## Before a campaign
 
-1. Select a workspace. Open **Leads > Manage leads** to filter by subscription, owner, stage or industry. Save recurring filters. Open a profile for company details, time zone, notes, reminders, assignment, custom fields and email history. The pipeline has 60 leads per page. Move cards by dragging or using the stage selector.
+1. Select a workspace. Open **Leads > Manage leads** to filter by subscription, owner, stage or industry. Save recurring filters. Open a profile for company details, time zone, notes, reminders, assignment, custom fields and email history. The pipeline shows 30 leads per stage at a time. Each stage has its own count, scroll area and pages. Search by email, name or company. Move cards by dragging or using the arrow on the card.
 2. Review exact email duplicates. Only the owner can link them. Keep the primary record with the desired lead details. Linked records retain their original history. The primary profile includes their emails and replies. Check list memberships separately. A tag or a pipeline stage never restores an opt-out.
 3. Open **Email services > Sending control centre** as owner. Set the rolling 24-hour limit per email address across campaigns and journeys. An empty workspace limit leaves this cap unset. A lower lead limit takes priority and zero on a profile blocks sends. Separate provider quotas still apply.
 4. In Campaigns, choose a folder and open the testing centre. Search for an eligible lead and inspect the personalized preview on desktop and at 390 px. Review the subject, body and link checks. Local checks cannot prove remote assets or destinations are reachable or that a mailbox will deliver the email.
@@ -10,7 +10,7 @@
 
 ## Follow-ups
 
-Open **Automations** and select a journey. Set the time window, weekend policy and goal. Enter a lead time zone on their profile. Missing zones fall back to UTC. Simulate the path for a lead before publishing. The simulation reads current conditions and cannot predict future engagement.
+Open **Automations** and select a journey. Open **Schedule & goal** to set working hours, weekends and the exit goal. Enter a lead time zone on their profile. Missing zones fall back to UTC. Simulate the path for a lead before publishing. The simulation reads current conditions and cannot predict future engagement.
 
 - **Automation runs** shows individual enrollments. Pause, resume or remove a lead. Open History for recorded outcomes. Earlier runs have no reconstructed history.
 - **Step results** shows recorded steps. Progression measures the share of runs reaching another recorded step after that step. A queued email step does not establish final delivery.

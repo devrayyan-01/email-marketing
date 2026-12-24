@@ -1,8 +1,8 @@
 .mail-workbench .main-content:has(#automation-workspace){max-width:none}
 :is(.automation-editor,.wb-step-dialog,.ae-publish){--ae-ink:var(--ui-text);--ae-muted:var(--ui-muted);--ae-line:var(--ui-line);--ae-paper:var(--ui-surface);--ae-soft:var(--ui-raised);--ae-accent:var(--ui-accent);color:var(--ae-ink);font-family:var(--wb-font)}
-.automation-editor{min-width:0;padding-bottom:1rem;container-type:inline-size}
+.automation-editor{min-width:0;container-type:inline-size}
 .automation-editor [hidden]{display:none!important}
-.ae-setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;align-items:end}
+.ae-setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.875rem;align-items:end}
 .ae-field{display:grid;min-width:0;gap:.4rem;margin:0;color:var(--ae-ink);font:600 .8125rem/1.35 var(--wb-font)}
 .ae-field :is(input,select,textarea),.ae-template-menu-body select{
     width:100%;min-width:0;min-height:2.55rem;padding:.55rem .75rem;
@@ -12,16 +12,24 @@
 .ae-field :is(input,select,textarea):focus,.ae-template-menu-body select:focus{outline:2px solid var(--ae-accent);outline-offset:1px}
 .ae-field textarea{resize:vertical}
 .ae-actions,.ae-canvas-tools,.ae-check,.ae-step-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
-.ae-actions{margin:1rem 0 1.5rem;gap:1rem}
-.ae-actions .wb-action-group,.ae-canvas-tools{margin-left:auto}
-.ae-check{margin:0;font-size:.8125rem;font-weight:500;cursor:pointer}
-.ae-check input{margin:0;accent-color:var(--ae-accent);width:1rem;height:1rem}
+.ae-actions{margin:1rem 0;gap:.75rem}
+.ae-policy{display:flex;gap:.75rem 1.25rem;align-items:center;flex-wrap:wrap;margin-top:.875rem}
+#ae-controls{padding-block:1rem;border-block:1px solid var(--ui-line);margin-bottom:1rem}
+#ae-settings[aria-expanded=true]{background:var(--ui-soft);border-color:var(--ui-accent)}
+.ae-actions small{max-width:22rem}
+.ae-canvas .wb-section-heading{display:flex;align-items:center;flex-wrap:wrap;gap:.625rem}
+.ae-canvas .wb-section-heading h2{margin:0}
+.ae-canvas-tools .ae-button,.ae-canvas-tools .ae-zoom{height:2.375rem}
+
+.ae-actions .wb-action-group:last-child,.ae-canvas-tools{margin-left:auto}
+.ae-check{flex-wrap:nowrap;gap:.5rem;margin:0;font-size:.8125rem;font-weight:500;cursor:pointer}
+.ae-check input{flex:none;margin:0;accent-color:var(--ae-accent);width:1rem;height:1rem}
 #ae-event-note,.ae-help{font-size:.8rem;color:var(--ae-muted);margin:0}
 .ae-canvas .wb-section-heading{margin-bottom:.75rem}
 .ae-button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.25rem;padding:.45rem .75rem;border:1px solid var(--ae-line);border-radius:.6rem;background:var(--ae-soft);color:var(--ae-ink);font:600 .8125rem/1.2 var(--wb-font);cursor:pointer}
 .ae-button:hover{border-color:var(--ae-accent)}
 .ae-flow-scroll{
-    overflow:auto;width:100%;height:clamp(23rem,calc(100dvh - 20rem),56rem);
+    overflow:auto;width:100%;height:max(16rem,var(--available-height,55dvh));overscroll-behavior:contain;
     padding:1.6rem 1rem;scrollbar-width:thin;border-block:1px solid var(--ae-line);
     background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ae-line) 64%,transparent) 1px,transparent 0);
     background-size:19px 19px;
@@ -85,12 +93,16 @@
     .ae-setup .ae-field:first-child,#ae-tag-field{grid-column:1/-1}
     .ae-center-button span{display:none}
     .ae-actions{margin-bottom:1rem}
-    .ae-flow-scroll{height:55dvh;padding-inline:.5rem}
+    .ae-flow-scroll{padding-inline:.5rem}
     .ae-template-menu-body{left:auto;right:0}
 }
 @container (max-width:31rem){
-    .ae-setup{grid-template-columns:1fr;gap:.75rem}
-    .ae-actions .wb-action-group,.ae-canvas-tools{width:100%;gap:.4rem}
+    .ae-setup{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+    .ae-actions{gap:.625rem}
+    .ae-actions .ae-check{font-size:.75rem}
+    .ae-canvas .wb-section-heading h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .ae-field input,.ae-field select{font-size:.8125rem;padding-inline:.5rem}
+    .ae-actions .wb-action-group:last-child,.ae-canvas-tools{width:100%;gap:.4rem}
     .ae-actions .wb-action-group .btn{flex:1;white-space:normal;text-align:center;font-size:.8rem;padding-inline:.4rem}
     .ae-canvas-tools{justify-content:space-between}
     .ae-template-menu-body{left:0;right:auto}

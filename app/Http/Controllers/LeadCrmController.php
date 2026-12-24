@@ -188,12 +188,37 @@ final class LeadCrmController extends Controller
     public function pipeline(Request $request)
     {
         $workspace = $this->workspace($request);
-        $leads = DB::table('sendportal_subscribers as s')->leftJoin('conversation_crm as c', function ($join) { $join->on('c.subscriber_id','=','s.id')->on('c.workspace_id','=','s.workspace_id'); })
-            ->leftJoin('lead_profiles as p', function ($join) { $join->on('p.subscriber_id','=','s.id')->on('p.workspace_id','=','s.workspace_id'); })
+        $search = trim($request->validate(['search'=>['nullable','string','max:191']])['search'] ?? '');
+        $query = DB::table('sendportal_subscribers as s')
+            ->leftJoin('conversation_crm as c', fn ($join) => $join->on('c.subscriber_id','s.id')->on('c.workspace_id','s.workspace_id'))
+            ->leftJoin('lead_profiles as p', fn ($join) => $join->on('p.subscriber_id','s.id')->on('p.workspace_id','s.workspace_id'))
             ->where('s.workspace_id',$workspace)->whereNull('p.merged_into_id')
-            ->when(!AutomationController::allowed($request->user()),fn ($q) => $q->where('c.assignee_id',$request->user()->id))
-            ->select('s.id','s.email','p.company','c.stage')->orderByDesc('s.id')->paginate(60);
-        return response()->view('lead-crm.pipeline',['leads'=>$leads,'stages'=>self::STAGES])->header('Cache-Control','private, no-store');
+            ->when(!AutomationController::allowed($request->user()),fn ($q) => $q->where('c.assignee_id',$request->user()->id));
+        if ($search !== '') {
+            $like = '%'.addcslashes($search,'\\%_').'%';
+            $query->where(fn ($q) => $q->where('s.email','ilike',$like)->orWhere('p.company','ilike',$like)
+                ->orWhereRaw("concat_ws(' ',s.first_name,s.last_name) ilike ?",[$like]));
+        }
+
+        // Count every visible stage first. Paging the whole board hides less recent stages.
+        $stageSql = "coalesce(c.stage,'new')";
+        $totals = (clone $query)->selectRaw("$stageSql as stage, count(*) as total")
+            ->groupByRaw('1')->pluck('total','stage');
+        $perPage = 30;
+        $columns = [];
+        foreach (self::STAGES as $stage) {
+            $total = (int) $totals->get($stage,0);
+            $key = $stage.'_page';
+            $page = max(1,min((int)ceil($total/$perPage), $request->integer($key,1)));
+            $cards = $total ? (clone $query)->whereRaw("$stageSql = ?",[$stage])
+                ->orderByDesc('s.id')->forPage($page,$perPage)
+                ->get(['s.id','s.email','s.first_name','s.last_name','p.company']) : [];
+            $columns[$stage] = (new \Illuminate\Pagination\LengthAwarePaginator($cards,$total,$perPage,$page,[
+                'path'=>$request->url(), 'pageName'=>$key,
+            ]))->withQueryString();
+        }
+        return response()->view('lead-crm.pipeline',['columns'=>$columns,'search'=>$search,'stages'=>self::STAGES])
+            ->header('Cache-Control','private, no-store');
     }
 
     public function merge(Request $request, int $subscriber)

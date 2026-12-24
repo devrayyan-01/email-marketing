@@ -1,10 +1,16 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Email Marketing Current State
+
+## 2026-12-24 pipeline and automation layouts
+
+Sales pipeline pages each stage independently, 30 leads at a time. Search uses name, company and address. Manage leads keeps selections through live updates. The automation editor shares the app heading and fits the available height. Optional settings are under Schedule & goal.
+
+Local main and QA Edge checks passed for the board, saved filters, selection, journey controls and save intent. Stage submissions were intercepted in Edge. The QA rollback suite verified CRM changes. The main operations browser check passed 21 routes and query variants. The selected QA journey had no enrolled leads for its history check.
 
 ## 2026-12-23 marketing operations and reporting
 

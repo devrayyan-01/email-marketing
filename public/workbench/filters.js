@@ -41,7 +41,7 @@
 
     function prepare(scope = main) {
         for (const form of scope.querySelectorAll('form')) {
-            if (form.method !== 'get' || form.closest('.wb-filter-menu, [data-dashboard], dialog') ||
+            if (form.method !== 'get' || form.hasAttribute('data-standalone-search') || form.closest('.wb-filter-menu, [data-dashboard], dialog') ||
                 !form.querySelector('[name=q],[name=search],[name=status],[name=type],[name=tag_id],input[name=name]')) continue;
             const menu = menuBefore(form);
             form.classList.add('wb-filter-body');
