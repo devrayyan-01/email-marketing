@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CampaignToolsController;
+use App\Http\Controllers\CampaignReportController;
 use App\Http\Middleware\RequireWorkspace;
 use Illuminate\Support\Facades\Route;
 
@@ -28,5 +29,20 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('campai
 Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('campaigns/{id}/report')->where(['id' => '[0-9]+'])->group(function () {
     foreach (['replies', 'conversions', 'failed', 'timeline', 'activity'] as $page) {
         Route::get($page, [CampaignToolsController::class, 'report'])->defaults('page', $page)->name('sendportal.campaigns.reports.'.$page);
+    }
+});
+
+// Registered after Sendportal's routes so existing report URLs and names retain
+// their public contract while sharing one campaign-scoped report.
+Route::middleware(['auth', 'verified', RequireWorkspace::class])->prefix('campaigns/{id}/report')->where(['id' => '[0-9]+'])->group(function () {
+    Route::get('/', [CampaignReportController::class, 'index'])->name('sendportal.campaigns.reports.index');
+    Route::get('messages/{message}', [CampaignReportController::class, 'message'])->whereNumber('message')
+        ->name('sendportal.campaigns.reports.message');
+    foreach (['sent-emails' => 'sent', 'recipients' => 'all', 'opens' => 'opened',
+        'clicks' => 'clicked', 'bounces' => 'bounced', 'unsubscribes' => 'unsubscribed',
+        'replies' => 'replied', 'conversions' => 'converted', 'failed' => 'failed'] as $page => $metric) {
+        $name = $page === 'sent-emails' ? 'sent' : $page;
+        Route::get($page, [CampaignReportController::class, 'legacy'])->defaults('metric', $metric)
+            ->name('sendportal.campaigns.reports.'.$name);
     }
 });

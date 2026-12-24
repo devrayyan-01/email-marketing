@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\InsightsController;
-use App\Http\Controllers\RecordSelectionController;
 
 final class ReportNavigation
 {
@@ -26,14 +25,9 @@ final class ReportNavigation
         $owner = $user->ownsCurrentWorkspace();
         $campaign = request()->routeIs('sendportal.campaigns.reports.*')
             ? (request()->route('id') ?? request()->route('campaign')) : null;
-        $tabs = [];
-        foreach (RecordSelectionController::PAGES['campaigns'] as $page => [$label, $route]) {
-            if ($page === 'status') continue;
-            $tabs[] = $campaign ? [$label, $route, [$campaign]] :
-                [$label, 'sendportal.campaigns.choose', ['page' => $page]];
-        }
-        $overview = array_shift($tabs);
-        $overview[] = $tabs;
+        $overview = $campaign
+            ? ['Campaign report', 'sendportal.campaigns.reports.index', [$campaign]]
+            : ['Campaign report', 'sendportal.campaigns.choose', ['page' => 'report']];
 
         $days = request()->integer('days', 30);
         $period = ['days' => in_array($days, [7, 14, 30, 60, 90], true) ? $days : 30];

@@ -99,7 +99,7 @@ The **Planning status** on Campaigns is your own workflow label. Use **Create st
 
 The final campaign preview includes **SCHEDULE** and **SENDING BEHAVIOUR**. Under **SCHEDULE**, choose **Dispatch now** or **Dispatch at a specific time**. The date field is labeled **Date and time (UTC)**. Convert your intended local time to UTC before entering it and check the date as well as the hour. Under **SENDING BEHAVIOUR**, choose **Queue draft** to hold individual messages or **Send automatically** to release them when due, then use **Send campaign** to submit the plan.
 
-For a first run, choose a small internal audience and the local preview service. Read the captured message in Mailpit if the local inbox is available. The app's scheduler checks campaigns every minute, so a scheduled send may begin on the next minute boundary. A scheduled time or queue state is not proof of delivery. Open **Campaign status** to see the submitted message count. Open the separate **Campaign report** for **Recipients**, **Opens**, **Clicks**, **Bounces** and **Unsubscribes**.
+For a first run, choose a small internal audience and the local preview service. Read the captured message in Mailpit if the local inbox is available. The app's scheduler checks campaigns every minute, so a scheduled send may begin on the next minute boundary. A scheduled time or queue state is not proof of delivery. Click the campaign name to see the submitted message count. Choose **View report** and select a metric to filter the recipient table.
 
 External delivery and provider feedback have not been launched on this installation. A local captured email proves the application produced the message. It does not prove an outside inbox accepted it or that a real open or click was reported.
 
@@ -119,7 +119,7 @@ On an unused step of a paused sequence, **Timing & rule** can change its delay a
 
 Open **Replies** to read inbound events attributed to messages in the current workspace. Open a reply for its details and related original message when available. The list shows the newest replies first and updates with the workspace event stream. A Demo or empty example is only guidance. Real mailbox replies require an inbound provider connection, which is not yet configured for this local installation.
 
-In **Reports > Step performance**, read these columns separately. **Campaign report > Recipients** shows when each result was first recorded for an email.
+In **Reports > Step performance**, read these columns separately. Open the recipient in **Campaign report** for the first recorded time of each result.
 
 - **Confirmed signups** counts an email once when its recipient follows a link to this app's signup form and confirms with the same address. Copy the full public form URL into your email button. Direct visits, pending requests and older links without tracking stay outside this count.
 - **Converted** counts an email once when a connected service reports a conversion for that message. For purchase tracking, configure your store integration to report completed orders. A signup alone leaves the purchase follow-up unchanged. Without provider feedback, a zero means no event was recorded.
@@ -128,7 +128,7 @@ One person can appear in both columns. Keep the counts separate.
 
 ## 12. Understand Dashboard, Analytics and reports
 
-Open **Reports** in the main sidebar. Search by report name or section and choose **Open**. The folder icon expands into related reports using the chevron. Under **Campaign report**, choose a campaign once to explore its messages, recipients, outcomes and activity. Use **Step results** for an automation journey and **Step performance** for an outreach sequence. The reports you can open depend on your workspace role.
+Open **Reports** in the main sidebar. Search by report name or section and choose **Open**. The folder icon expands into related reports using the chevron. Under **Campaign report**, select a campaign. Click a metric to filter a single table, then select an email address to see the saved message and its delivery history. **All recipients** clears the metric. Open **Delivery timeline**, **Activity history** or **Export CSV** above the table. The preview blocks remote images to avoid triggering tracking pixels. Use **Step results** for an automation journey and **Step performance** for an outreach sequence. The reports you can open depend on your workspace role.
 
 The **Dashboard** shows recent performance and leads for the current workspace. Click a metric, chart mark or message outcome to open the corresponding **Records** view. The country map uses the country stored on lead records. It does not track a person's live location. **Campaign reports** provides historical campaign views.
 
@@ -144,7 +144,7 @@ Workspace owners can open **Manage users** and choose **Invite member**. A pendi
 
 ## 14. Troubleshooting common surprises
 
-- **A lead did not receive a campaign.** Check the selected workspace, target list or segment, recipient preview, subscription and opt-out state, suppression and the campaign's service. Then inspect Campaign status and the recipient report.
+- **A lead did not receive a campaign.** Check the selected workspace, target list or segment, recipient preview, subscription and opt-out state, suppression and the campaign's service. Then inspect Campaign details and the recipient report.
 - **A signup did not start a welcome email.** Check whether the person confirmed, whether the form uses the intended list and service, and whether the step's delay or fixed UTC time applies. A confirmation after a fixed time skips that step.
 - **A sequence has no next email.** Check that it is Active, the person enrolled, the next UTC due time and whether a reply, opt-out or suppression stopped it. A branch based on engagement needs an event from the provider.
 - **An image or link is wrong.** Reopen the saved template or campaign and use Preview on desktop and phone. Save edits and request a new approval when the approved version becomes outdated.
@@ -171,7 +171,7 @@ Open the [QA recipient report](https://localhost:19443/campaigns/150/report/reci
 - Preview the saved content, images, links and unsubscribe option on desktop and phone.
 - Check whether review is required and whether the current version is approved.
 - Read the recipient count and UTC schedule before choosing **Send campaign**.
-- For a local test, inspect the captured message and Campaign status. Use reports to understand the outcomes that are actually available.
+- For a local test, inspect the captured message and Campaign details. Use reports to understand the outcomes that are actually available.
 
 For deeper implementation and test boundaries, see the [system handoff](marketing-system-handoff.md) and [Cedar funnel record](cedar-funnel.md).
 
@@ -180,7 +180,7 @@ For deeper implementation and test boundaries, see the [system handoff](marketin
 Use this directory while the app is open. Each entry starts with the label or icon to find. Some actions appear only when your role, the record state or the selected page allows them.
 
 - **Workspace name** opens the workspace switcher. Choose the business first so that a similarly named list from another workspace cannot be mistaken for your audience.
-- **Sidebar toggle and chevrons** show or hide related pages. Expand a parent such as Sent campaigns to reach its report and the report's individual tabs.
+- **Sidebar toggle and chevrons** show or hide related pages. Expand a folder like Marketing funnel to reveal related reports. Campaign metrics are filters in the report itself.
 - **Back arrow or Back** returns to the previous screen or form. Save changes first if you need them. **X** closes the dialog. Reopen the record to check what was saved.
 - **Search** finds a name, email or subject. Pick a matching suggestion when offered. If the box says **Search this page**, it only narrows the rows on that page.
 - **Filters** opens more conditions. Choose a subscription, date or list to narrow the results. Column fields match the current page. Remove the condition or use **Clear** to restore results.
@@ -243,6 +243,12 @@ Use **Campaigns** for a one-time announcement. Use **Outreach** for a series tie
 
 ## 22. Sending and calendar controls
 
+Open **Campaigns**. Use **Draft**, **Scheduled**, **Active**, **Sent**, **Cancelled** or **Archived** to narrow the list. **All** includes all stages except archived campaigns. Switch to **Calendar** for the schedule by month. The calendar shows dated campaigns for the selected folder and search term. Return to **List** to continue browsing.
+
+Choose **New folder** to create a folder. The folder dropdown above the list filters campaigns. The dropdown in each row moves that campaign. Changing a **Planning status** updates a custom label only. Delivery status comes from the sending process. Click a campaign name for its details and use **Edit campaign** for a draft or **View report** for delivery results.
+
+In **Leads > Manage leads**, switch between **List** and **Board** with the same search and filters. Update a stage in a list row or move a lead on the board. In **Messages**, switch between **All messages** and **Drafts** without losing the search.
+
 On the campaign preview, inspect the audience before touching **Send campaign**. The two selectors for schedule and sending behaviour answer different questions.
 
 - **Recipients > Filters** narrows the available people by lists and tags. Open the search box, tick individuals or use **Select all**, then untick exceptions. **Done** closes the picker. Changing a filter clears previous selections. A filter alone never selects people. The campaign saves the selected people when queued and rechecks eligibility before delivery.
@@ -250,8 +256,8 @@ On the campaign preview, inspect the audience before touching **Send campaign**.
 - **Date and time (UTC)** uses universal time. For a clock five hours ahead of UTC, 10:00 on 21 January is 05:00 UTC on 21 January. At 02:00 the UTC date is still the previous day, at 21:00.
 - **Queue draft** creates draft messages for a further check. Under **Messages**, choose **Preview** to check a draft. **Send Now** releases one. **Select All** and **Send Selected** can release many. Review the selection first. If you only want to keep editing the campaign, return to its saved draft.
 - **Send automatically** allows the system to process the selected audience when due. Choose it only after checking service, audience, content and approval.
-- **Send campaign** submits the selected behaviour and schedule. Click once. If the page is slow, inspect **Campaign status** before retrying to avoid duplicate work.
-- **Campaign status** follows processing for the selected campaign. **Campaign report** shows recorded outcomes. Select the same campaign beneath the header in each view.
+- **Send campaign** submits the selected behaviour and schedule. Click once. If the page is slow, inspect **Campaign details** before retrying to avoid duplicate work.
+- **Campaign details** follows processing for the selected campaign. **Campaign report** shows recorded outcomes. Select the same campaign beneath the header in each view.
 - **After a delay** in follow-ups counts hours from enrollment or the previous send. Welcome steps use minutes after confirmation. **Specific date and time** uses a fixed UTC appointment. Check late signups before relying on an event reminder.
 
 ## 23. Outreach and automation controls
@@ -324,7 +330,7 @@ Build these workflows before sending the invitation. Each delay uses the reader'
 **Action**  “Join Cedar Notes” opens the newsletter signup page. Keep one clear invitation, identify the sender and check the unsubscribe link. Test on a phone. Make sure the text appears once in the saved preview.
 
 1. **Before dispatch.** Use **Send Test Email** with an internal test address. Verify the button, content, form and sender in the captured message. In **Recipients**, open **Filters**, choose Studio prospects, open the lead picker and choose **Select all**. Expect Lina and Amir, a total of two.
-2. **Practice dispatch.** In the local workspace, choose **Dispatch now > Send automatically > Send campaign** only after checking the preview service. Open **Campaign status** and check the two recipient rows under **Campaign report**.
+2. **Practice dispatch.** In the local workspace, choose **Dispatch now > Send automatically > Send campaign** only after checking the preview service. Open **Campaign details** and check the two recipient rows under **Campaign report**.
 3. **Day 16.** From Lina's captured invitation, join Cedar Notes and confirm by email. From Amir's invitation, unsubscribe. Verify Jo received nothing. Check Lina's next scheduled email under the sequence's **Recipients** tab.
 4. **Days 17 to 21.** Check Lina's first lesson after 48 hours and the second 72 hours later. Open the workshop link, register and confirm. Check the workshop list and seat email. Investigate any extra messages before adding more recipients.
 

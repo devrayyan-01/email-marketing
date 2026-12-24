@@ -21,7 +21,7 @@
                 </form>
             </div>
         </details>
-        <a class="btn btn-light" href="{{ route('sendportal.subscribers.crm.pipeline') }}"><i class="fas fa-columns" aria-hidden="true"></i> Sales pipeline</a>
+        @include('lead-crm.view-switch')
     </div>
 </header>
 <section class="wb-table-section">
@@ -31,13 +31,14 @@
         <select class="form-control mr-2 mb-2" name="owner" aria-label="Owner"><option value="">All owners</option>@foreach($members as $member)<option value="{{ $member->id }}" @selected(($criteria['owner'] ?? '') == $member->id)>{{ $member->name }}</option>@endforeach</select>
         <input class="form-control mr-2 mb-2" name="industry" placeholder="Industry" value="{{ $criteria['industry'] ?? '' }}" aria-label="Industry">
         <select class="form-control mr-2 mb-2" name="status" aria-label="Subscription status"><option value="">All statuses</option>@foreach(['prospect','subscribed','unsubscribed'] as $status)<option value="{{ $status }}" @selected(($criteria['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select>
+        <noscript><button class="btn btn-light" type="submit">Apply filters</button></noscript>
         <a class="btn btn-light" href="{{ route('sendportal.subscribers.crm.index') }}">Clear filters</a>
     </form>
     @if($isOwner)<form id="lead-bulk" hidden method="post" action="{{ route('sendportal.subscribers.crm.bulk') }}">@csrf
         <div class="form-inline mb-3"><select class="form-control mr-2 mb-2" aria-label="Set stage" name="stage"><option value="">Stage unchanged</option>@foreach($stages as $stage)<option value="{{ $stage }}">{{ ucfirst($stage) }}</option>@endforeach</select><select class="form-control mr-2 mb-2" name="assignee_id" aria-label="Assign owner"><option value="">Owner unchanged</option>@foreach($members as $member)<option value="{{ $member->id }}">{{ $member->name }}</option>@endforeach</select><input class="form-control mr-2 mb-2" name="industry" placeholder="Set industry"><button class="btn btn-light mb-2">Update selected</button></div>
     </form>@endif
     <div class="wb-records" tabindex="0"><table class="table"><thead><tr><th>@if($isOwner)<input type="checkbox" aria-label="Select all visible" data-lead-all>@endif</th><th>Lead</th><th>Company</th><th>Industry</th><th>Location</th><th>Stage</th><th>Reminder</th><th>Status</th></tr></thead><tbody>
-    @forelse($leads as $lead)<tr><td>@if($isOwner)<input type="checkbox" name="ids[]" value="{{ $lead->id }}" form="lead-bulk" data-lead-select aria-label="Select {{ $lead->email }}">@endif</td><td><a href="{{ route('sendportal.subscribers.crm.show',$lead->id) }}">{{ $lead->email }}</a></td><td>{{ $lead->company ?: '—' }}</td><td>{{ $lead->industry ?: '—' }}</td><td>{{ $lead->location ?: '—' }}</td><td>{{ ucfirst($lead->stage ?: 'new') }}</td><td>{{ $lead->remind_at ?: '—' }}</td><td>{{ $lead->unsubscribed_at ? 'Unsubscribed' : ($lead->outreach_only ? 'Prospect' : 'Subscribed') }}</td></tr>
+    @forelse($leads as $lead)<tr><td>@if($isOwner)<input type="checkbox" name="ids[]" value="{{ $lead->id }}" form="lead-bulk" data-lead-select aria-label="Select {{ $lead->email }}">@endif</td><td><a href="{{ route('sendportal.subscribers.crm.show',$lead->id) }}">{{ $lead->email }}</a></td><td>{{ $lead->company ?: '—' }}</td><td>{{ $lead->industry ?: '—' }}</td><td>{{ $lead->location ?: '—' }}</td><td><form method="post" action="{{ route('sendportal.subscribers.crm.stage',$lead->id) }}" class="wb-inline-actions">@csrf @method('PUT')<select class="form-control form-control-sm" name="stage" data-auto-status aria-label="Stage for {{ $lead->email }}">@foreach($stages as $stage)<option value="{{ $stage }}" @selected(($lead->stage ?: 'new') === $stage)>{{ ucfirst($stage) }}</option>@endforeach</select><noscript><button class="btn btn-light btn-sm" type="submit">Save</button></noscript></form></td><td>{{ $lead->remind_at ?: '—' }}</td><td>{{ $lead->unsubscribed_at ? 'Unsubscribed' : ($lead->outreach_only ? 'Prospect' : 'Subscribed') }}</td></tr>
     @empty<tr><td colspan="8">No leads match these filters.</td></tr>@endforelse
     </tbody></table></div>{{ $leads->links() }}
 </section>

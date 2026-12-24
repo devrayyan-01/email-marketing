@@ -31,7 +31,22 @@ final class CampaignWorkbench
             ->where('status_id', CampaignStatus::STATUS_QUEUED)->where('scheduled_at', '>', now('UTC'));
     }
 
-    public function data(int $workspace, string $search, int|string $days, array $statuses, string $path): array
+    public const VIEWS = ['all'=>'All', 'draft'=>'Draft', 'scheduled'=>'Scheduled',
+        'active'=>'Active', 'sent'=>'Sent', 'cancelled'=>'Cancelled', 'archived'=>'Archived'];
+
+    public static function listing(int $workspace, string $tab, int $folder): Builder
+    {
+        $query = match ($tab) {
+            'scheduled' => self::scheduled($workspace),
+            'active' => self::active($workspace),
+            'archived' => Campaign::where('workspace_id', $workspace)->whereNotNull('archived_at'),
+            default => Campaign::where('workspace_id', $workspace)->whereNull('archived_at'),
+        };
+
+        return $query->when($folder > 0, fn (Builder $q) => $q->where('folder_id', $folder));
+    }
+
+    public function data(int $workspace, string $search, int|string $days, array $statuses, string $path, string $tab = 'all', int $folder = 0): array
     {
         $allDates = $days === 'all';
         $days = $allDates ? 'all' : (in_array($days, [7, 30, 90], true) ? $days : 30);
@@ -40,7 +55,7 @@ final class CampaignWorkbench
         $start = $now->startOfDay()->subDays($chartDays - 1);
         $search = trim($search);
 
-        $base = Campaign::query()->where('workspace_id', $workspace)->whereNull('archived_at')->whereIn('status_id', $statuses)
+        $base = self::listing($workspace, $tab, $folder)->whereIn('status_id', $statuses)
             ->when($search !== '', fn (Builder $query) => $query->where(function (Builder $matching) use ($search): void {
                 $like = '%'.addcslashes($search, '\\%_').'%';
                 $matching->whereRaw("name ILIKE ? ESCAPE '\\'", [$like])
@@ -61,9 +76,9 @@ final class CampaignWorkbench
                     });
             }));
 
-        $campaigns = (clone $base)->with('status')->orderByDesc('created_at')->orderByDesc('id')
+        $campaigns = (clone $base)->with('status')->when($tab === 'scheduled', fn ($q) => $q->orderBy('scheduled_at'))->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(\App\Support\TablePageSize::forRequest(25))->withPath($path)->appends([
-                'q' => $search,
+                'tab' => $tab, 'folder' => $folder ?: null, 'q' => $search,
                 'days' => $days,
                 'status' => request()->query('status', 'all'),
             ]);

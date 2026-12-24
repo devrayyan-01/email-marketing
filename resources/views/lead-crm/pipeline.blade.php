@@ -12,12 +12,15 @@
             <input type="search" name="search" aria-label="Search leads" placeholder="Search leads or companies" list="pipeline-suggestions" maxlength="191" value="{{ $search }}">
         </label>
         <datalist id="pipeline-suggestions"></datalist>
-        @if($search !== '')
-            <a class="btn btn-light" href="{{ route('sendportal.subscribers.crm.pipeline') }}">Clear search</a>
-        @endif
+        <select class="form-control" name="stage" aria-label="Pipeline stage"><option value="">All stages</option>@foreach($stages as $stage)<option value="{{ $stage }}" @selected(($criteria['stage'] ?? '') === $stage)>{{ ucfirst($stage) }}</option>@endforeach</select>
+        <select class="form-control" name="owner" aria-label="Owner"><option value="">All owners</option>@foreach($members as $member)<option value="{{ $member->id }}" @selected(($criteria['owner'] ?? '') == $member->id)>{{ $member->name }}</option>@endforeach</select>
+        <input class="form-control" name="industry" placeholder="Industry" value="{{ $criteria['industry'] ?? '' }}" aria-label="Industry">
+        <select class="form-control" name="status" aria-label="Subscription status"><option value="">All statuses</option>@foreach(['prospect','subscribed','unsubscribed'] as $status)<option value="{{ $status }}" @selected(($criteria['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select>
+        <button class="btn btn-light" type="submit">Apply filters</button>
+        <a class="btn btn-light" href="{{ route('sendportal.subscribers.crm.pipeline') }}">Clear filters</a>
     </form>
     <div class="wb-action-group">
-        <a class="btn btn-light" href="{{ route('sendportal.subscribers.crm.index', array_filter(['search'=>$search])) }}"><i class="fas fa-list" aria-hidden="true"></i> Manage leads</a>
+        @include('lead-crm.view-switch')
         <div class="pipeline-arrows" hidden>
             <button class="btn btn-light" type="button" aria-label="Previous stage" data-shift="-1"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
             <button class="btn btn-light" type="button" aria-label="Next stage" data-shift="1"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
@@ -35,7 +38,7 @@
                 @forelse($cards as $lead)
                     @include('lead-crm.partials.card')
                 @empty
-                    <p>{{ $search !== '' ? 'No matches' : 'No leads' }}</p>
+                    <p>{{ array_filter(\Illuminate\Support\Arr::only($criteria, ['search','stage','owner','industry','status']), fn ($value) => $value !== null && $value !== '') ? 'No matches' : 'No leads' }}</p>
                 @endforelse
             </div>
             @if($cards->hasPages())

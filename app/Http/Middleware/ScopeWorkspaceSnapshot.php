@@ -15,7 +15,7 @@ final class ScopeWorkspaceSnapshot
         $list = $request->isMethod('GET') && $request->routeIs(
             'sendportal.subscribers.index', 'audience.index', 'sendportal.templates.index',
             'outreach.index', 'sendportal.messages.index', 'sendportal.tags.index',
-            'sendportal.campaigns.reports.recipients', 'sendportal.campaigns.reports.opens',
+            'sendportal.campaigns.reports.index', 'sendportal.campaigns.reports.recipients', 'sendportal.campaigns.reports.opens',
             'sendportal.campaigns.reports.clicks', 'sendportal.campaigns.reports.bounces',
             'sendportal.campaigns.reports.unsubscribes', 'sendportal.campaigns.reports.sent'
         );

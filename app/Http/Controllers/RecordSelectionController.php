@@ -81,18 +81,23 @@ final class RecordSelectionController extends Controller
                 ->whereNotNull('report_messages.sent_at');
             $query->orderByRaw('exists ('.$sentMessages->toSql().') desc', $sentMessages->getBindings());
         }
+        $context = match (true) {
+            $section === 'outreach' => $request->only('view'),
+            $section === 'campaigns' && $page === 'report' => $request->only('metric', 'interval'),
+            default => [],
+        };
         $query->orderByDesc('id');
         if ($request->wantsJson()) {
             $records = $query->simplePaginate(25, ['id', $column.' as label']);
             return response()->json([
                 'items' => $records->map(static fn ($row) => [
                     'label' => $row->label ?: ucfirst($noun).' #'.$row->id,
-                    'url' => route($destination, [$row->id] + ($section === 'outreach' ? $request->only('view') : [])),
+                    'url' => route($destination, [$row->id] + $context),
                 ])->values(),
                 'more' => $records->hasMorePages(),
             ])->header('Cache-Control', 'private, no-store');
         }
         $id = $query->value('id');
-        return $id ? redirect()->route($destination, [$id] + ($section === 'outreach' ? $request->only('view') : [])) : view('workbench.record-empty', compact('label', 'noun'));
+        return $id ? redirect()->route($destination, [$id] + $context) : view('workbench.record-empty', compact('label', 'noun'));
     }
 }

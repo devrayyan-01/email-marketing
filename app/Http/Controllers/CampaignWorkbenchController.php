@@ -58,7 +58,16 @@ final class CampaignWorkbenchController extends CampaignsController
 
     public function index(): View
     {
-        return view('sendportal::campaigns.index', $this->viewData(request(), 'draft'));
+        if (request()->query('view') === 'calendar') {
+            return app(CampaignToolsController::class)->calendar(request());
+        }
+        return view('sendportal::campaigns.index', $this->viewData(request(), $this->tab(request())));
+    }
+
+    private function tab(Request $request): string
+    {
+        $tab = $request->query('tab');
+        return is_string($tab) && isset(CampaignWorkbench::VIEWS[$tab]) ? $tab : 'all';
     }
 
     public function sent(): View
@@ -91,7 +100,7 @@ final class CampaignWorkbenchController extends CampaignsController
             return response()->noContent()->header('Cache-Control', 'private, no-store');
         }
 
-        $tab = $request->query('tab') === 'sent' ? 'sent' : 'draft';
+        $tab = $this->tab($request);
 
         return view('workbench.campaigns-content', $this->viewData($request, $tab, $revision));
     }
@@ -105,27 +114,35 @@ final class CampaignWorkbenchController extends CampaignsController
     {
         $workspace = $request->user()->currentWorkspace();
         abort_unless($workspace, 403);
-        $options = $tab === 'sent'
-            ? [4 => 'Sent', 5 => 'Cancelled']
-            : [1 => 'Draft', 2 => 'Queued', 3 => 'Sending'];
+        $folder = max(0, $request->integer('folder'));
+        $options = match ($tab) {
+            'sent' => [4 => 'Sent'],
+            'cancelled' => [5 => 'Cancelled'],
+            'draft' => [1 => 'Draft'],
+            'scheduled' => [2 => 'Queued'],
+            'active' => [2 => 'Queued', 3 => 'Sending'],
+            default => [1 => 'Draft', 2 => 'Queued', 3 => 'Sending', 4 => 'Sent', 5 => 'Cancelled'],
+        };
         $status = $request->query('status', 'all');
         $statusFilter = is_scalar($status) && array_key_exists((int) $status, $options)
             ? (string) (int) $status : 'all';
-        $days = $request->query('days') === 'all' ? 'all' : $request->integer('days', 30);
+        $days = $request->query('days', 'all') === 'all' ? 'all' : $request->integer('days', 30);
         $days = $days === 'all' || in_array($days, [7, 30, 90], true) ? $days : 30;
         $query = $request->query('q');
         $search = is_string($query) ? mb_substr(trim($query), 0, 255) : '';
-        $path = route($tab === 'sent' ? 'sendportal.campaigns.sent' : 'sendportal.campaigns.index');
+        $path = route('sendportal.campaigns.index');
         $statuses = $statusFilter === 'all' ? array_keys($options) : [(int) $statusFilter];
 
         // A change during the query must still cause a refresh on connection.
         $revision ??= $this->revision($workspace);
 
-        return app(CampaignWorkbench::class)->data((int) $workspace->id, $search, $days, $statuses, $path)
+        return app(CampaignWorkbench::class)->data((int) $workspace->id, $search, $days, $statuses, $path, $tab, $folder)
             + [
                 'workspace' => $workspace,
                 'revision' => $revision,
                 'tab' => $tab,
+                'folder' => $folder,
+                'folders' => DB::table('campaign_folders')->where('workspace_id', $workspace->id)->orderBy('name')->pluck('name', 'id'),
                 'statusOptions' => $options,
                 'statusFilter' => $statusFilter,
                 'days' => $days,

@@ -14,6 +14,12 @@
 | Mail transport and recovery | `external_boot.py` with a disposable database, simulated SMTP and interrupted handoff checks | Passed password and OAuth SMTP fixtures, implicit TLS and STARTTLS. Rejected missing TLS or authentication. Tested temporary rejection and lost responses. |
 | Provider and deployment checks | Provider bridge, feedback, simulated IMAP replies, token rotation, mailbox reconnect, external profile and VPS installer guard tests | Passed locally. Temporary bounces were recorded separately from permanent failures. |
 
+## Consolidated navigation checks
+
+Edge opened the 17 owner-visible directory entries on both local instances. The campaign report now has 12 metric filters in place of separate metric pages. Verified message previews, delivery history, campaign selection, isolation, export and paging through 1,501 sent messages. Delivery history and activity remain available from the report. The panel blocks remote assets in email previews.
+
+Edge also checked the seven list filters, switching to Calendar and back, opening the new folder dialog, switching Lead List and Board with active criteria, and retaining a Messages search across the Drafts switch. Transactional QA tests exercised folder creation and assignment, schedule and archive rules, lead filters, workflow labels and emergency controls. They rolled back their changes.
+
 ## Before live use
 
 The external profile was exercised locally with a cached application image and updated sources. The installer checks used simulated refusal cases. No public server was installed. The journey selected for one browser run had no enrollments, so that run skipped its individual execution-history check.

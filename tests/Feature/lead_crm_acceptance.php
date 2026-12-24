@@ -20,6 +20,11 @@ $owner = User::where('email','owner@example.test')->firstOrFail();
 Auth::setUser($owner);
 $workspace = $owner->currentWorkspaceId();
 $controller = app(LeadCrmController::class);
+$route = app('router')->getRoutes()->getByName('sendportal.subscribers.crm.index');
+$route->bind(Request::create('/leads/manage'));
+request()->setRouteResolver(static fn () => $route);
+request()->setUserResolver(static fn () => $owner);
+view()->share('errors', new Illuminate\Support\ViewErrorBag());
 $assert = static function (bool $condition, string $message): void { if (!$condition) throw new RuntimeException($message); };
 $request = static function (string $method, array $data = []) use ($owner): Request {
     $request = Request::create('/leads/manage', $method, $data);
@@ -45,6 +50,15 @@ try {
     $controller->note($request('POST',['body'=>'Called and requested a proposal']),$target);
     $assert(DB::table('conversation_crm')->where('workspace_id',$workspace)->where('subscriber_id',$target)->value('stage') === 'qualified','Pipeline stage not saved');
     $assert(DB::table('conversation_items')->where('workspace_id',$workspace)->where('subscriber_id',$target)->where('kind','note')->exists(),'Note missing');
+    DB::table('conversation_crm')->where('workspace_id',$workspace)->where('subscriber_id',$target)->update(['assignee_id'=>$owner->id]);
+    $filters = ['search'=>$email, 'stage'=>'qualified', 'owner'=>$owner->id, 'industry'=>'Design', 'status'=>'prospect'];
+    $list = $controller->index($request('GET',$filters))->getOriginalContent()->getData()['leads'];
+    $board = $controller->pipeline($request('GET',$filters))->getOriginalContent()->getData()['columns'];
+    $assert($list->getCollection()->pluck('id')->contains($target), 'Filtered lead missing from list');
+    $assert($board['qualified']->getCollection()->pluck('id')->contains($target), 'Same filtered lead missing from board');
+    $assert(!$board['new']->getCollection()->pluck('id')->contains($target), 'Board showed lead in wrong stage');
+    $wrongStatus = $controller->pipeline($request('GET', array_replace($filters, ['status'=>'subscribed'])))->getOriginalContent()->getData()['columns'];
+    $assert(!$wrongStatus['qualified']->getCollection()->pluck('id')->contains($target), 'Board ignored subscription status');
     $controller->preferences($request('PUT',['newsletter_enabled'=>'0','follow_up_enabled'=>'1']),$source);
     DB::table('sendportal_subscribers')->where('id',$source)->update(['unsubscribed_at'=>now()]);
     $controller->merge($request('POST',['source_id'=>$source]),$target);

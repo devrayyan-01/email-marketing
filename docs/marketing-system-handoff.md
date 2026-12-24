@@ -1,6 +1,14 @@
 # Email marketing system handoff
 
-Updated 21 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
+Updated 24 December 2026. Scope covers the requests in this conversation. Later decisions supersede earlier design iterations. The app runs locally at [Open dashboard](https://localhost:8443). Production launch is deferred at the owner's request.
+
+## Current navigation
+
+- [Campaigns](https://localhost:19443/campaigns) has one list with stage filters, a folder selector and a calendar switch. Change planning labels and folders in a row. Select a campaign name to open details and review its progress. Old campaign tool links redirect to the matching filter or calendar.
+- [Reports](https://localhost:19443/reports) is the main sidebar destination for detailed reports. Select **Campaign report**, then a campaign and metric. The table updates to the selected metric. Open a recipient address for a message preview and delivery history. Legacy metric links still open the corresponding report filter.
+- **Leads > Manage leads** shares one set of search criteria between List and Board. **Messages** has an All messages and Drafts switch. Secondary navigation uses folders for parents and document icons for individual pages.
+- [Start from scratch](https://localhost:19443/automations/new?blank=1) opens a full canvas with the trigger and no prefilled steps. **Templates** still offers reusable journeys.
+- Build the live workspace script with `npm --prefix resources/live run build` and refresh Laravel route and view caches when deploying. See [local verification and remaining checks](qa-external-readiness.md).
 
 ## Latest targeting and delivery decisions
 

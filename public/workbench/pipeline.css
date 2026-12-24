@@ -3,8 +3,9 @@
     display:flex;align-items:center;gap:.5rem;min-width:0;
 }
 .pipeline-toolbar {justify-content:space-between;flex-wrap:wrap;margin:0 0 1rem;gap:.75rem}
-.pipeline-toolbar form {flex:1 1 17rem;margin:0}
+.pipeline-toolbar form {flex:1 1 17rem;flex-wrap:wrap;margin:0}
 .pipeline-toolbar .wb-grid-search {width:100%;max-width:20rem;min-height:2.375rem}
+.pipeline-toolbar form > .form-control {width:auto;max-width:11rem}
 .pipeline-toolbar .wb-action-group {margin-left:auto}
 .pipeline-arrows[hidden] {display:none}
 .pipeline-arrows .btn, .pipeline-pages .btn {width:2.25rem;padding-inline:0}
@@ -71,5 +72,6 @@
 @container (min-width:91rem) { .lead-pipeline {--lanes:6} }
 @container (max-width:35rem) {
     .pipeline-toolbar .wb-grid-search {max-width:none}
+    .pipeline-toolbar form > .form-control {max-width:none;flex:1 1 9rem}
     .pipeline-toolbar .wb-action-group {width:100%;justify-content:space-between}
 }

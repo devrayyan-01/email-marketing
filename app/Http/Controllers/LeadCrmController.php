@@ -43,30 +43,44 @@ final class LeadCrmController extends Controller
             ->where('wu.workspace_id', $workspace)->orderBy('u.name')->get(['u.id', 'u.name']);
     }
 
+    private function filteredLeads(Request $request, int $workspace): array
+    {
+        $criteria = $request->validate(['search'=>['nullable','string','max:191'], 'stage'=>['nullable',Rule::in(self::STAGES)], 'owner'=>['nullable','integer'], 'industry'=>['nullable','string','max:120'], 'status'=>['nullable',Rule::in(['prospect','subscribed','unsubscribed'])], 'filter'=>['nullable','integer']]);
+        if ($request->filled('filter')) {
+            $selected = DB::table('lead_saved_filters')->where('workspace_id', $workspace)
+                ->where('user_id', $request->user()->id)->where('id', (int) $request->input('filter'))->first();
+            abort_unless($selected, 404);
+            $criteria = json_decode($selected->criteria, true) ?: [];
+        }
+        $search = trim($criteria['search'] ?? '');
+        $criteria['search'] = $search;
+        $query = DB::table('sendportal_subscribers as s')
+            ->leftJoin('conversation_crm as c', fn ($join) => $join->on('c.subscriber_id','s.id')->on('c.workspace_id','s.workspace_id'))
+            ->leftJoin('lead_profiles as p', fn ($join) => $join->on('p.subscriber_id','s.id')->on('p.workspace_id','s.workspace_id'))
+            ->where('s.workspace_id',$workspace)->whereNull('p.merged_into_id')
+            ->when(!AutomationController::allowed($request->user()),fn ($q) => $q->where('c.assignee_id',$request->user()->id))
+            ->when($criteria['stage'] ?? null, fn ($q, $v) => $q->whereRaw("coalesce(c.stage,'new') = ?", [$v]))
+            ->when($criteria['owner'] ?? null, fn ($q, $v) => $q->where('c.assignee_id', $v))
+            ->when($criteria['industry'] ?? null, fn ($q, $v) => $q->where('p.industry', 'ilike', '%'.addcslashes($v, '\\%_').'%'))
+            ->when(($criteria['status'] ?? null) === 'unsubscribed', fn ($q) => $q->whereNotNull('s.unsubscribed_at'))
+            ->when(($criteria['status'] ?? null) === 'subscribed', fn ($q) => $q->whereNull('s.unsubscribed_at')->where('s.outreach_only', false))
+            ->when(($criteria['status'] ?? null) === 'prospect', fn ($q) => $q->whereNull('s.unsubscribed_at')->where('s.outreach_only', true));
+        if ($search !== '') {
+            $like = '%'.addcslashes($search,'\\%_').'%';
+            $query->where(fn ($q) => $q->where('s.email','ilike',$like)->orWhere('p.company','ilike',$like)
+                ->orWhereRaw("concat_ws(' ',s.first_name,s.last_name) ilike ?",[$like]));
+        }
+
+        return [$query, $criteria];
+    }
+
     public function index(Request $request)
     {
         $workspace = $this->workspace($request);
         $saved = DB::table('lead_saved_filters')->where('workspace_id', $workspace)
             ->where('user_id', $request->user()->id)->orderBy('name')->get();
-        $criteria = $request->validate(['search'=>['nullable','string','max:191'], 'stage'=>['nullable',Rule::in(self::STAGES)], 'owner'=>['nullable','integer'], 'industry'=>['nullable','string','max:120'], 'status'=>['nullable',Rule::in(['prospect','subscribed','unsubscribed'])], 'filter'=>['nullable','integer']]);
-        if ($request->filled('filter')) {
-            $selected = $saved->firstWhere('id', (int) $request->input('filter'));
-            abort_unless($selected, 404);
-            $criteria = json_decode($selected->criteria, true) ?: [];
-        }
-        $query = DB::table('sendportal_subscribers as s')
-            ->leftJoin('lead_profiles as p', function ($join) { $join->on('p.subscriber_id', '=', 's.id')->on('p.workspace_id', '=', 's.workspace_id'); })
-            ->leftJoin('conversation_crm as c', function ($join) { $join->on('c.subscriber_id', '=', 's.id')->on('c.workspace_id', '=', 's.workspace_id'); })
-            ->where('s.workspace_id', $workspace)->whereNull('p.merged_into_id')
-            ->when(!AutomationController::allowed($request->user()), fn ($q) => $q->where('c.assignee_id', $request->user()->id))
-            ->when($criteria['search'] ?? null, fn ($q, $v) => $q->where(fn ($x) => $x->where('s.email', 'ilike', '%'.addcslashes($v, '%_').'%' )
-                ->orWhere('p.company', 'ilike', '%'.addcslashes($v, '%_').'%')))
-            ->when($criteria['stage'] ?? null, fn ($q, $v) => $q->whereRaw("coalesce(c.stage,'new') = ?",[$v]))
-            ->when($criteria['owner'] ?? null, fn ($q, $v) => $q->where('c.assignee_id', $v))
-            ->when($criteria['industry'] ?? null, fn ($q, $v) => $q->where('p.industry', 'ilike', '%'.addcslashes($v, '%_').'%'))
-            ->when(($criteria['status'] ?? null) === 'unsubscribed', fn ($q) => $q->whereNotNull('s.unsubscribed_at'))
-            ->when(($criteria['status'] ?? null) === 'subscribed', fn ($q) => $q->whereNull('s.unsubscribed_at')->where('s.outreach_only', false))
-            ->when(($criteria['status'] ?? null) === 'prospect', fn ($q) => $q->whereNull('s.unsubscribed_at')->where('s.outreach_only', true))
+        [$query, $criteria] = $this->filteredLeads($request, $workspace);
+        $query
             ->select('s.id', 's.email', 's.first_name', 's.last_name', 's.unsubscribed_at', 's.outreach_only', 'p.company', 'p.industry', 'p.location', 'c.stage', 'c.assignee_id', 'c.remind_at');
         $leads = $query->orderByDesc('s.id')->paginate(100)->withQueryString();
         return response()->view('lead-crm.index', ['leads'=>$leads, 'saved'=>$saved, 'criteria'=>$criteria, 'members'=>$this->members($workspace), 'stages'=>self::STAGES, 'canManage'=>AutomationController::allowed($request->user()), 'isOwner'=>$this->owner($request)])->header('Cache-Control', 'private, no-store');
@@ -188,17 +202,8 @@ final class LeadCrmController extends Controller
     public function pipeline(Request $request)
     {
         $workspace = $this->workspace($request);
-        $search = trim($request->validate(['search'=>['nullable','string','max:191']])['search'] ?? '');
-        $query = DB::table('sendportal_subscribers as s')
-            ->leftJoin('conversation_crm as c', fn ($join) => $join->on('c.subscriber_id','s.id')->on('c.workspace_id','s.workspace_id'))
-            ->leftJoin('lead_profiles as p', fn ($join) => $join->on('p.subscriber_id','s.id')->on('p.workspace_id','s.workspace_id'))
-            ->where('s.workspace_id',$workspace)->whereNull('p.merged_into_id')
-            ->when(!AutomationController::allowed($request->user()),fn ($q) => $q->where('c.assignee_id',$request->user()->id));
-        if ($search !== '') {
-            $like = '%'.addcslashes($search,'\\%_').'%';
-            $query->where(fn ($q) => $q->where('s.email','ilike',$like)->orWhere('p.company','ilike',$like)
-                ->orWhereRaw("concat_ws(' ',s.first_name,s.last_name) ilike ?",[$like]));
-        }
+        [$query, $criteria] = $this->filteredLeads($request, $workspace);
+        $search = $criteria['search'];
 
         // Count every visible stage first. Paging the whole board hides less recent stages.
         $stageSql = "coalesce(c.stage,'new')";
@@ -217,7 +222,7 @@ final class LeadCrmController extends Controller
                 'path'=>$request->url(), 'pageName'=>$key,
             ]))->withQueryString();
         }
-        return response()->view('lead-crm.pipeline',['columns'=>$columns,'search'=>$search,'stages'=>self::STAGES])
+        return response()->view('lead-crm.pipeline',['columns'=>$columns,'search'=>$search,'criteria'=>$criteria,'members'=>$this->members($workspace),'stages'=>self::STAGES])
             ->header('Cache-Control','private, no-store');
     }
 

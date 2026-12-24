@@ -1,3 +1,4 @@
+@php $calendarUrl = static fn ($date) => route('sendportal.campaigns.index', ['view'=>'calendar','tab'=>request('tab','all'),'month'=>$date->format('Y-m'),'folder'=>$folder ?: null,'q'=>$search ?: null]); @endphp
 <style>
 .campaign-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin:1rem 0 1.5rem}
 .campaign-month>*{text-align:center;font-size:.875rem;padding:.45rem .1rem}
@@ -8,9 +9,9 @@
 <header class="wb-section-heading">
     <h2>{{ $month->format('F Y') }} <small>UTC</small></h2>
     <div class="wb-action-group">
-        <a class="btn btn-light" href="?month={{ $month->subMonth()->format('Y-m') }}">Previous month</a>
-        <a class="btn btn-light" href="?month={{ now('UTC')->format('Y-m') }}">This month</a>
-        <a class="btn btn-light" href="?month={{ $month->addMonth()->format('Y-m') }}">Next month</a>
+        <a class="btn btn-light" href="{{ $calendarUrl($month->subMonth()) }}">Previous month</a>
+        <a class="btn btn-light" href="{{ $calendarUrl(now('UTC')) }}">This month</a>
+        <a class="btn btn-light" href="{{ $calendarUrl($month->addMonth()) }}">Next month</a>
     </div>
 </header>
 <nav class="campaign-month" aria-label="Campaign dates">
@@ -23,7 +24,7 @@
             $key = $date->toDateString();
             $total = $days[$key] ?? 0;
         @endphp
-        <a href="?month={{ $month->format('Y-m') }}&amp;day={{ $key }}"
+        <a href="{{ $calendarUrl($month) }}&amp;day={{ $key }}"
            @if(!$i) style="grid-column:{{ $month->isoWeekday() }}" @endif
            @if($day === $key) aria-current="date" @endif
            aria-label="{{ $date->format('M j') }}, {{ $total }} campaigns">
@@ -32,5 +33,5 @@
     @endfor
 </nav>
 @if($day)
-    <a class="btn btn-light mb-3" href="?month={{ $month->format('Y-m') }}">Show full month</a>
+    <a class="btn btn-light mb-3" href="{{ $calendarUrl($month) }}">Show full month</a>
 @endif

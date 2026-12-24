@@ -51,7 +51,9 @@ try {
     $listed = static function (string $page) use ($request, $tools, $draft): bool {
         $req = $request();
         $req->setRouteResolver(fn () => (object)['defaults'=>['page'=>$page]]);
-        return $tools->list($req)->getData()['campaigns']->contains('id', $draft->id);
+        $expected = route('sendportal.campaigns.index', ['tab'=>$page]);
+        if ($tools->list($req)->getTargetUrl() !== $expected) throw new RuntimeException("Missing redirect for ".$page);
+        return \App\Services\CampaignWorkbench::listing($draft->workspace_id, $page, 0)->whereKey($draft->id)->exists();
     };
     $draft->scheduled_at = now('UTC')->addDay();
     $draft->save();
@@ -59,8 +61,22 @@ try {
     $calendar = $request();
     $calendar->setRouteResolver(fn () => (object)['defaults'=>['page'=>'calendar']]);
     $calendar->merge(['month'=>$draft->scheduled_at->format('Y-m')]);
-    $days = $tools->list($calendar)->getData()['days'] ?? [];
+    $folder = $request('POST');
+    $folderName = 'Folder '.bin2hex(random_bytes(6));
+    $folder->merge(['name'=>$folderName]);
+    $tools->createFolder($folder);
+    $folderId = DB::table('campaign_folders')->where('workspace_id',$workspace->id)->where('name',$folderName)->value('id');
+    if (!$folderId) throw new RuntimeException('Folder was not created');
+    $folder->merge(['folder_id'=>$folderId]);
+    $tools->assignFolder($folder, $draft->id);
+    if (!\App\Services\CampaignWorkbench::listing($workspace->id, 'scheduled', $folderId)->whereKey($draft->id)->exists()) {
+        throw new RuntimeException('Campaign not in selected folder');
+    }
+    $calendar->merge(['folder'=>$folderId]);
+    $days = $tools->calendar($calendar)->getData()['days'] ?? [];
     if (empty($days[$draft->scheduled_at->format('Y-m-d')])) throw new RuntimeException('Scheduled campaign missing on calendar date');
+    $calendar->merge(['folder'=>2147483647]);
+    if ($tools->calendar($calendar)->getData()['days']) throw new RuntimeException('Calendar ignored selected folder');
     $draft->scheduled_at = now('UTC')->subMinute();
     $draft->save();
     if ($listed('scheduled') || !$listed('active')) throw new RuntimeException('Due campaign misplaced');

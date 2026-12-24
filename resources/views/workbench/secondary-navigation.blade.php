@@ -5,10 +5,10 @@
         'reports' => ['Reports', ['reports.index'], []],
         'dashboard' => ['Dashboard', ['sendportal.dashboard'], [['Overview', 'sendportal.dashboard'], ['Completed campaigns', 'sendportal.campaigns.sent'], ['All leads','sendportal.subscribers.index']]],
         'analytics' => ['Analytics', ['activity.show'], [['Overview', 'activity.show']]],
-        'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['Draft campaigns', 'sendportal.campaigns.index'], ['Sent campaigns', 'sendportal.campaigns.sent']]],
+        'campaigns' => ['Campaigns', ['sendportal.campaigns.*', 'editor.*'], [['All campaigns', 'sendportal.campaigns.index']]],
         'templates' => ['Templates', ['sendportal.templates.*'], [['All templates', 'sendportal.templates.index']]],
         'subscribers' => ['Leads', ['sendportal.subscribers.*', 'sendportal.tags.*'], [['All leads', 'sendportal.subscribers.index'], ['Lists and tags', 'sendportal.tags.index']]],
-        'messages' => ['Messages', ['sendportal.messages.*'], [['All messages', 'sendportal.messages.index'], ['Draft messages', 'sendportal.messages.draft']]],
+        'messages' => ['Messages', ['sendportal.messages.*'], [['Messages', 'sendportal.messages.index']]],
         'notifications' => ['Notifications', ['notifications.*'], [['All notifications', 'notifications.index']]],
         'replies' => ['Replies', ['replies.*'], [['All replies', 'replies.index']]],
         'outreach' => ['Outreach', ['outreach.*'], [['Outreach', 'outreach.index']]],
@@ -26,7 +26,6 @@
     if ($isReportPage) $section = 'reports';
     $section ??= 'account';
     [$secondaryTitle, , $browseLinks] = $sections[$section];
-    $contextLinks = [];
     $routeId = static function (...$names): ?int {
         foreach ($names as $name) {
             $value = request()->route($name);
@@ -36,15 +35,7 @@
         return null;
     };
     if ($section === 'account' && $role !== 'reviewer') $browseLinks[] = ['API tokens', 'api-tokens.index'];
-    $pages = isset(\App\Http\Controllers\RecordSelectionController::COLLECTIONS[$section])
-        ? [] : (\App\Http\Controllers\RecordSelectionController::PAGES[$section] ?? []);
     $id = $routeId('id', 'campaign', 'template', 'subscriber', 'message', 'reply', 'sequence');
-    $chooseRoute = (in_array($section, ['replies', 'outreach'], true) ? $section : 'sendportal.'.$section).'.choose';
-    foreach ($pages as $page => [$label, $target]) {
-        if ($section === 'campaigns' && $page !== 'status') continue;
-        $useRecord = $id;
-        $contextLinks[$page] = $useRecord ? [$label, $target, [$id]] : [$label, $chooseRoute, ['page' => $page]];
-    }
     if ($section === 'services' && $isOwner) {
         $browseLinks[0][3] = [['Mailboxes', 'mailboxes.index', [], [
             ['Add mailbox', 'mailboxes.create'],
@@ -58,7 +49,7 @@
         ]];
     }
     if ($section === 'subscribers' && $role !== 'reviewer') {
-        $children = [['Sales pipeline','sendportal.subscribers.crm.pipeline']];
+        $children = [];
         if ($id && request()->routeIs('sendportal.subscribers.crm.show')) {
             $children[] = ['Lead profile','sendportal.subscribers.crm.show',[$id]];
         }
@@ -91,7 +82,6 @@
             ['Follow-up sequences','outreach.index',[], [['Messages and timing',$sequencePage,$sequenceArgs,$stepLinks]]],
             ['Sender profiles','outreach.index',['view'=>'senders']],
         ];
-        $contextLinks = [];
     } elseif ($section === 'templates') {
         $browseLinks = [['Email templates','sendportal.templates.index',[],[
             ['Signup forms','sendportal.templates.index',['view'=>'forms'],[
@@ -112,30 +102,20 @@
     if ($section === 'reports') {
         $browseLinks = [['All reports', 'reports.index'], ...\App\Support\ReportNavigation::tree()];
     }
-    $onlyCurrentPage = count($browseLinks) === 1 && empty($browseLinks[0][3]) && !$contextLinks && request()->routeIs($browseLinks[0][1]);
     // Page nodes contain the pages reached from them. Forms stay on the owning page.
     if ($section === 'dashboard') {
         $browseLinks[0][3] = array_splice($browseLinks, 1);
     } elseif ($section === 'campaigns') {
-        array_splice($browseLinks,1,0,[
-            ['Scheduled campaigns','sendportal.campaigns.tools.scheduled'],
-            ['Active campaigns','sendportal.campaigns.tools.active'],
-        ]);
-        $browseLinks[] = ['Archived campaigns','sendportal.campaigns.tools.archived'];
-        $browseLinks[] = ['Campaign folders','sendportal.campaigns.tools.folders'];
-        $browseLinks[] = ['Campaign calendar','sendportal.campaigns.tools.calendar'];
         if ($id) {
-            $tools = [['Versions','sendportal.campaigns.tools.versions',[$id]],
+            $browseLinks[0][3] = [['Campaign details', 'sendportal.campaigns.status', [$id], [
+                ['Versions','sendportal.campaigns.tools.versions',[$id]],
                 ['Team notes','sendportal.campaigns.tools.notes',[$id]],
-                ['Testing centre','sendportal.campaigns.tools.testing',[$id]]];
-            $parent = isset($campaign) && $campaign->draft ? 0 : 3;
-            $browseLinks[$parent][3] = array_merge($browseLinks[$parent][3] ?? [],$tools);
+                ['Testing centre','sendportal.campaigns.tools.testing',[$id]],
+            ]]];
         }
-        // Status applies to both lists, including scheduled campaigns.
-        $browseLinks[] = $contextLinks['status'];
-    } elseif ($contextLinks) {
-        $browseLinks[0][3] = $contextLinks;
     }
+    $onlyCurrentPage = count($browseLinks) === 1 && empty($browseLinks[0][3])
+        && (request()->routeIs($browseLinks[0][1]) || $section === 'messages' || $section === 'campaigns');
 @endphp
 @if(!$onlyCurrentPage)
 <aside id="workspace-secondary-navigation" class="mail-secondary" aria-label="{{ $secondaryTitle }} navigation" data-secondary-section="{{ $section }}">

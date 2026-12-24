@@ -156,7 +156,7 @@ if (context) {
     let campaignDisplayedUrl = location.href;
     const campaignCache = new Map();
     const campaignRoot = campaigns?.closest('[data-campaigns]');
-    const campaignLinks = document.querySelectorAll('.wb-secondary-nav [data-campaign-tab]');
+    const campaignLinks = document.querySelectorAll('[data-campaigns] [data-campaign-tab]');
     if (analytics || dashboard) {
         installRatePicker(panel, analytics ? 'analyticsSnapshot' : 'snapshot', receivedRevision => {
             if (panelRequest || receivedRevision < Math.max(panelRevision, requestedPanelRevision)) {
@@ -170,27 +170,29 @@ if (context) {
 
     function campaignTab(url) {
         if (!campaignRoot) return null;
-        for (const link of campaignLinks) {
-            if (new URL(link.href).pathname === url.pathname) return link.dataset.campaignTab;
-        }
-        return null;
+        const base = new URL(campaignLinks[0].href).pathname;
+        if (url.pathname === base + '/sent') return 'sent';
+        if (url.pathname !== base || url.searchParams.get('view') === 'calendar') return null;
+        const tab = url.searchParams.get('tab') || 'all';
+        return [...campaignLinks].some(link => link.dataset.campaignTab === tab) ? tab : 'all';
     }
 
     function campaignKey(url) {
         const tab = campaignTab(url);
         if (!tab) return null;
-        return [tab, url.searchParams.get('q') || '', url.searchParams.get('status') || 'all',
-            url.searchParams.get('days') || '30', url.searchParams.get('page') || '1', url.searchParams.get('per_page') || '25'].join('\u001f');
+        return [tab, url.searchParams.get('folder') || '', url.searchParams.get('q') || '', url.searchParams.get('status') || 'all',
+            url.searchParams.get('days') || 'all', url.searchParams.get('page') || '1', url.searchParams.get('per_page') || '25'].join('\u001f');
     }
 
     function campaignSnapshotUrl(url) {
         const snapshot = new URL(campaigns.dataset.snapshot, location.href);
         snapshot.searchParams.set('tab', campaignTab(url));
+        snapshot.searchParams.set('folder', url.searchParams.get('folder') || '');
         if (url.searchParams.has('per_page')) snapshot.searchParams.set('per_page', url.searchParams.get('per_page'));
         else snapshot.searchParams.delete('per_page');
         snapshot.searchParams.set('q', url.searchParams.get('q') || '');
         snapshot.searchParams.set('status', url.searchParams.get('status') || 'all');
-        snapshot.searchParams.set('days', url.searchParams.get('days') || '30');
+        snapshot.searchParams.set('days', url.searchParams.get('days') || 'all');
         snapshot.searchParams.set('page', url.searchParams.get('page') || '1');
         return snapshot;
     }
@@ -207,6 +209,8 @@ if (context) {
             else link.removeAttribute('aria-current');
             const href = new URL(link.href);
             href.search = '';
+            href.searchParams.set('tab', link.dataset.campaignTab);
+            if (Number(updated.dataset.folder)) href.searchParams.set('folder', updated.dataset.folder);
             if (search) href.searchParams.set('q', search);
             href.searchParams.set('days', days);
             link.href = href.href;
@@ -221,6 +225,17 @@ if (context) {
         form.action = [...campaignLinks]
             .find(link => link.classList.contains('active')).href.split('?')[0];
         form.elements.q.value = search;
+        form.elements.tab.value = tab;
+        const switcher = campaignRoot.querySelector('.campaign-switch form');
+        switcher.elements.tab.value = tab;
+        switcher.elements.q.value = search;
+        switcher.elements.days.value = days;
+        switcher.elements.status.value = updated.dataset.status || 'all';
+        const calendar = campaignRoot.querySelector('[data-calendar-switch]');
+        const href = new URL(calendar.href);
+        href.searchParams.set('tab', tab);
+        href.searchParams.set('q', search);
+        calendar.href = href.href;
         form.elements.days.value = days;
         const status = form.elements.status;
         const options = JSON.parse(updated.dataset.statusOptions || '{}');
@@ -309,7 +324,7 @@ if (context) {
         const key = campaignKey(new URL(location.href));
         if (initial && key) campaignCache.set(key, {markup:initial.outerHTML, revision:Number(initial.dataset.revision)});
         document.addEventListener('click', event => {
-            const link = event.target.closest('.wb-secondary-nav [data-campaign-tab], [data-campaigns] .campaign-pagination a[href]');
+            const link = event.target.closest('[data-campaigns] [data-campaign-tab], [data-campaigns] .campaign-pagination a[href]');
             if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey ||
                 event.altKey || link.target || link.hasAttribute('download')) return;
             const url = new URL(link.href);

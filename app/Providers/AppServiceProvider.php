@@ -78,8 +78,8 @@ class AppServiceProvider extends ServiceProvider
                     ->orderBy('name')->get(['id','name','active']) : collect();
             $view->with('sequences', $sequences);
         });
-        view()->composer(['workbench.campaigns-content', 'sendportal::subscribers.index', 'sendportal::subscribers.show', 'sendportal::subscribers.edit'], static function ($view) {
-            $scope = $view->name() === 'workbench.campaigns-content' ? 'campaign' : 'contact';
+        view()->composer(['workbench.campaigns-content', 'workbench.campaign-tools-list', 'sendportal::subscribers.index', 'sendportal::subscribers.show', 'sendportal::subscribers.edit'], static function ($view) {
+            $scope = in_array($view->name(), ['workbench.campaigns-content', 'workbench.campaign-tools-list'], true) ? 'campaign' : 'contact';
             $view->with('workflowStatuses', DB::table('workflow_statuses')
                 ->where('workspace_id', Sendportal::currentWorkspaceId())
                 ->where('scope', $scope)->orderBy('name')->pluck('name', 'id'));

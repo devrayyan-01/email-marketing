@@ -1,10 +1,1 @@
-<ul class="nav nav-pills mb-3" aria-label="{{ __('Campaign report') }}">
-    @foreach(\App\Http\Controllers\RecordSelectionController::PAGES['campaigns'] as $page => [$label, $destination])
-        @continue($page === 'status')
-        <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs($destination) ? 'active' : '' }}"
-               @if(request()->routeIs($destination)) aria-current="page" @endif
-               href="{{ route($destination, $campaign->id) }}">{{ __($page === 'report' ? 'Overview' : $label) }}</a>
-        </li>
-    @endforeach
-</ul>
+<div class="mb-3"><a href="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}">&larr; {{ __('Campaign report') }}</a></div>

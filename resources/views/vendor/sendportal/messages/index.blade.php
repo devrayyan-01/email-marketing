@@ -1,13 +1,16 @@
 @extends('sendportal::layouts.app')
 
 @php($isDraft = request()->routeIs('sendportal.messages.draft'))
-@section('title', $isDraft ? __('Draft messages') : __('Messages'))
+@section('title', __('Messages'))
 
-@section('heading', $isDraft ? __('Draft messages') : __('Messages'))
+@section('heading', __('Messages'))
 
 @section('content')
 
-    @include('sendportal::messages.partials.nav')
+    <nav class="wb-view-switch mb-3" aria-label="Message view">
+        <a href="{{ route('sendportal.messages.index', request()->only('search')) }}" @unless($isDraft) aria-current="page" @endunless>All messages</a>
+        <a href="{{ route('sendportal.messages.draft', request()->only('search')) }}" @if($isDraft) aria-current="page" @endif>Drafts</a>
+    </nav>
 
     @component('sendportal::layouts.partials.actions')
         @slot('left')

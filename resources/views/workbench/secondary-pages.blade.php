@@ -4,21 +4,15 @@
             [$label, $name] = $item;
             $parameters = $item[2] ?? [];
             $children = $item[3] ?? [];
-            $campaignTab = match ($name) {
-                'sendportal.campaigns.index' => 'draft',
-                'sendportal.campaigns.sent' => 'sent',
-                default => null,
-            };
-            if ($campaignTab && request()->routeIs('sendportal.campaigns.index', 'sendportal.campaigns.sent')) {
-                $parameters += array_filter(request()->only('q', 'days'), 'is_string');
-            }
-            $current = request()->routeIs($name)
+            $current = (request()->routeIs($name)
+                    || ($name === 'sendportal.subscribers.crm.index' && request()->routeIs('sendportal.subscribers.crm.pipeline'))
+                    || ($name === 'sendportal.campaigns.reports.index' && request()->routeIs('sendportal.campaigns.reports.*')))
                 && ($tableKey === null || $tableKey === ($parameters['view'] ?? $defaultTableKey))
                 && (!isset($parameters['page']) || request()->route('page') === $parameters['page']);
         @endphp
         @if(Route::has($name))
             <li>
-                <a class="wb-secondary-link" data-secondary-link="{{ $name }}" @if($campaignTab) data-campaign-tab="{{ $campaignTab }}" @endif href="{{ route($name, $parameters) }}" @if($current) aria-current="page" @endif>
+                <a class="wb-secondary-link" data-secondary-link="{{ $name }}" href="{{ route($name, $parameters) }}" @if($current) aria-current="page" @endif>
                     <i aria-hidden="true" class="wb-tree-icon far {{ $children ? 'fa-folder' : 'fa-file-alt' }}"></i>
                     <span>{{ $label }}</span>
                 </a>

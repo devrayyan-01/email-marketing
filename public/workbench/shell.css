@@ -272,3 +272,7 @@ html[data-secondary=closed] .mail-secondary {display:none}
 .wb-page-tree li:has(> .wb-tree-branch) > a {padding-inline-end:2.4rem}
 .wb-secondary-nav .wb-tree-branch > summary {position:absolute;inset:.15rem .1rem auto auto;justify-content:center;min-height:2rem;width:2rem}
 .wb-secondary-nav .wb-tree-branch:not([open]) > summary::before {transform:rotate(-45deg)}
+
+.wb-view-switch {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;min-width:0}
+.wb-view-switch a {color:var(--ui-muted);border-radius:.6rem;font-size:.875rem;padding:.52rem .75rem;line-height:1.4;font-weight:600}
+.wb-view-switch a:is([aria-current],:hover,:focus-visible) {background:var(--ui-raised);color:var(--ui-text);text-decoration:none}

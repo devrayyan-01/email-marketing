@@ -6,7 +6,7 @@
 2. Review exact email duplicates. Only the owner can link them. Keep the primary record with the desired lead details. Linked records retain their original history. The primary profile includes their emails and replies. Check list memberships separately. A tag or a pipeline stage never restores an opt-out.
 3. Open **Email services > Sending control centre** as owner. Set the rolling 24-hour limit per email address across campaigns and journeys. An empty workspace limit leaves this cap unset. A lower lead limit takes priority and zero on a profile blocks sends. Separate provider quotas still apply.
 4. In Campaigns, choose a folder and open the testing centre. Search for an eligible lead and inspect the personalized preview on desktop and at 390 px. Review the subject, body and link checks. Local checks cannot prove remote assets or destinations are reachable or that a mailbox will deliver the email.
-5. Review prior sends and the final audience before scheduling. Use the calendar, scheduled and active pages to check timing. Resend creates a draft for eligible recipients. Review that draft before authorizing it. Restore campaign versions only into drafts. Use campaign notes for discussion and save reusable content as a template.
+5. Review prior sends and the final audience before scheduling. Use the Calendar view and the Scheduled and Active list filters to check timing. Resend creates a draft for eligible recipients. Review that draft before authorizing it. Restore campaign versions only into drafts. Use campaign notes for discussion and save reusable content as a template.
 
 ## Follow-ups
 
@@ -26,7 +26,7 @@ The health page checks database and cache access, worker and scheduler heartbeat
 
 ## Reporting
 
-- Open a sent campaign for sent emails and message detail. Select other report pages from the sidebar, or export the campaign CSV for its message-level results.
+- Open **Reports > Campaign report** or select a campaign and choose **View report**. Select any metric to filter the recipients, open an address for the email and delivery history, or export the full campaign CSV.
 - In **Reports > Marketing funnel**, select a UTC date range. The marketing funnel uses messages sent in that range. Confirmed form signups and recorded conversions are counted separately. A signup alone never establishes a purchase.
 - Enter conversion amounts under Revenue attribution and campaign costs in Campaign performance. Use one currency. ROI requires a positive cost and a value for every purchase. Select the full campaign period to compare total spend and revenue.
 - Use engagement by send time, audience cohorts, mailbox and domain reports and journey results to compare outcomes. Time recommendations require at least ten messages in a time slot and one click.

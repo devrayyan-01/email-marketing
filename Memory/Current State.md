@@ -6,6 +6,10 @@ updated: 2026-12-24
 
 # Email Marketing Current State
 
+## 2026-12-24 Consolidated navigation
+
+Both local instances passed browser checks for 17 owner-visible report destinations, campaign List and Calendar, lead List and Board, and Messages. One campaign report now has 12 metrics, email previews and delivery history. Edge checked the 1,501-message QA fixture, CSV export, cross-workspace isolation and the campaign detail flow. Transactional checks covered folder assignment, calendar filters, archive guards, CRM stage and subscription filters, planning labels and send protection. See [handoff](../docs/marketing-system-handoff.md) and [QA notes](../docs/qa-external-readiness.md). Keep provider access and live sending off until the separate VPS and pilot are verified.
+
 ## 2026-12-24 Reports directory
 
 Reports has a main sidebar tab with a searchable directory. QA Edge tested its 28 destinations and active navigation, including context links and roles scoped by the server. Next, consolidate campaign views and retain legacy links.

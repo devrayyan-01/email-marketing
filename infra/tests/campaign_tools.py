@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     dates = page.get_by_role('navigation',name='Campaign dates').locator('a')
     expect(dates).to_have_count(29)
     dates.last.click()
-    expect(page.locator('.campaign-month [aria-current=date]')).to_have_attribute('href', '?month=2028-02&day=2028-02-29')
+    assert 'day=2028-02-29' in page.locator('.campaign-month [aria-current=date]').get_attribute('href')
     page.get_by_role('link',name='Next month').click()
     expect(dates).to_have_count(31)
 
@@ -57,12 +57,27 @@ with sync_playwright() as pw:
     print("PASS sandboxed mobile personalization preview", flush=True)
 
     report = f"/campaigns/{campaign_id}/report"
-    for section in ("replies", "conversions", "failed", "timeline", "activity"):
+    visit(report)
+    expect(page.locator('table[aria-label="Campaign recipients"]')).to_be_visible()
+    expect(page.locator('.campaign-report-metric')).to_have_count(12)
+    for metric in ('opened', 'clicked', 'signedup', 'complained', 'bounced', 'unsubscribed', 'replied', 'converted', 'failed'):
+        visit(report + '?metric=' + metric)
+        expect(page.locator('.campaign-report-metric.is-active')).to_have_count(1)
+        expect(page.locator('table[aria-label="Campaign recipients"]')).to_be_visible()
+        selected_count = page.locator('.campaign-report-metric.is-active strong').inner_text().replace(',', '')
+        table_count = page.locator('.campaign-report-list-heading p').inner_text().split()[0].replace(',', '')
+        assert selected_count == table_count, (metric, selected_count, table_count)
+    for section in ("replies", "conversions", "failed"):
+        visit(report + "/" + section)
+        assert 'metric=' in page.url
+        expect(page.locator('table[aria-label="Campaign recipients"]')).to_be_visible()
+    for section in ("timeline", "activity"):
         visit(report + "/" + section)
         expect(page.locator('table[aria-label]')).to_be_visible()
-        expect(page.locator(f'main a[href$="/{section}"]')).to_be_visible()
+        expect(page.locator('main a[href$="/report"]').first).to_be_visible()
     visit(report + "/sent-emails")
-    expect(page.locator('table[aria-label="Sent emails"]')).to_be_visible()
+    assert 'metric=sent' in page.url
+    expect(page.locator('table[aria-label="Campaign recipients"]')).to_be_visible()
     export = page.request.get(BASE + f"/campaign-tools/{campaign_id}/export")
     assert export.status == 200 and "text/csv" in export.headers.get("content-type", "")
     assert b"campaign_id,campaign_name" in export.body()[:300]

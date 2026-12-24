@@ -35,15 +35,15 @@ with sync_playwright() as pw:
     expect(page.locator(".wb-secondary-nav details[open]")).to_have_count(0)
     directory = page.locator("main [data-report-link]")
     targets = directory.evaluate_all("links => links.map(link => link.pathname + link.search)")
-    assert len(targets) >= 26 and len(targets) == len(set(targets)), targets
-    assert "/browse/campaigns/sent-emails" in targets and "/insights/saved" in targets
+    assert len(targets) == 17 and len(targets) == len(set(targets)), targets
+    assert "/browse/campaigns/report" in targets and "/browse/campaigns/sent-emails" not in targets and "/insights/saved" in targets
     for path in targets:
         visit(path)
         check_reports()
         assert page.locator("main").inner_text().strip(), path
-        if path == "/browse/campaigns/sent-emails" and "/report/" in page.url:
-            recipients = page.locator('.wb-secondary-link[data-secondary-link="sendportal.campaigns.reports.recipients"]')
-            assert recipients.get_attribute("href").split("/report/")[0] == page.url.split("/report/")[0]
+        if path == "/browse/campaigns/report" and "/report" in page.url:
+            expect(page.locator("main .campaign-report-metric")).to_have_count(12)
+            expect(page.locator(".wb-secondary-link[href*='/report/']")).to_have_count(0)
         if path == "/browse/journeys/results" and "/automations/" in page.url:
             expect(page.locator("[data-record-picker]")).to_be_visible()
             response = page.request.get(base+path,headers={"Accept":"application/json"})
@@ -51,6 +51,26 @@ with sync_playwright() as pw:
     visit("/campaigns/sent")
     expect(page.locator(".wb-nav-link[aria-current=page]")).to_have_attribute("aria-label","Campaigns")
     expect(page.locator('.wb-secondary-nav a[href*="/report"]')).to_have_count(0)
+    visit('/messages?search=example')
+    page.get_by_role('navigation',name='Message view').get_by_text('Drafts').click()
+    expect(page.locator('[aria-label="Message view"] [aria-current]')).to_have_text('Drafts')
+    assert 'search=example' in page.url
+    visit('/leads/manage?stage=new&search=example')
+    page.get_by_role('navigation',name='Lead view').get_by_text('Board').click()
+    expect(page.locator('#lead-pipeline')).to_be_visible()
+    assert 'stage=new' in page.url and 'search=example' in page.url
+    page.get_by_role('navigation',name='Lead view').get_by_text('List').click()
+    expect(page.locator('[aria-label="Lead view"] [aria-current]')).to_have_text('List')
+    assert 'stage=new' in page.url and 'search=example' in page.url
+    visit('/campaigns?tab=sent')
+    page.get_by_role('navigation',name='Campaign view').get_by_text('Calendar').click()
+    expect(page.locator('.campaign-month')).to_be_visible()
+    page.get_by_role('navigation',name='Campaign view').get_by_text('List').click()
+    expect(page.locator('[data-campaigns]')).to_have_attribute('data-tab','sent')
+    page.get_by_role('link',name='New folder').click()
+    expect(page.frame_locator('#wb-form-dialog iframe').locator('input[placeholder="Product launches"]')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('#wb-form-dialog')).to_be_hidden()
     for path in ['/reports', '/campaign-tools/calendar?month=2028-02', '/campaign-tools/active',
                  '/campaign-tools/scheduled', '/leads/manage', '/leads/pipeline', '/automations',
                  '/operations', '/operations?state=held', '/operations?state=failed',

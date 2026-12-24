@@ -133,12 +133,12 @@ with sync_playwright() as pw:
     check_tree("sendportal.email_services.index","mailboxes.index","mailboxes.domains")
     page.set_viewport_size({"width":1366,"height":900})
     visit("/campaigns?q=sidebar-check&days=7")
-    expect(page.locator("main [data-campaign-tab]")).to_have_count(0)
+    expect(page.locator("main [data-campaign-tab]")).to_have_count(7)
     page.evaluate("window.initialShell = document.querySelector('.mail-sidebar')")
-    for tab in ["sent", "draft"]:
-        page.locator(f'.wb-secondary-nav [data-campaign-tab="{tab}"]').click()
+    for tab in ["sent", "draft", "scheduled", "active", "archived", "cancelled", "all"]:
+        page.locator(f'main [data-campaign-tab="{tab}"]').click()
         expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab",tab,timeout=15000)
-        expect(page.locator(f'.wb-secondary-nav [data-campaign-tab="{tab}"]')).to_have_attribute("aria-current","page")
+        expect(page.locator(f'main [data-campaign-tab="{tab}"]')).to_have_attribute("aria-current","page")
         expect(page.locator("#campaign-search")).to_have_value("sidebar-check")
         expect(page.locator("#campaign-days-filter")).to_have_value("7")
         assert page.evaluate("window.initialShell === document.querySelector('.mail-sidebar')")

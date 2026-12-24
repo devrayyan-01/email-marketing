@@ -28,33 +28,38 @@ final class CampaignToolsController extends Controller
     public function list(Request $request)
     {
         $page = $request->route()->defaults['page'];
-        $workspace = $request->user()->currentWorkspaceId();
-        $query = match ($page) {
-            'scheduled' => CampaignWorkbench::scheduled($workspace),
-            'active' => CampaignWorkbench::active($workspace),
-            'archived' => Campaign::where('workspace_id', $workspace)->whereNotNull('archived_at'),
-            default => Campaign::where('workspace_id', $workspace)->whereNull('archived_at'),
+        $filter = match ($page) {
+            'calendar' => ['view' => 'calendar'],
+            'folders' => [],
+            default => ['tab' => $page],
         };
-        if ($request->filled('folder')) $query->where('folder_id', $request->integer('folder'));
-        $month = $day = null;
-        $days = [];
-        if ($page === 'calendar') {
-            $range = $request->validate(['month'=>'nullable|date_format:Y-m','day'=>'nullable|date_format:Y-m-d']);
-            $month = \Carbon\CarbonImmutable::parse(($range['month'] ?? now('UTC')->format('Y-m')).'-01','UTC');
-            $query->where('scheduled_at','>=',$month)->where('scheduled_at','<',$month->addMonth());
-            $days = (clone $query)->selectRaw("to_char(scheduled_at, 'YYYY-MM-DD') as day, count(*) as total")
-                ->groupByRaw('1')->pluck('total','day')->all();
-            if (!empty($range['day'])) {
-                $day = $range['day'];
-                abort_unless(str_starts_with($day,$month->format('Y-m-')),422);
-                $query->whereDate('scheduled_at',$day);
-            }
+        return redirect()->route('sendportal.campaigns.index', $filter + $request->only('q', 'folder', 'month', 'day', 'page'));
+    }
+
+    public function calendar(Request $request)
+    {
+        $workspace = $request->user()->currentWorkspaceId();
+        $folder = max(0, $request->integer('folder'));
+        $query = CampaignWorkbench::listing($workspace, 'all', $folder);
+        $search = trim((string) $request->string('q')->limit(255, ''));
+        if ($search !== '') {
+            $term = '%'.addcslashes($search, '\\%_').'%';
+            $query->where(fn ($q) => $q->where('name', 'ilike', $term)->orWhere('subject', 'ilike', $term));
         }
-        $byDate = in_array($page,['scheduled','calendar'],true);
-        $campaigns = $query->with('status')->orderBy($byDate ? 'scheduled_at' : 'created_at', $byDate ? 'asc' : 'desc')
-            ->orderByDesc('id')->paginate(100)->withQueryString();
-        $folders = DB::table('campaign_folders')->where('workspace_id', $workspace)->orderBy('name')->get();
-        return view('workbench.campaign-tools-list', compact('page', 'campaigns', 'folders', 'month', 'days', 'day'));
+        $day = null;
+        $range = $request->validate(['month'=>'nullable|date_format:Y-m','day'=>'nullable|date_format:Y-m-d']);
+        $month = \Carbon\CarbonImmutable::parse(($range['month'] ?? now('UTC')->format('Y-m')).'-01','UTC');
+        $query->where('scheduled_at','>=',$month)->where('scheduled_at','<',$month->addMonth());
+        $days = (clone $query)->selectRaw("to_char(scheduled_at, 'YYYY-MM-DD') as day, count(*) as total")
+            ->groupByRaw('1')->pluck('total','day')->all();
+        if (!empty($range['day'])) {
+            $day = $range['day'];
+            abort_unless(str_starts_with($day,$month->format('Y-m-')),422);
+            $query->whereDate('scheduled_at',$day);
+        }
+        $campaigns = $query->with('status')->orderBy('scheduled_at')->orderByDesc('id')->paginate(100)->withQueryString();
+        $folders = DB::table('campaign_folders')->where('workspace_id', $workspace)->orderBy('name')->pluck('name','id');
+        return view('workbench.campaign-tools-list', compact('campaigns', 'folders', 'folder', 'search', 'month', 'days', 'day'));
     }
 
     public function createFolder(Request $request)
