@@ -1,10 +1,14 @@
 ---
 type: current-state
 project: "Email Marketing"
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Email Marketing Current State
+
+## 2026-12-29 Dependency and automation checkpoint
+
+One audited lock now passes PHP 8.3 through 8.5, superseding the PHP 8.3 dependency resolution in the 24 December CI repair. Three mailbox tests are included in PHPUnit. Individual resume preserves wait deadlines and only retries the selected lead. CI passed at a9c4947. Local PostgreSQL tests passed 51 tests with 175 assertions. Clean preview builds verified startup and a same-schema upgrade. Edge verified per-lead history and campaign controls on disposable fixtures. See [QA results](../docs/qa-external-readiness.md) and [remaining work](../docs/remaining-implementation.md). Prioritize Campaigns and Leads rendering and the local funnel and restart rehearsal. No external delivery or VPS deployment.
 
 ## 2026-12-24 Campaign table and report checkpoint
 

@@ -1,10 +1,22 @@
 # Remaining implementation and release checks
 
-**Checkpoint of 24 December 2026** · [Project handoff](marketing-system-handoff.md) · [Local QA results](qa-external-readiness.md) · [Operations guide](marketing-operations.md)
+**Checkpoint of 29 December 2026** · [Project handoff](marketing-system-handoff.md) · [Local QA results](qa-external-readiness.md) · [Operations guide](marketing-operations.md)
 
 Work can continue locally. Keep external accounts disconnected and sending disabled until the owner authorizes the next stage. A Git push does not publish the app.
 
-## Completed in this checkpoint
+## Completed on 29 December
+
+- [x] Update the PHP dependency lock. Composer reported 46 advisories across 16 packages before the update and zero immediately afterward. This includes OpenSpout 4.33.1 and Laravel 13.49.0. Recheck before release.
+- [x] Run the same lock on PHP 8.3, 8.4 and 8.5 in CI. All three jobs passed on [the dependency commit](https://github.com/devrayyan-01/email-marketing/actions/runs/52364923447). The PHP 8.4 job also checks for advisories. Use a current patch release of PHP.
+- [x] Restore automatic discovery of three mailbox checks. Add two regressions for resuming leads. PHPUnit passed 51 tests and 175 assertions on PHP 8.4.29 and PostgreSQL 16.
+- [x] Build the Docker image from the Git staging area. Verify fresh setup, container health, workers, route and config caches, and the activity script. Replace the backend with a second clean build and verify all 103 synthetic drafts and both journey runs survived. This tested a local image upgrade with the same schema.
+- [x] Fix individual resume so an existing wait keeps its deadline and other leads' queued messages stay untouched. Record the decision and state change together. Removing a paused lead now clears its manual pause flag.
+- [x] Verify a populated journey in Edge, including a customer goal exit, pause, resume, removal and the execution history.
+- [x] Remove duplicate fallback controls when scripts refresh a list. Edge verified that a second tab changed the status and the original tab showed one updated selector.
+- [x] Verify a folder and planning status on row 99 of 100, persisted reviewer selection, keyboard actions and a final page of three drafts.
+- [x] Repeat the nine-page navigation benchmark. See [local readiness](qa-external-readiness.md) for the results.
+
+## Completed on 24 December
 
 - [x] Give Dashboard its own navigation and move campaign performance charts into **Reports → Campaign history → Campaign performance**. The owner can also open the report from the Reports directory.
 - [x] Fit whole rows below the Campaigns toolbar, use native scroll snapping and keep horizontal scrolling for wide tables. Load folder and status controls as rows approach the screen.
@@ -14,19 +26,12 @@ Work can continue locally. Keep external accounts disconnected and sending disab
 
 ## Next development work, without external accounts
 
-1. **Dependencies and build**
-   - [ ] Update affected dependencies from the Composer audit. Review Guzzle, Laravel, Symfony and OpenSpout, including the package that selects OpenSpout. Check for compatible patched releases and rerun `composer audit --locked`. Document any unresolved advisories before considering a release.
-   - [ ] Decide whether PHP 8.3 needs its own reproducible lock file. Its CI job currently resolves compatible versions. PHP 8.4 and 8.5 use the committed lock. Rerun all three jobs after dependency changes.
-   - [ ] Rebuild a clean Docker image from the pushed revision. Verify that fresh installation, upgrade, queue startup, route caching, and the workspace activity asset work without files copied into a running container.
-
-2. **Campaigns and shared UI**
-   - [ ] On a disposable workspace, change a folder and a planning status near the end of a 100-row page. Reload and verify only that campaign changed. Check reviewer selection and row actions again after a live update.
-   - [ ] Test very long names and subjects, high browser zoom, touch scrolling, narrow screens and a short final page. Retain full text and keyboard access to actions.
+1. **Campaigns and shared UI**
+   - [ ] Test very long names and subjects, high browser zoom, touch scrolling and narrow screens. Retain full text and keyboard access to actions.
    - [ ] Finish the app-wide light and dark theme review of buttons, tags, form labels, spacing, menus and empty states. Include owner, manager, member and reviewer views. Confirm each section has only its own navigation and report links activate Reports.
-   - [ ] Repeat the navigation benchmark with the large QA dataset. Compare first byte, layout and load time separately. Profile remaining slow pages before changing caches or worker counts.
+   - [ ] Reduce repeated layout work on Campaigns and Leads. Retest both pages with the seeded QA volume and identical browser conditions.
 
-3. **Automation and reliability**
-   - [ ] Open a populated journey in the browser and verify execution history, per-lead pause, resume, removal and the selected goal exit. The earlier browser check had no enrollments to inspect.
+2. **Automation and reliability**
    - [ ] Rehearse the complete funnel on the rebuilt image using synthetic contacts and local mail capture. Check list targeting, signup confirmation, replies, follow-up stops, opt-outs, duplicate protection and separate signup and purchase counts.
    - [ ] Exercise real elapsed delays and restart workers during a pending send. Verify uncertain submissions stay blocked until reconciled and no recipient receives a duplicate.
 
@@ -43,7 +48,7 @@ Guided Gmail and Microsoft authorization, native outbound provider APIs, other e
 
 ## Repeat the local checks
 
-Use an isolated test database for PHPUnit. Run the browser checks from the repository root against the seeded local QA instance with its existing ignored credential file. Never run database reset tests against a real workspace.
+Use an isolated test database for PHPUnit. Run the read-only browser checks from the repository root against the seeded local QA instance with its existing ignored credential file. Never run database reset tests against a real workspace.
 
 ```text
 vendor/bin/phpunit
@@ -55,4 +60,4 @@ py -3 infra/tests/marketing_operations.py
 py -3 infra/tests/marketing_navigation_speed.py
 ```
 
-The last command measures timings. It has no pass or fail threshold.
+The last command measures timings. It has no pass or fail threshold. The [disposable controls test](qa-external-readiness.md#disposable-browser-run) uses a separate, empty preview because it writes test data.

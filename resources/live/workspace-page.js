@@ -1,3 +1,4 @@
+import {parseSnapshot} from './snapshot.js';
 import morphdom from 'morphdom';
 
 // Keep server-owned records current while preserving user-owned editor and form state.
@@ -80,7 +81,7 @@ export function liveWorkspacePage(main) {
             if (initial && response.status === 204) {
                 main.dataset.liveState = 'live';
             } else {
-                const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById(main.id);
+                const next = parseSnapshot(await response.text()).getElementById(main.id);
                 if (request.signal.aborted || !active) return;
                 if (!next || next.dataset.liveWorkspace !== main.dataset.liveWorkspace ||
                     next.dataset.liveUser !== main.dataset.liveUser) throw new Error('Invalid workspace snapshot');

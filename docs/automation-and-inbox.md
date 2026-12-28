@@ -37,6 +37,7 @@ Open **Permissions** in the main sidebar, or [People & access](https://localhost
 
 ## Journeys and inbox
 
+- Open **Automations → Runs** to manage one lead. **Pause** holds the lead. **Resume** keeps the original deadline, so a reminder due Friday stays due Friday if you resume on Thursday. If the deadline has passed, the next worker cycle can process the lead subject to the usual checks. **Remove** ends that run. Use **History** to check the decisions.
 - The workspace owner grants or revokes manager access in **Permission control**. Managers can publish and pause journeys, approve steps and emails, and queue written replies. A campaign reviewer without manager access can request changes. When independent review is enabled an author cannot approve their own work.
 - In **Inbox**, choose **Open** beside a contact to see the conversation history. Choose **Lead details** in its sidebar branch to assign a teammate, select interest and stage, choose automatic scoring or a manual value from 0 to 100, enter custom fields as a JSON object or schedule a UTC reminder. Stages are New, Contacted, Interested, Qualified, Customer and Lost.
 - In **Notes and replies**, assigned members can write notes and save reply drafts. Create reusable replies under **Conversations > Saved replies**. The **Saved reply** menu inserts one at the cursor. A manager or owner can queue a reply when the contact has a prior inbound campaign reply. Select the specific inbound thread before saving a draft. The latest matching thread is the default. The local button queues a preview only.

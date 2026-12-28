@@ -1,3 +1,4 @@
+import {parseSnapshot} from './snapshot.js';
 // Keep a keyboard user's search and scroll position across pushed chart updates.
 export function preservePicker(current, next) {
     const picker = current.querySelector('.rate-picker[open]');
@@ -61,7 +62,7 @@ export function installRatePicker(panel, snapshotKey, committed) {
         try {
             const response = await fetch(url, {headers:{Accept:'text/html'}, cache:'no-store', signal:request.signal});
             if (!response.ok) throw new Error();
-            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const doc = parseSnapshot(await response.text());
             const next = doc.querySelector('.rate-radar');
             const current = document.querySelector('.rate-radar');
             if (request.signal.aborted || !current || !panel.isConnected) return;

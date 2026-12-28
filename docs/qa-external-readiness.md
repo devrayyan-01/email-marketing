@@ -1,4 +1,38 @@
-# Local readiness checks · 24 December 2026
+# Local readiness checks
+
+## 29 December 2026
+
+The [automation fix](https://github.com/devrayyan-01/email-marketing/actions/runs/52365948591) passed CI on PHP 8.3, 8.4 and 8.5. Local PHPUnit passed 51 tests with 175 assertions. Before this change, resuming a three-day wait made it due immediately and could retry other leads' queued messages. Both cases now have regression tests.
+
+### Disposable browser run
+
+Edge passed with 103 synthetic drafts. A status change in another tab reached the original list without duplicate controls. Only draft 005 on row 99 changed folder and status. The assigned reviewer persisted, the keyboard opened the row menu and page two contained three drafts. The waiting lead retained its deadline across pause and resume, removal appeared in history and the customer exited at the goal.
+
+Use an isolated local Compose preview at https://localhost:19448 with a fresh database, generated local credentials, no email services and the backend restricted to the private network. Give it a unique Compose project name and separate volumes. Use a clean build containing both test files. Never target an existing workspace. The PHP fixture checks the app URL, the external flag, the simulation flag and the absence of contacts, campaigns and sending accounts.
+
+1. Run `php infra/tests/control_fixture.php` in the preview backend with `QA_SIMULATION=1` for this command only.
+2. On the host run `py -3 infra/tests/preview_controls.py PATH_TO_PREVIEW_PASSWORD_FILE` using the ignored password file for this disposable installation. The script requires local Edge and Playwright.
+3. Use a fresh preview for another run. This check makes real changes to the synthetic campaigns and automation runs. It sends no emails.
+
+### Navigation baseline
+
+Median of three Edge navigations at 1500 by 940 on the existing volume QA instance before the dependency upgrade. Times are in milliseconds. The rendering column measures style recalculation and layout. It overlaps load time. This is a local diagnostic sample, not a production speed estimate.
+
+| Page | First byte | Load | Rendering |
+|---|---:|---:|---:|
+| Dashboard | 301 | 536 | 185 |
+| Templates | 238 | 490 | 52 |
+| Signup forms | 348 | 532 | 42 |
+| Audience | 446 | 667 | 48 |
+| Lists | 352 | 621 | 94 |
+| Leads | 579 | 1318 | 583 |
+| Campaigns | 665 | 1778 | 797 |
+| Campaign recipients | 365 | 518 | 54 |
+| Outreach | 204 | 389 | 61 |
+
+A browser trace showed multiple layout passes on Campaigns and repeated style recalculation on Leads. Profile each change on the same fixture before altering worker counts or adding caching.
+
+## 24 December 2026
 
 [Local QA](https://localhost:19443/login) · [Hostinger and VPS setup](hostinger-setup.md) · [External delivery](external-delivery.md) · [Automation guide](automation-and-inbox.md)
 

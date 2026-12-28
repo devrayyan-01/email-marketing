@@ -1,3 +1,4 @@
+import {parseSnapshot} from './snapshot.js';
 import {refreshGeography} from './geography';
 import morphdom from 'morphdom';
 import Echo from 'laravel-echo';
@@ -282,7 +283,7 @@ if (context) {
         const cached = campaignCache.get(key);
         let usedCached = false;
         if (cached && cached.revision >= requestedPanelRevision) {
-            const copy = new DOMParser().parseFromString(cached.markup, 'text/html')
+            const copy = parseSnapshot(cached.markup)
                 .getElementById('campaign-list-content');
             if (copy && copy.dataset.workspace === campaigns.dataset.workspace) {
                 renderCampaignNavigation(copy, url, focus);
@@ -295,7 +296,7 @@ if (context) {
                 headers:{Accept:'text/html'}, cache:'no-store', signal:controller.signal,
             });
             if (!response.ok) throw new Error('Campaign view unavailable');
-            const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const fragment = parseSnapshot(await response.text());
             const updated = fragment.getElementById('campaign-list-content');
             if (!updated || updated.dataset.workspace !== campaigns.dataset.workspace ||
                 updated.dataset.tab !== campaignTab(url)) throw new Error('Invalid campaign view');
@@ -399,7 +400,7 @@ if (context) {
                 else if (panelStatus) panelStatus.textContent = 'Live';
                 return;
             }
-            const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const fragment = parseSnapshot(await response.text());
             const selector = overview ? '.workbench-overview' : analytics ? '#analytics-content' : campaigns ? '#campaign-list-content' : '#reply-list';
             const updated = fragment.querySelector(selector + '[data-workspace]');
             const returnedRevision = Number(updated?.dataset.revision);
