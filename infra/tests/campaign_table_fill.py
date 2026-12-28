@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     panel.wait_for()
     page.evaluate("document.fonts.ready")
     assert panel.locator('tbody tr').count() >= 20, "Use the campaign volume fixture"
-    for width, height in [(1366, 768), (1920, 1080), (1536, 860), (390, 844)]:
+    for width, height in [(1366, 768), (1920, 1080), (1536, 860), (1024, 800), (390, 844)]:
         page.set_viewport_size({'width':width,'height':height})
         panel.evaluate("el => el.scrollTop = 0")
         page.wait_for_timeout(500)
@@ -52,9 +52,14 @@ with sync_playwright() as pw:
             elif action != 'initial':
                 page.keyboard.press(action)
             if action == 'End':
+                # End can be within a pixel of its destination one frame before
+                # scroll snapping finishes. Measure only after the position settles.
                 page.wait_for_function("""() => {
                     const p = document.querySelector('.campaign-list-scroll');
-                    return p.scrollHeight - p.scrollTop - p.clientHeight <= 1;
+                    if (p.scrollHeight - p.scrollTop - p.clientHeight > 1) return false;
+                    const y = p.scrollTop;
+                    return new Promise(resolve => requestAnimationFrame(() =>
+                        requestAnimationFrame(() => resolve(p.scrollTop === y))));
                 }""", timeout=5000)
             else:
                 page.wait_for_timeout(650)

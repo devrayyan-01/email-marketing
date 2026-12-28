@@ -35,10 +35,9 @@ try {
     $mailbox=DB::table('mailbox_connections')->where('workspace_id',17)->first();
     $readiness=app(MailboxReadiness::class)->inspect($mailbox);
     verifyRun($readiness['smtp']==='settings incomplete' && $readiness['imap']==='settings present','offline mailbox state');
-    $warm=(object)['daily_limit'=>100,'minute_limit'=>12,'ramp_started_at'=>$now->toDateTimeString()];
+    $warm=(object)['daily_limit'=>100,'minute_limit'=>12,'warmup_days'=>0,'warmup_last_day'=>null];
     verifyRun($safety->limits($warm,$now)===['daily'=>25,'minute'=>3] &&
-        $safety->limits($warm,$now->addDays(8))===['daily'=>50,'minute'=>6] &&
-        $safety->limits($warm,$now->addDays(15))===['daily'=>100,'minute'=>12],'gradual mailbox ramp');
+        $safety->limits($warm,$now->addDays(15))===['daily'=>25,'minute'=>3],'idle days never advance warm-up');
     $expires=DB::table('mailbox_connections')->where('workspace_id',18)->first();
     $safety->expiry($expires,$now);
     $safety->expiry($expires,$now);

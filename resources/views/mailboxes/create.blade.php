@@ -9,7 +9,7 @@
         @if($services->isEmpty())
             <p class="alert alert-warning">Create an SMTP service under All services before saving a mailbox.</p>
         @endif
-        <p class="text-muted">Saving records settings only. Verify the connection and domain before sending. Limits start at 25%, increase to 50% after seven days and reach 100% after fourteen.</p>
+        <p class="text-muted">Saving doesn't enable delivery. Warm-up starts at 25%, reaches 50% after 7 active sending days and 100% after 14.</p>
         <form class="wb-page-fields" method="post" action="{{ route('mailboxes.store') }}">@csrf
             <div class="form-group">
                 <label for="provider">Provider</label>

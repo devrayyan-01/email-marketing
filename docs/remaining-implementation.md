@@ -6,6 +6,9 @@ Work can continue locally. Keep external accounts disconnected and sending disab
 
 ## Completed on 29 December
 
+- [x] Add owner mailbox controls and delivery policy explanations to the sending control centre. Count completed active UTC days for warm-up and preserve pauses and current usage on restart. See [operator instructions](marketing-operations.md#mailbox-warm-up).
+- [x] Let wide pages use the available width, move navigation into a drawer through 1024 px and wrap phone headings. Verify the owner controls in Edge and run the expanded PHP suite (57 tests, 244 assertions).
+
 - [x] Update the PHP dependency lock. Composer reported 46 advisories across 16 packages before the update and zero immediately afterward. This includes OpenSpout 4.33.1 and Laravel 13.49.0. Recheck before release.
 - [x] Run the same lock on PHP 8.3, 8.4 and 8.5 in CI. All three jobs passed on [the dependency commit](https://github.com/devrayyan-01/email-marketing/actions/runs/52364923447). The PHP 8.4 job also checks for advisories. Use a current patch release of PHP.
 - [x] Restore automatic discovery of three mailbox checks. Add two regressions for resuming leads. PHPUnit passed 51 tests and 175 assertions on PHP 8.4.29 and PostgreSQL 16.

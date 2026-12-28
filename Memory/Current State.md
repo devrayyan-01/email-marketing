@@ -6,6 +6,10 @@ updated: 2026-12-29
 
 # Email Marketing Current State
 
+## 2026-12-29 Owner controls and mailbox warm-up
+
+The owner can manage sending and mailbox limits from the sending control centre. Completed active UTC days of successful live campaign SMTP traffic replace elapsed days for the 25%, 50% and 100% stages. Existing mailboxes start at 25% on migration. Pause and usage survive restart. The shared shell uses the available width and a drawer up to 1024 px. Local PHP passed 57 tests with 244 assertions. Edge verified the owner controls and resizing on ten pages. See [operations](../docs/marketing-operations.md#mailbox-warm-up) and [QA evidence](../docs/qa-external-readiness.md). No external delivery or VPS configured.
+
 ## 2026-12-29 Dependency and automation checkpoint
 
 One audited lock now passes PHP 8.3 through 8.5, superseding the PHP 8.3 dependency resolution in the 24 December CI repair. Three mailbox tests are included in PHPUnit. Individual resume preserves wait deadlines and only retries the selected lead. CI passed at a9c4947. Local PostgreSQL tests passed 51 tests with 175 assertions. Clean preview builds verified startup and a same-schema upgrade. Edge verified per-lead history and campaign controls on disposable fixtures. See [QA results](../docs/qa-external-readiness.md) and [remaining work](../docs/remaining-implementation.md). Prioritize Campaigns and Leads rendering and the local funnel and restart rehearsal. No external delivery or VPS deployment.

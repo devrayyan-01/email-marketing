@@ -21,16 +21,23 @@ final class DeliveryPolicy
 
     public function permitsMode(int $workspace, string $mode): bool
     {
-        if ($mode === 'disabled') return true;
+        return $this->modeBlocker($workspace, $mode) === null;
+    }
+
+    public function modeBlocker(int $workspace, string $mode): ?string
+    {
+        if ($mode === 'disabled') return null;
         $profile = $this->rules['workspaces'][$workspace] ?? [];
-        if (empty($profile['endpoints']) || empty($profile['from'])) return false;
+        if (empty($profile['endpoints']) || empty($profile['from'])) return 'Approve a sending service and sender on the server.';
 
         $server = $this->rules['mode'] ?? 'disabled';
         if ($mode === 'pilot') {
-            return in_array($server, ['pilot', 'live'], true) && !empty($this->rules['pilot']);
+            if (!in_array($server, ['pilot', 'live'], true)) return 'Enable test delivery on the server.';
+            return empty($this->rules['pilot']) ? 'Add approved test addresses on the server.' : null;
         }
 
-        return $mode === 'live' && $server === 'live' && $this->verified();
+        if ($mode !== 'live' || $server !== 'live') return 'Live delivery is off on the server.';
+        return $this->verified() ? null : 'Verify sender authentication and feedback handling.';
     }
 
     private function verified(): bool

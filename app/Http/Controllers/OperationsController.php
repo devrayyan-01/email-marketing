@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Mail\SendControl;
+use App\Mail\MailboxSafety;
+use Carbon\CarbonImmutable;
 use App\Services\CampaignWorkbench;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -37,15 +39,22 @@ final class OperationsController
         $counts['scheduled'] = (clone $scheduled)->count();
         $items = ($state === 'scheduled' ? $scheduled->orderBy('scheduled_at')->select(['id','name','subject','scheduled_at'])
             : $messages->where('state',$state)->orderByDesc('id'))->paginate(100)->withQueryString();
-        return view('operations.index',compact('settings','states','state','counts','items','sending'));
+        $mailboxes = DB::table('mailbox_connections')->where('workspace_id', $workspace)
+            ->orderBy('address')->orderBy('id')->get();
+        $mailbox = $request->filled('mailbox')
+            ? $mailboxes->firstWhere('id', $request->integer('mailbox')) : $mailboxes->first();
+        abort_if($request->filled('mailbox') && !$mailbox, 404);
+        $limits = $mailbox ? app(MailboxSafety::class)->limits($mailbox, CarbonImmutable::now('UTC')) : null;
+        return view('operations.index',compact('settings','states','state','counts','items','sending','mailboxes','mailbox','limits'));
     }
 
-    public function stop() { return $this->pause(true); }
-    public function resume() { return $this->pause(false); }
+    public function stop(Request $request) { return $this->pause($request, true); }
+    public function resume(Request $request) { return $this->pause($request, false); }
 
-    private function pause(bool $paused)
+    private function pause(Request $request, bool $paused)
     {
         $workspace = Sendportal::currentWorkspaceId();
+        abort_unless($request->integer('workspace_id') === $workspace, 409);
         DB::transaction(function () use ($workspace,$paused) {
             DB::table('workspace_send_controls')->upsert([['workspace_id'=>$workspace,'paused'=>$paused,
                 'updated_at'=>now('UTC')]],['workspace_id'],['paused','updated_at']);
@@ -60,6 +69,7 @@ final class OperationsController
 
     public function frequency(Request $request)
     {
+        abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
         $limit = $request->validate(['cap'=>'nullable|integer|min:1|max:500'])['cap'] ?? null;
         DB::table('workspace_send_controls')->upsert([['workspace_id'=>Sendportal::currentWorkspaceId(),
             'daily_cap'=>$limit,'updated_at'=>now('UTC')]],['workspace_id'],['daily_cap','updated_at']);

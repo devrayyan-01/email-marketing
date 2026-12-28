@@ -30,6 +30,8 @@ final class DeliveryModeController
         DB::table('workspaces')->where('id', $workspace)->where('owner_id', $request->user()->id)
             ->update(['delivery_mode'=>$mode, 'updated_at'=>now()]);
 
-        return redirect()->route('sendportal.email_services.index')->with('success', 'Workspace delivery mode updated.');
+        $destination = $request->input('return_to') === 'operations'
+            ? 'sendportal.email_services.operations.index' : 'sendportal.email_services.index';
+        return redirect()->route($destination)->with('success', 'Workspace delivery mode updated.');
     }
 }

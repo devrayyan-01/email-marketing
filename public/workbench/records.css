@@ -374,6 +374,33 @@ tr[data-sent-message] {cursor:pointer}
 .wb-records :is(td,.card-header) form:has(> .btn + .btn) {display:inline-flex;align-items:center;flex-wrap:wrap;gap:.4rem}
 .wb-list-page {display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(1.5rem,2.4vw,2.5rem);width:100%}
 .wb-list-section {width:100%;min-width:0}
+.wb-operations {container-type:inline-size}
+.wb-operations #cap {width:11rem}
+.wb-operations .wb-mailbox-panel .btn-light {
+    background:var(--ui-raised)!important;border-color:var(--ui-line)!important;color:var(--ui-text)!important;
+}
+.wb-operations .wb-mailbox-panel .btn-light:hover {background:var(--ui-soft)!important}
+.wb-operations .wb-section-heading > * {min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+.wb-operations .wb-action-group {justify-content:flex-start}
+.wb-mailbox-panel > form > select {flex:0 1 25rem;min-width:0}
+.wb-mailbox-panel > form, .wb-mailbox-actions, .wb-limit-fields .wb-inline-actions {gap:.75rem}
+.wb-mailbox-actions {align-items:flex-start;justify-content:flex-start}
+.wb-limit-fields .wb-inline-actions {align-items:flex-end}
+.wb-limit-fields label {margin:0;display:grid;gap:.35rem;flex:0 1 10rem;min-width:0}
+.wb-limit-fields form:last-child {display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.wb-limit-fields p {margin:0;font-size:.875rem;white-space:normal}
+.wb-operations .wb-mailbox-current {align-items:flex-start}
+.wb-operations .wb-inline-actions > * {max-inline-size:100%}
+@container (max-width:42rem) {
+    .wb-operations > .wb-section-heading > .wb-action-group {
+        width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));
+    }
+    .wb-operations > .wb-section-heading .btn {width:100%;height:100%;white-space:normal}
+    .wb-operations > .wb-section-heading form {height:100%}
+    .wb-operations .wb-inline-actions > .form-control {flex:1 1 11rem;min-width:0}
+    .wb-operations .wb-inline-actions > label:not(:has(input)) {flex-basis:100%}
+    .wb-operations .wb-limit-fields label {flex:1 1 7rem}
+}
 .wb-list-section .wb-section-heading {margin-bottom:1rem}
 .wb-list-section .wb-records {width:100%;max-width:100%;overflow:auto}
 .wb-list-section .wb-demo-label {margin:0 0 0 .35rem;padding:.1rem .4rem;border-radius:.4rem;background:var(--ui-raised)}

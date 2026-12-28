@@ -91,7 +91,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-switcher {margin-left:auto;max-width:45%;font-size:.84rem}
 .wb-switcher summary {padding:.52rem .7rem;min-height:2.4rem}
 .wb-switcher summary i:first-child {color:var(--ui-ink)}
-.mail-workbench .main-content {width:100%;max-width:90rem;margin:0 auto;padding:1rem 1rem 2rem;min-width:0;color:var(--ui-text)}
+.mail-workbench .main-content {width:100%;max-width:none;margin:0 auto;padding:1rem 1rem 2rem;min-width:0;color:var(--ui-text)}
 .mail-workbench .main-content>.container-fluid {padding:0}
 .mail-workbench .card,.wb-login .card {color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--wb-radius);box-shadow:var(--wb-shadow)}
 .mail-workbench .card-header,.mail-workbench .card-footer {background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
@@ -132,18 +132,18 @@ body:has(.mail-workbench), body:has(.wb-login) {
 .wb-backdrop {display:none}
 .wb-drawer-close {display:none}
 .wb-drawer-open {overflow:hidden}
-@media(min-width: 52.01rem){
+@media(min-width: 64.01rem){
     .wb-header h1 {order:0}
     html[data-nav=compact] {--wb-rail:3.75rem}
     html[data-nav=compact] .wb-nav-label {display:none}
     html[data-nav=compact] :is(.wb-brand,.wb-nav-link,.wb-rail-toggle,.wb-account summary) {justify-content:center;padding-inline:0}
 }
-@media(max-height:45rem) and (min-width:52.01rem){
+@media(max-height:45rem) and (min-width:64.01rem){
     .mail-sidebar {padding-block:.5rem}
     .wb-nav-link,.wb-rail-toggle {min-height:2.25rem}
     .wb-nav-group {gap:.25rem}
 }
-@media(max-width:52rem){
+@media(max-width:64rem){
     .wb-rail-tools {display:none}
     .wb-mobile-toggle {display:flex}
 
@@ -156,6 +156,10 @@ body:has(.mail-workbench), body:has(.wb-login) {
     .mail-workbench .table-responsive {max-width:100%;overflow-x:auto}
 }
 @media (max-width:29rem) {
+    .mail-workbench .wb-header h1 {
+        white-space:normal;overflow-wrap:anywhere;
+        font-size:clamp(.875rem,4vw,1.125rem);line-height:1.2;
+    }
     .wb-header:not([data-dashboard-header]) {gap:.45rem;padding-inline:.5rem}
     .wb-header:not([data-dashboard-header]) .wb-switcher {flex:none}
     .wb-header:not([data-dashboard-header]) .wb-switcher summary {
@@ -211,7 +215,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
 /* Section navigation follows the active module while the main rail keeps its own collapse state. */
 :root { --wb-secondary-width:13.5rem; }
 @media (min-width:75rem) { :root { --wb-secondary-width:14.75rem; } }
-@media (min-width:52.01rem) {
+@media (min-width:64.01rem) {
     html[data-secondary=open] .mail-workbench:has(.mail-secondary) .wb-page {margin-left:calc(var(--wb-rail) + var(--wb-secondary-width) + var(--wb-gap) * 2)}
 }
 .mail-secondary {
@@ -244,7 +248,7 @@ html[data-secondary=closed] .mail-secondary {display:none}
 .wb-secondary-link[aria-current=page] {font-weight:700}
 .wb-secondary-link[aria-current=location] {background:var(--ui-raised);color:var(--ui-text)!important;font-weight:700}
 .main-content [id]:target {scroll-margin-block-start:5rem}
-@media (max-width:52rem) {
+@media (max-width:64rem) {
     .mail-workbench[data-drawer=open] .mail-sidebar {overflow-y:auto;overscroll-behavior:contain}
     .mail-workbench[data-drawer=open] .mail-sidebar-nav {flex:none;min-height:auto;overflow:visible}
     .mail-secondary {position:static;inset:auto;width:100%;min-height:auto;margin-top:1rem;padding:.7rem 0 0;border:0;border-top:1px solid var(--ui-line);border-radius:0;box-shadow:none;background:transparent}

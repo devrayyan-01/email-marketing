@@ -3,12 +3,17 @@
 @section('heading', 'Sending control centre')
 @section('content')
 @php($base='sendportal.email_services.operations.')
+<div class="wb-operations">
+@if($errors->any())<p class="alert alert-danger" role="alert">{{ $errors->first() }}</p>@endif
 <div class="wb-section-heading">
     <h2>{{ $settings?->paused ? 'Sending paused' : 'Delivery queue' }}</h2>
     <div class="wb-action-group">
+        <a class="btn btn-light" href="{{ route($base.'health') }}">System health</a>
+        <a class="btn btn-light" href="{{ route($base.'audit') }}">Activity log</a>
         <a class="btn btn-light" href="{{ route('sendportal.campaigns.tools.active') }}">Sending now · {{ $sending }}</a>
         <form method="post" action="{{ route($base.($settings?->paused ? 'resume' : 'stop')) }}">
             @csrf
+            <input type="hidden" name="workspace_id" value="{{ auth()->user()->currentWorkspaceId() }}">
             <button class="btn {{ $settings?->paused ? 'btn-primary' : 'btn-danger' }}">{{ $settings?->paused ? 'Release emergency stop' : 'Stop workspace sending' }}</button>
         </form>
     </div>
@@ -16,10 +21,41 @@
 @if($settings?->paused)
 <p role="status">New submissions are paused. In-flight messages may finish. Releasing the stop lets eligible queued messages resume.</p>
 @endif
+@include('workbench.delivery-mode')
+<details class="wb-mailbox-panel mb-3" @if(request()->filled('mailbox') || session()->has('mailbox_changed') || $errors->any()) open @endif>
+    <summary class="btn btn-light"><i class="fas fa-sliders-h" aria-hidden="true"></i> Mailbox controls</summary>
+    @if($mailbox)
+        <form class="wb-inline-actions my-3" method="get" action="{{ route($base.'index') }}">
+            <input type="hidden" name="state" value="{{ $state }}">
+            <label for="mailbox" class="mb-0">Mailbox</label>
+            <select class="form-control" id="mailbox" name="mailbox">
+                @foreach($mailboxes as $option)
+                    <option value="{{ $option->id }}" @selected($option->id === $mailbox->id)>{{ $option->address }} · {{ $option->label }} · SMTP #{{ $option->email_service_id }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="btn btn-light">Open mailbox</button>
+        </form>
+        <div class="wb-section-heading wb-mailbox-current">
+            <div>
+                <strong>{{ $mailbox->address }}</strong>
+                @if($mailbox->pause_reason)<span class="badge badge-warning">Paused · {{ str_replace('_', ' ', $mailbox->pause_reason) }}</span>@endif
+                @include('mailboxes.warmup')
+            </div>
+            @include('mailboxes.controls', ['inline' => true])
+        </div>
+        <div class="wb-limit-fields">@include('mailboxes.limits')</div>
+    @endif
+    <div class="wb-action-group mt-3">
+        <a href="{{ route('mailboxes.index') }}" class="btn btn-light btn-sm">All mailboxes</a>
+        <a href="{{ route('mailboxes.create') }}" class="btn btn-light btn-sm">Add mailbox</a>
+        <a href="{{ route('mailboxes.domains') }}" class="btn btn-light btn-sm">Sending domains</a>
+    </div>
+</details>
 <form class="wb-inline-actions my-3" method="post" action="{{ route($base.'frequency') }}">
     @csrf
+    <input type="hidden" name="workspace_id" value="{{ auth()->user()->currentWorkspaceId() }}">
     <label class="mb-0" for="cap">Emails per lead in 24 hours</label>
-    <input type="number" class="form-control w-auto" name="cap" id="cap" min="1" max="500" value="{{ $settings?->daily_cap }}" placeholder="No default cap">
+    <input type="number" class="form-control" name="cap" id="cap" min="1" max="500" value="{{ $settings?->daily_cap }}" placeholder="No default cap">
     <button class="btn btn-light">Save limit</button>
 </form>
 <nav class="nav nav-pills mb-3" aria-label="Delivery status">
@@ -54,4 +90,5 @@
 @endif
 </table></div>
 {{ $items->links() }}
+</div>
 @endsection

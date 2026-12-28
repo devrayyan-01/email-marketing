@@ -18,7 +18,7 @@
     const close = shell.querySelector('.wb-drawer-close');
     const backdrop = shell.querySelector('.wb-backdrop');
     const appearance = shell.querySelector('[data-workbench-appearance]');
-    const mobile = matchMedia('(max-width:52rem)');
+    const mobile = matchMedia('(max-width:64rem)');
     const icons = window.jQuery(nav).find('.wb-brand, .wb-rail-toggle, .wb-nav-link, .wb-account summary');
     const key = 'sendportal:sidebar';
     const secondaryKey = 'sendportal:secondary';

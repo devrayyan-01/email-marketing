@@ -8,6 +8,22 @@
 4. In Campaigns, choose a folder and open the testing centre. Search for an eligible lead and inspect the personalized preview on desktop and at 390 px. Review the subject, body and link checks. Local checks cannot prove remote assets or destinations are reachable or that a mailbox will deliver the email.
 5. Review prior sends and the final audience before scheduling. Use the Calendar view and the Scheduled and Active list filters to check timing. Resend creates a draft for eligible recipients. Review that draft before authorizing it. Restore campaign versions only into drafts. Use campaign notes for discussion and save reusable content as a template.
 
+## Mailbox warm-up
+
+Open **Email services > Sending control centre** as the workspace owner. Expand **Mailbox controls**, choose the sender and select **Open mailbox**. Set the daily and per-minute maximums and save. The displayed rates are what the mailbox can use now. Shared quotas and contact limits still apply.
+
+| Completed active days | Share of both maximums | Example daily maximum of 100 |
+| --- | --- | --- |
+| 0?6 | 25% | 25 |
+| 7?13 | 50% | 50 |
+| 14 or more | 100% | 100 |
+
+Each limit rounds down with a minimum of one. A UTC day earns one credit when a live campaign email is successfully submitted through the registered SMTP service and sender. The new rate starts at midnight UTC. Idle days, previews, test sends and failed or uncertain submissions earn no credit. The app sends no extra messages for warm-up.
+
+**Restart warm-up** returns to 25% without clearing a pause or resetting today's usage. Applying the active-day migration starts existing mailboxes at 25% because earlier calendar-based progress cannot establish active days. Schedule the migration before deploying the updated workers.
+
+**Workspace delivery** shows the current mode. Local preview keeps external sending off. On an external installation, Off blocks external delivery, Test restricts delivery to authorized test recipients, and Live allows eligible traffic. The server must approve the service and sender and permit the selected mode. Live also requires sender authentication and feedback verification. Check **System health** for operational status and **Activity log** for changes.
+
 ## Follow-ups
 
 Open **Automations** and select a journey. Open **Schedule & goal** to set working hours, weekends and the exit goal. Enter a lead time zone on their profile. Missing zones fall back to UTC. Simulate the path for a lead before publishing. The simulation reads current conditions and cannot predict future engagement.

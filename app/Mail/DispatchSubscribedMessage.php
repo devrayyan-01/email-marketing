@@ -95,6 +95,7 @@ final class DispatchSubscribedMessage extends DispatchMessage
                     $temporary+['created_at'=>$now,'updated_at'=>$now]);
                 return null;
             }
+            $serviceId = null;
             if ($fresh->isCampaign()) {
                 $serviceId = DB::table('sendportal_campaigns')->where('id', $fresh->source_id)
                     ->where('workspace_id', $fresh->workspace_id)->value('email_service_id');
@@ -151,6 +152,10 @@ final class DispatchSubscribedMessage extends DispatchMessage
                     // Commit the guard removal together with sent_at, never before.
                     if (SmtpHandoff::pending($fresh)->delete() !== 1) {
                         throw new \LogicException('Expected an SMTP handoff for this message.');
+                    }
+                    if ($serviceId) {
+                        app(MailboxSafety::class)->recordSubmission((int) $fresh->workspace_id,
+                            (int) $serviceId, (string) $fresh->from_email, CarbonImmutable::now('UTC'));
                     }
                 }
                 DB::table('audience_welcome_deliveries')->where('message_id', $fresh->id)

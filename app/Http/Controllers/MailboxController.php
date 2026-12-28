@@ -83,20 +83,43 @@ final class MailboxController extends Controller
         return redirect()->route('mailboxes.index')->with('success', 'Mailbox settings saved. Connection and delivery remain unverified.');
     }
 
-    public function pause(int $mailbox): RedirectResponse
+    public function limits(Request $request, int $mailbox): RedirectResponse
     {
-        $this->owned($mailbox)->update(['pause_reason' => 'manual', 'paused_at' => now('UTC'), 'updated_at' => now('UTC')]);
-        return back()->with('success', 'Mailbox paused.');
+        abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
+        $limits = $request->validate([
+            'daily_limit' => ['required', 'integer', 'min:1', 'max:100000'],
+            'minute_limit' => ['required', 'integer', 'min:1', 'max:1000'],
+        ]);
+        abort_unless($this->owned($mailbox)->update($limits + ['updated_at' => now('UTC')]), 404);
+        return back()->with('mailbox_changed', $mailbox)->with('success', 'Mailbox limits saved. Warm-up and safety holds still apply.');
     }
 
-    public function resume(int $mailbox): RedirectResponse
+    public function restart(Request $request, int $mailbox): RedirectResponse
     {
+        abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
+        abort_unless($this->owned($mailbox)->update([
+            'warmup_days' => 0, 'warmup_last_day' => null, 'ramp_started_at' => now('UTC'), 'updated_at' => now('UTC'),
+        ]), 404);
+        return back()->with('mailbox_changed', $mailbox)->with('success', 'Warm-up restarted at 25%. Existing usage and holds still apply.');
+    }
+
+    public function pause(Request $request, int $mailbox): RedirectResponse
+    {
+        abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
+        abort_unless($this->owned($mailbox)->exists(), 404);
+        $this->owned($mailbox)->whereNull('pause_reason')->update(['pause_reason' => 'manual', 'paused_at' => now('UTC'), 'updated_at' => now('UTC')]);
+        return back()->with('mailbox_changed', $mailbox)->with('success', 'Mailbox paused.');
+    }
+
+    public function resume(Request $request, int $mailbox): RedirectResponse
+    {
+        abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
         $row = $this->owned($mailbox)->firstOrFail();
         if ($row->credential_expires_at && now('UTC')->greaterThanOrEqualTo($row->credential_expires_at)) {
             throw ValidationException::withMessages(['mailbox' => 'Update the expired credential before resuming.']);
         }
         $this->owned($mailbox)->update(['pause_reason' => null, 'paused_at' => null, 'updated_at' => now('UTC')]);
-        return back()->with('success', 'Mailbox safety pause cleared. Verify delivery readiness before sending.');
+        return back()->with('mailbox_changed', $mailbox)->with('success', 'Mailbox safety pause cleared. Verify delivery readiness before sending.');
     }
 
     private function owned(int $mailbox): \Illuminate\Database\Query\Builder

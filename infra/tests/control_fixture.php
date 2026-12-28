@@ -21,6 +21,14 @@ DB::transaction(function () {
     $workspace = User::where('email', 'owner@example.test')->sole()->currentWorkspaceId();
     $now = now('UTC');
     $scope = ['workspace_id' => $workspace];
+    // Placeholder IDs have no matching SMTP services on this isolated preview.
+    foreach ([8 => 'qa@example.test', 9 => 'test@example.test'] as $service => $address) {
+        DB::table('mailbox_connections')->insert($scope + [
+            'email_service_id' => $service, 'provider' => 'custom', 'address' => $address,
+            'label' => 'Preview '.$service, 'warmup_days' => $service === 8 ? 8 : 0,
+            'warmup_last_day' => $service === 8 ? $now->copy()->subDay()->toDateString() : null,
+        ]);
+    }
     $reviewer = User::create(['name' => 'Test reviewer', 'email' => 'reviewer@example.test',
         'password' => bcrypt(Str::random(48)), 'email_verified_at' => $now, 'locale' => 'en']);
     // Workspace reviewers already have review access. Draft-specific access goes to members.

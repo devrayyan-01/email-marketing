@@ -12,7 +12,12 @@ Use an isolated local Compose preview at https://localhost:19448 with a fresh da
 
 1. Run `php infra/tests/control_fixture.php` in the preview backend with `QA_SIMULATION=1` for this command only.
 2. On the host run `py -3 infra/tests/preview_controls.py PATH_TO_PREVIEW_PASSWORD_FILE` using the ignored password file for this disposable installation. The script requires local Edge and Playwright.
-3. Use a fresh preview for another run. This check makes real changes to the synthetic campaigns and automation runs. It sends no emails.
+3. Run `py -3 infra/tests/preview_mailboxes.py PATH_TO_PREVIEW_PASSWORD_FILE` against the same disposable installation. The two placeholder mailboxes have no SMTP service. Check selection, limits, restart during pause, workspace stop and release, contact caps, audit and layout from 320 to 1920 pixels. Local Edge passed these checks. The expanded PHP suite passed 57 tests with 244 assertions on PHP 8.4.29 and PostgreSQL 16.
+4. Use a fresh preview for another run. This check makes real changes to the synthetic campaigns and automation runs. It sends no emails.
+
+### Responsive layout
+
+Edge loaded the staged shell script and styles against the populated local QA app. The dashboard, Campaigns, Leads, sending control centre, Mailboxes, new automation, Audience, Templates, Outreach and mailbox creation passed document overflow checks at widths 320, 390, 768, 1024, 1080, 1440 and 1920. Wide tables remain independently scrollable. The campaign table check passed after wheel, Page Down and End navigation at 390, 1024, 1366, 1536 and 1920 pixels. These checks cover resizing in desktop Edge. Physical phones and other browser engines still need verification.
 
 ### Navigation baseline
 

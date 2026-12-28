@@ -14,9 +14,7 @@
                     <tr>
                         <th scope="row">{{ $mailbox->label }}<small class="d-block text-muted">{{ $mailbox->address }}</small></th>
                         <td>{{ $providers[$mailbox->provider] ?? $mailbox->provider }}<small class="d-block text-muted">SMTP #{{ $mailbox->email_service_id }}</small></td>
-                        <td>{{ $limits[$mailbox->id]['daily'] }}/day &middot; {{ $limits[$mailbox->id]['minute'] }}/min
-                            <details><summary>Limits</summary>Maximum {{ $mailbox->daily_limit }}/day and {{ $mailbox->minute_limit }}/min. Ramp started {{ $mailbox->ramp_started_at }}.</details>
-                        </td>
+                        <td>@include('mailboxes.warmup', ['limits' => $limits[$mailbox->id]])</td>
                         <td>
                             <span class="badge {{ $mailbox->pause_reason ? 'badge-warning' : '' }}">{{ $mailbox->pause_reason ? 'Paused' : 'Unverified' }}</span>
                             @if($mailbox->pause_reason)
@@ -35,10 +33,7 @@
                             <div>Expires &middot; {{ $mailbox->credential_expires_at ?? 'Not recorded' }}</div>
                             <small>Connection and DNS unverified.</small>
                         </details></td>
-                        <td><form method="post" action="{{ route($mailbox->pause_reason ? 'mailboxes.resume' : 'mailboxes.pause', $mailbox->id) }}">
-                            @csrf
-                            <button type="submit" class="btn btn-sm btn-light">{{ $mailbox->pause_reason ? 'Clear pause' : 'Pause' }}</button>
-                        </form></td>
+                        <td>@include('mailboxes.controls')</td>
                     </tr>
                 @empty
                     <tr><td colspan="6">No mailboxes saved yet. Choose Add mailbox in the sidebar.</td></tr>

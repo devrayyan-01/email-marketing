@@ -50,10 +50,32 @@ final class MailboxSafety
 
     public function limits(object $mailbox, CarbonImmutable $now): array
     {
-        $days = $mailbox->ramp_started_at ? CarbonImmutable::parse($mailbox->ramp_started_at)->diffInDays($now) : 0;
-        $fraction = $days < 7 ? 0.25 : ($days < 14 ? 0.5 : 1.0);
+        $fraction = $this->progress($mailbox, $now)['percent'] / 100;
         return ['daily' => max(1, (int) floor($mailbox->daily_limit * $fraction)),
             'minute' => max(1, (int) floor($mailbox->minute_limit * $fraction))];
+    }
+
+    public function progress(object $mailbox, CarbonImmutable $now): array
+    {
+        $pending = $mailbox->warmup_last_day === $now->utc()->toDateString();
+        $completed = max(0, $mailbox->warmup_days - (int) $pending);
+        return ['completed' => $completed, 'today' => $pending,
+            'percent' => $completed < 7 ? 25 : ($completed < 14 ? 50 : 100)];
+    }
+
+    // Called inside the successful SMTP submission transaction. A conditional
+    // increment keeps retries and concurrent workers to one credit per UTC day.
+    public function recordSubmission(int $workspace, int $service, string $address, CarbonImmutable $now): void
+    {
+        if (!config('delivery.external')) return;
+        $day = $now->utc()->toDateString();
+        DB::table('mailbox_connections')->where('workspace_id', $workspace)
+            ->where('email_service_id', $service)->where('address', strtolower(trim($address)))
+            ->whereNull('pause_reason')->where('warmup_days', '<', 14)
+            ->where(fn ($query) => $query->whereNull('warmup_last_day')->orWhere('warmup_last_day', '<', $day))
+            ->whereExists(fn ($query) => $query->selectRaw('1')->from('workspaces')
+                ->where('id', $workspace)->where('delivery_mode', 'live'))
+            ->increment('warmup_days', 1, ['warmup_last_day' => $day]);
     }
 
     public function expiry(object $mailbox, CarbonImmutable $now): void
