@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+namespace Tests\Feature;
+
 use App\Mail\MailboxSafety;
 use App\Mail\MailboxReadiness;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class MailboxSafetyAcceptanceTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_expired_credential_pauses_only_its_workspace_mailbox_without_network_access(): void
     {
         $now = CarbonImmutable::parse('2026-12-21 12:00:00', 'UTC');
