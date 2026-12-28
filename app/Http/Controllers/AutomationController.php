@@ -250,18 +250,22 @@ final class AutomationController extends Controller
         $q->whereIn('status',$approve ? ['approval'] : ['approval','running','queued','waiting','paused']);
         $fields = ['revision'=>DB::raw('revision+1'),'updated_at'=>now('UTC')];
         if ($action === 'approve') $fields += ['status'=>'running','approved_by'=>$request->user()->id,'detail'=>'Approved','due_at'=>now('UTC')];
-        if ($action === 'stop') $fields += ['status'=>'stopped','detail'=>'Removed manually','due_at'=>null,'completed_at'=>now('UTC')];
+        if ($action === 'stop') $fields += ['status'=>'stopped','lead_paused'=>false,'detail'=>'Removed manually','due_at'=>null,'completed_at'=>now('UTC')];
         if ($action === 'pause') $fields += ['lead_paused'=>true,'detail'=>'Paused manually'];
-        if ($action === 'resume') $fields += ['lead_paused'=>false,'detail'=>'Resumed manually','due_at'=>now('UTC')];
-        abort_unless($q->update($fields),409);
-        DB::table('automation_run_events')->insert(['automation_id'=>$id,'run_id'=>$run,
-            'subscriber_id'=>DB::table('automation_runs')->where('id',$run)->value('subscriber_id'),
-            'step_type'=>'control','outcome'=>$action,'detail'=>'By team member '.$request->user()->id,
-            'created_at'=>now('UTC')]);
-        if ($action === 'resume') {
-            $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->where('active',true)->first();
-            if ($flow) Engine::resume($flow);
-        }
+        // Wait steps are consumed when scheduled. Keep their deadline or the next
+        // tick would skip the remaining delay. Overdue runs are already eligible.
+        if ($action === 'resume') $fields += ['lead_paused'=>false,'detail'=>'Resumed manually'];
+        DB::transaction(function () use ($q, $fields, $id, $run, $action, $request, $workspace) {
+            abort_unless($q->update($fields),409);
+            DB::table('automation_run_events')->insert(['automation_id'=>$id,'run_id'=>$run,
+                'subscriber_id'=>DB::table('automation_runs')->where('id',$run)->value('subscriber_id'),
+                'step_type'=>'control','outcome'=>$action,'detail'=>'By team member '.$request->user()->id,
+                'created_at'=>now('UTC')]);
+            if ($action === 'resume') {
+                $flow = DB::table('automations')->where('workspace_id',$workspace)->where('id',$id)->where('active',true)->first();
+                if ($flow) Engine::resume($flow, $run);
+            }
+        });
         return back()->with('success','Run updated.');
     }
 

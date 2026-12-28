@@ -46,9 +46,10 @@ final class Engine
         DB::table('automation_runs')->insertOrIgnoreUsing(['automation_id','subscriber_id','email','status','due_at','remaining','initial_tags','created_at','updated_at'], $members);
     }
 
-    public static function resume(object $flow): void
+    public static function resume(object $flow, ?int $runId = null): void
     {
         $queued = DB::table('automation_runs')->where('automation_id',$flow->id)->where('status','queued')->where('version_paused',false)->where('lead_paused',false)
+            ->when($runId !== null, fn ($query) => $query->where('id', $runId))
             ->whereNotNull('pending_message')->selectRaw("pending_message, 'resumed', now(), now(), now()");
         DB::table('outreach_deferred_messages')->insertOrIgnoreUsing(['message_id','reason','retry_at','created_at','updated_at'],$queued);
     }
