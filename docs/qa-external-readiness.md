@@ -2,6 +2,14 @@
 
 ## 29 December 2026
 
+### Campaign navigation and automation coverage
+
+- Edge verified seven stage filters without replacing the sidebar, calendar switching, Back, the mobile drawer, individual campaign tools, the Reports section, both delivery queues and the Add mailbox link. Campaign row checks covered five sizes with wheel, keyboard and end-of-table scrolling. The main layout sweep covered six screens in both themes. The wider inspection covered fifteen destinations between 320 and 1280 px.
+- Edge saved a reusable template, a starter journey and a blank journey with approval and email steps. A separate test looked up a lead in Simulation and checked the resulting table. No saved journey was activated. The empty runs page had no lead history to open. The separate transactional test rendered populated history.
+- Run `php infra/tests/automation_inventory.php` in the local QA backend. It checked nine saved journeys and eight templates in a read-only database transaction. Templates used a temporary in-memory list selection. Each simulation samples one member and traverses a predicted path.
+- The QA engine fixture passed 48 checks, including enrollment, waits, decisions, approval and role restrictions, published revisions, replies, opt-outs, goals and duplicate prevention. The independent PostgreSQL scale test passed 17 checks including event triggers, 100,000 unique enrollments across two journeys and 600 contested runs with one alert each. These are simulated runs, not delivered emails.
+- Local Outreach sequence 108 completed. Mailpit received Welcome and Next steps for a synthetic recipient. Both counters were checked and the sequence was left paused. External delivery remains untested.
+
 ### Campaign controls and local journeys
 
 - PHP 8.4.29 and PostgreSQL 16 passed 60 tests with 282 assertions. Coverage includes campaign-specific holds, owner and manager permissions, foreign workspaces, stale workspace submissions, the workspace stop, sender filtering and the campaign table?s rendered status.

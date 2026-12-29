@@ -34,7 +34,7 @@
     @if($isRevision)<p class="ae-revision-note">Editing draft version {{ $automation->version + 1 }}. The published version stays active until you publish this draft.</p>@endif
     <section class="ae-canvas" aria-label="Automation journey" data-fit-workspace>
         <div class="ae-topbar">
-            <label class="ae-name"><i class="fas fa-pen" aria-hidden="true"></i><span class="sr-only">Automation name</span><input name="name" maxlength="120" required placeholder="Name your automation" value="{{ old('name', $automation->name ?? '') }}"></label>
+            <label class="ae-name"><i class="fas fa-pen" aria-hidden="true"></i><span class="sr-only">Automation name</span><input name="name" maxlength="120" required placeholder="Automation name" value="{{ old('name', $automation->name ?? '') }}"></label>
             <details class="ae-template-menu">
                 <summary class="ae-button">Templates <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                 <div class="ae-template-menu-body">

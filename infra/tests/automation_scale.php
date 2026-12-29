@@ -35,7 +35,7 @@ INSERT INTO sendportal_subscribers(id,workspace_id,email) SELECT i,case when i=5
 INSERT INTO sendportal_tag_subscriber SELECT 1,i FROM generate_series(1,50001) i;
 INSERT INTO conversation_crm(workspace_id,subscriber_id,score) VALUES(1,3,42);
 SQL);
-    foreach (['2026_12_21_000008','2026_12_22_000001','2026_12_22_000004','2026_12_22_000005'] as $prefix) {
+    foreach (['2026_12_21_000008','2026_12_22_000001','2026_12_22_000004','2026_12_22_000005','2026_12_24_000004'] as $prefix) {
         $path = glob(database_path('migrations/'.$prefix.'*'))[0] ?? null;
         if ($path) (require $path)->up();
     }

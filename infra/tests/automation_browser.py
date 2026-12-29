@@ -55,6 +55,11 @@ with sync_playwright() as pw:
         ("/mailboxes/domains", "Sending domains", "mailboxes.domains"),
     ]:
         visit(path)
+        if path == "/mailboxes" and page.get_by_text("No mailboxes saved yet.", exact=True).count():
+            expect(page.locator('main a[href$="/mailboxes/new"]')).to_be_visible()
+            expect(page.locator('main a[href$="/mailboxes/domains"]')).to_be_visible()
+            expect(page.locator('[data-secondary-link="mailboxes.index"][aria-current="page"]')).to_have_count(1)
+            continue
         expect(page.locator("#workspace-main table")).to_have_count(1)
         expect(page.get_by_label(title, exact=True).locator("table")).to_be_visible()
         expect(page.locator(f'[data-secondary-link="{route}"][aria-current="page"]')).to_have_count(1)
@@ -136,7 +141,7 @@ with sync_playwright() as pw:
     expect(page.locator("main [data-campaign-tab]")).to_have_count(7)
     page.evaluate("window.initialShell = document.querySelector('.mail-sidebar')")
     for tab in ["sent", "draft", "scheduled", "active", "archived", "cancelled", "all"]:
-        page.locator(f'main [data-campaign-tab="{tab}"]').click()
+        page.locator(f'[data-campaign-tab="{tab}"]:visible').first.click()
         expect(page.locator(".campaign-workbench")).to_have_attribute("data-tab",tab,timeout=15000)
         expect(page.locator(f'main [data-campaign-tab="{tab}"]')).to_have_attribute("aria-current","page")
         expect(page.locator("#campaign-search")).to_have_value("sidebar-check")

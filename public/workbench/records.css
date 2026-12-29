@@ -379,6 +379,22 @@ tr[data-sent-message] {cursor:pointer}
 .wb-list-section {width:100%;min-width:0}
 .wb-operations {container-type:inline-size}
 .wb-operations #cap {width:11rem}
+.wb-simulation-picker {display:flex;align-items:flex-start;gap:.75rem;flex-wrap:wrap;margin-block:1rem 1.5rem}
+.wb-simulation-picker .wb-people {flex:1 1 18rem;max-width:32rem;margin:0}
+.wb-simulation-picker .btn {min-height:2.625rem}
+@media(max-width:28rem) {
+    .wb-simulation-picker .btn {width:100%}
+}
+.wb-delivery-states {gap:.35rem}
+.wb-delivery-states a {white-space:nowrap;font-size:.82rem;padding:.48rem .65rem}
+@container (max-width:42rem) {
+    .wb-delivery-states {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.25rem,100%),1fr))}
+    .wb-delivery-states a {text-align:center;padding-inline:.25rem}
+}
+@media (max-width:30rem) {
+    .wb-list-section > .wb-section-heading > .wb-action-group {width:100%;justify-content:flex-start}
+    .wb-list-section > .wb-section-heading > .wb-action-group > .btn {flex:1 1 auto;white-space:normal}
+}
 .wb-operations .wb-mailbox-panel .btn-light {
     background:var(--ui-raised)!important;border-color:var(--ui-line)!important;color:var(--ui-text)!important;
 }

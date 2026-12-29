@@ -26,6 +26,18 @@ Each limit rounds down with a minimum of one. A UTC day earns one credit when a 
 
 ## Follow-ups
 
+### Use a campaign in a journey
+
+A list supplies the audience. Each Send email step supplies the campaign to use for that email. You can save a reusable automation template before choosing a list.
+
+1. Under **Leads > Lists and tags**, choose an existing list or click **Create list**. For a rehearsal, use only test addresses.
+2. Under **Campaigns**, prepare one email per send step. Give each campaign a subject, body, sender address and email service. Complete any required design review. Avoid sending or scheduling a second copy from Campaigns when the journey handles delivery.
+3. Choose **Automations > Start from scratch** or open **New automation** for a starter flow. Name the journey and choose the starting list.
+4. Choose **Joins the list**. Leave **Include current list members** enabled for the existing audience, or clear it to admit future additions only. Event triggers such as Link clicked wait for a new matching event from a member of the starting list.
+5. Click **Add step > Send email**, choose the first campaign under **Email campaign**, then click **Done**. Add a Wait of three days, then a Decision for **Contact replied**. On Yes, notify the team and stop. On No, send a different follow-up campaign.
+6. Save the automation. Open **Runs > Simulate a lead**, search for a lead by name or email, choose a suggestion and press **Simulate**. Review the predicted path. A simulation uses current data and sends no messages. It does not certify provider readiness.
+7. When ready, the owner or a designated manager can choose **Activate** on the journey row. Check **Runs** and **Step results** for progress. The workspace delivery mode, mailbox and campaign pauses, and recipient protections still apply.
+
 Open **Automations** and select a journey. Open **Schedule & goal** to set working hours, weekends and the exit goal. Enter a lead time zone on their profile. Missing zones fall back to UTC. Simulate the path for a lead before publishing. The simulation reads current conditions and cannot predict future engagement.
 
 - **Automation runs** shows individual enrollments. Pause, resume or remove a lead. Open History for recorded outcomes. Earlier runs have no reconstructed history.

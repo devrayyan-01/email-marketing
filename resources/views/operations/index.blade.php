@@ -91,9 +91,9 @@
         <a class="btn btn-light btn-sm" href="{{ route($base.'index', ['state'=>$state]) }}">All senders</a>
     </div>
 @endif
-<nav class="nav nav-pills mb-3" aria-label="Delivery status">
+<nav class="wb-view-switch wb-delivery-states mb-3" aria-label="Delivery status">
     @foreach($states as $key=>$title)
-    <a class="nav-link {{ $state===$key ? 'active' : '' }}" href="{{ $scoped ? route($control.'index', ['id'=>$campaign->id, 'state'=>$key]) : route($base.'index',['state'=>$key,'mailbox'=>$sender?->id]) }}">{{ $title }} · {{ number_format($counts[$key]??0) }}</a>
+    <a @if($state === $key) aria-current="page" @endif href="{{ $scoped ? route($control.'index', ['id'=>$campaign->id, 'state'=>$key]) : route($base.'index',['state'=>$key,'mailbox'=>$sender?->id]) }}">{{ $title }} · {{ number_format($counts[$key]??0) }}</a>
     @endforeach
 </nav>
 <div class="table-responsive">

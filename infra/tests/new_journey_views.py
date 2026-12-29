@@ -181,6 +181,8 @@ def main() -> None:
         runs_path = urlparse(runs_link.get_attribute("href")).path
         journey_id = int(runs_path.split("/")[2])
         visit(runs_path)
+        expect(page.locator("main")).not_to_contain_text("@if")
+        expect(page.locator("main")).not_to_contain_text("@endif")
         results = page.get_by_role("link", name="Step results", exact=True).last
         visit(urlparse(results.get_attribute("href")).path)
         expect(page.get_by_label("Step results")).to_be_visible()
@@ -201,6 +203,16 @@ def main() -> None:
         expect(page.get_by_label("Simulated journey")).to_be_visible()
         expect(page.get_by_text("Read-only preview.", exact=False)).to_be_visible()
         expect(page.get_by_role("button", name="Simulate")).to_be_visible()
+        picker = page.get_by_role("searchbox", name="Find leads")
+        expect(picker).to_be_visible()
+        picker.fill("qa")
+        option = page.locator(".wb-people-options input:enabled").first
+        expect(option).to_be_visible(timeout=12000)
+        selected = option.get_attribute("aria-label")
+        option.click()
+        page.get_by_role("button", name="Simulate").click()
+        expect(page.locator("main h3")).to_have_text(selected)
+        assert "subscriber_id=" in page.url and "email=" not in page.url
         print("PASS selected lead simulation", flush=True)
 
         assert not errors, errors

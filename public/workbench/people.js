@@ -8,6 +8,12 @@
         const filters = get('.wb-recipient-filters');
         const team = root.dataset.people === 'team';
         const single = root.dataset.people === 'single';
+        const leadId = single && get('input[name=subscriber_id]');
+        function selectLead(id) {
+            if (!leadId) return;
+            leadId.value = id;
+            input.setCustomValidity(id ? '' : 'Select a lead from the suggestions.');
+        }
         let people = [];
         const panel = get('.wb-people-panel');
         const options = get('.wb-people-options');
@@ -76,6 +82,7 @@
             selected.clear();
             excluded.clear();
             input.value = '';
+            selectLead('');
             sync();
             if (!panel.hidden) load();
         }
@@ -89,7 +96,7 @@
                 const control = document.createElement('input');
                 control.type = single ? 'radio' : 'checkbox';
                 control.checked = single ? input.value === p.email : checked(p);
-                control.disabled = single && p.inactive;
+                control.disabled = single && !leadId && p.inactive;
                 control.setAttribute('aria-label', p.email);
                 const text = document.createElement('span');
                 text.textContent = label(p);
@@ -102,6 +109,7 @@
                 control.addEventListener(single ? 'click' : 'change', () => {
                     if (single) {
                         input.value = p.email;
+                        selectLead(p.id);
                         close();
                     } else {
                         if (bulk) control.checked ? excluded.delete(p.id) : excluded.add(p.id);
@@ -168,6 +176,7 @@
         input.onfocus = () => { if (panel.hidden) load(); };
         input.onclick = () => { if (panel.hidden) load(); };
         input.oninput = () => {
+            selectLead('');
             pending?.abort();
             clearTimeout(timer);
             options.textContent = 'Searching\u2026';

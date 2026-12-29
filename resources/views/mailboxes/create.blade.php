@@ -29,7 +29,10 @@
             <div class="form-group"><label for="imap_host">IMAP host (optional, settings record only)</label><input id="imap_host" name="imap_host" class="form-control" value="{{ old('imap_host') }}"></div>
             <div class="form-group"><label for="imap_port">IMAP TLS port (optional)</label><input id="imap_port" name="imap_port" type="number" min="1" max="65535" class="form-control" value="{{ old('imap_port', 993) }}"></div>
             <div class="form-group"><label for="oauth_profile">Existing operator OAuth profile name (optional, no token)</label><input id="oauth_profile" name="oauth_profile" class="form-control" value="{{ old('oauth_profile') }}"></div>
-            <div class="wb-field-wide"><button class="btn btn-primary" type="submit">Save mailbox settings</button></div>
+            <div class="wb-field-wide wb-inline-actions">
+                <a class="btn btn-light" href="{{ route('mailboxes.index') }}">Back to mailboxes</a>
+                <button class="btn btn-primary" type="submit">Save mailbox settings</button>
+            </div>
         </form>
     </section>
 </div>

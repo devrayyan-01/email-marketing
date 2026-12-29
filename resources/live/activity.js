@@ -157,7 +157,7 @@ if (context) {
     let campaignDisplayedUrl = location.href;
     const campaignCache = new Map();
     const campaignRoot = campaigns?.closest('[data-campaigns]');
-    const campaignLinks = document.querySelectorAll('[data-campaigns] [data-campaign-tab]');
+    const campaignLinks = document.querySelectorAll('[data-campaign-tab]');
     if (analytics || dashboard) {
         installRatePicker(panel, analytics ? 'analyticsSnapshot' : 'snapshot', receivedRevision => {
             if (panelRequest || receivedRevision < Math.max(panelRevision, requestedPanelRevision)) {
@@ -232,11 +232,12 @@ if (context) {
         switcher.elements.q.value = search;
         switcher.elements.days.value = days;
         switcher.elements.status.value = updated.dataset.status || 'all';
-        const calendar = campaignRoot.querySelector('[data-calendar-switch]');
-        const href = new URL(calendar.href);
-        href.searchParams.set('tab', tab);
-        href.searchParams.set('q', search);
-        calendar.href = href.href;
+        for (const calendar of document.querySelectorAll('[data-calendar-switch]')) {
+            const href = new URL(calendar.href);
+            href.searchParams.set('tab', tab);
+            href.searchParams.set('q', search);
+            calendar.href = href.href;
+        }
         form.elements.days.value = days;
         const status = form.elements.status;
         const options = JSON.parse(updated.dataset.statusOptions || '{}');
@@ -258,7 +259,7 @@ if (context) {
         setCampaignControls(updated);
         const value = Number(updated.dataset.revision);
         if (Number.isFinite(value)) panelRevision = value;
-        if (focus === 'tab') [...campaignLinks].find(link => link.classList.contains('active'))?.focus({preventScroll:true});
+        if (focus === 'tab') [...campaignLinks].find(link => link.classList.contains('active') && link.offsetWidth && !link.closest('[inert]'))?.focus({preventScroll:true});
         if (focus === 'page') campaignRoot.querySelector('.campaign-list-scroll')?.focus({preventScroll:true});
         campaignCache.set(campaignKey(url), {markup:updated.outerHTML, revision:panelRevision});
         campaignDisplayedUrl = url.href;
@@ -325,7 +326,7 @@ if (context) {
         const key = campaignKey(new URL(location.href));
         if (initial && key) campaignCache.set(key, {markup:initial.outerHTML, revision:Number(initial.dataset.revision)});
         document.addEventListener('click', event => {
-            const link = event.target.closest('[data-campaigns] [data-campaign-tab], [data-campaigns] .campaign-pagination a[href]');
+            const link = event.target.closest('[data-campaign-tab], [data-campaigns] .campaign-pagination a[href]');
             if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey ||
                 event.altKey || link.target || link.hasAttribute('download')) return;
             const url = new URL(link.href);

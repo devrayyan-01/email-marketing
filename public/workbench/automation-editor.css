@@ -124,6 +124,12 @@ body:has(.ae-expanded){overflow:hidden}
     .ae-root{padding:.8rem}
     .ae-check{font-size:.76rem}
 }
+@container (max-width:24rem){
+    .ae-root .ae-setup{grid-template-columns:1fr;gap:.55rem}
+    .ae-name{padding-inline:.55rem}
+    .ae-topbar .ae-template-menu summary{padding-inline:.55rem}
+    .ae-topbar .wb-action-group .btn{min-height:2.8rem;height:auto}
+}
 @media(prefers-reduced-motion:reduce){.automation-editor *{transition:none!important}}
 
 @media(max-width:30rem){

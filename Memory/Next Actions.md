@@ -8,7 +8,7 @@ updated: 2026-12-29
 
 ## Resume from 29 December
 
-The [local QA app](https://localhost:19443) uses the backed-up, migrated build in `.local/qa-sending1229.yaml`. The Business test draft is campaign 326. Counts across QA were 50,529 leads and 97 campaigns. External sending was off. The main installation was left unchanged.
+The [local QA app](https://localhost:19443) uses the backed-up build in `.local/qa-journey1229.yaml`. The Business workspace contains test journey 55 and paused follow-up sequence 108. QA contains 50,529 leads and 99 campaigns across workspaces. External sending remains off and the main installation was left unchanged.
 
 1. Repeat controlled Campaigns and Leads performance comparisons. The last three-run timings regressed. See [QA results](../docs/qa-external-readiness.md).
 2. Continue phone, high zoom and permissions review across roles. Keep owner-only sending and mailbox settings separate from campaign controls.

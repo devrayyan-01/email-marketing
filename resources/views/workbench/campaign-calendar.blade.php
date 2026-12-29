@@ -5,13 +5,20 @@
 .campaign-month a{background:var(--ui-raised);color:inherit;border-radius:.5rem;display:flex;align-items:center;justify-content:center;gap:.4rem;flex-wrap:wrap}
 .campaign-month a:is(:hover,:focus-visible,[aria-current]){outline:1px solid var(--ui-accent)}
 .campaign-month strong{color:var(--ui-accent);font-variant-numeric:tabular-nums}
+@media(max-width:32rem){
+    .campaign-month a{flex-direction:column;gap:.1rem;min-height:2.75rem}
+    .campaign-month strong{font-size:.7rem}
+    .campaign-month-header .wb-action-group{display:grid;width:100%;grid-template-columns:repeat(3,1fr);gap:.4rem}
+    .campaign-month-header .btn{height:100%;white-space:normal}
+    .campaign-month-header .month-unit{display:none}
+}
 </style>
-<header class="wb-section-heading">
+<header class="wb-section-heading campaign-month-header">
     <h2>{{ $month->format('F Y') }} <small>UTC</small></h2>
     <div class="wb-action-group">
-        <a class="btn btn-light" href="{{ $calendarUrl($month->subMonth()) }}">Previous month</a>
-        <a class="btn btn-light" href="{{ $calendarUrl(now('UTC')) }}">This month</a>
-        <a class="btn btn-light" href="{{ $calendarUrl($month->addMonth()) }}">Next month</a>
+        <a class="btn btn-light" href="{{ $calendarUrl($month->subMonth()) }}" aria-label="Previous month">Previous<span class="month-unit"> month</span></a>
+        <a class="btn btn-light" href="{{ $calendarUrl(now('UTC')) }}" aria-label="This month">This month</a>
+        <a class="btn btn-light" href="{{ $calendarUrl($month->addMonth()) }}" aria-label="Next month">Next<span class="month-unit"> month</span></a>
     </div>
 </header>
 <nav class="campaign-month" aria-label="Campaign dates">

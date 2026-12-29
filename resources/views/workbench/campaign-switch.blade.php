@@ -10,7 +10,16 @@
 .campaign-switch {justify-content:space-between;margin-block:1rem;gap:.85rem}
 .campaign-switch .form-control {width:auto;max-width:13rem}
 .campaign-stages nav {max-width:100%}
+@media(min-width:64.01rem){
+    html[data-secondary=open] .mail-workbench:has([data-secondary-section=campaigns] .wb-tree-branch[open]) .campaign-stages {display:none}
+}
 @media(max-width:40rem){.campaign-switch {margin-block:.6rem}.campaign-switch nav a {padding:.48rem .65rem}.campaign-stages nav {gap:.22rem}.campaign-stages nav a {font-size:.8rem;padding:.4rem .48rem}}
+@media(max-width:32rem) {
+    .campaign-switch form {display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;align-items:stretch}
+    .campaign-switch form .form-control {width:100%;max-width:none;min-width:0}
+    .campaign-switch form input[type=search],.campaign-switch form:has(input[type=search]) > a {grid-column:1/-1}
+    .campaign-switch .campaign-page-actions {width:100%}
+}
 </style>
 @endpush
 <div class="campaign-switch wb-action-group">

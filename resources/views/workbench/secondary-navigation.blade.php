@@ -104,6 +104,13 @@
     }
     // Page nodes contain the pages reached from them. Forms stay on the owning page.
     if ($section === 'campaigns') {
+        $campaignViews = \App\Services\CampaignWorkbench::VIEWS;
+        $campaignList = request()->routeIs('sendportal.campaigns.index', 'sendportal.campaigns.sent');
+        $calendarOpen = $campaignList && request('view') === 'calendar';
+        $activeStage = request()->routeIs('sendportal.campaigns.sent') ? 'sent' : request('tab');
+        if (!is_string($activeStage) || !isset($campaignViews[$activeStage])) $activeStage = 'all';
+        $selection = $campaignList ? request()->only(['q', 'folder', 'days']) : [];
+        $browseLinks[0][2] = $selection + ['tab'=>'all'];
         if ($id) {
             $browseLinks[0][3] = [['Campaign details', 'sendportal.campaigns.status', [$id], [
                 ...(\App\Http\Controllers\AutomationController::allowed(auth()->user())
@@ -112,10 +119,16 @@
                 ['Team notes','sendportal.campaigns.tools.notes',[$id]],
                 ['Testing centre','sendportal.campaigns.tools.testing',[$id]],
             ]]];
+        } else {
+            $browseLinks[0][3] = [];
         }
+        foreach ($campaignViews as $key => $label) {
+            if ($key !== 'all') $browseLinks[0][3][] = [$label, 'sendportal.campaigns.index', $selection + ['tab'=>$key]];
+        }
+        $browseLinks[0][3][] = ['Calendar', 'sendportal.campaigns.index', $selection + ['view'=>'calendar','tab'=>$activeStage]];
     }
     $onlyCurrentPage = count($browseLinks) === 1 && empty($browseLinks[0][3])
-        && (request()->routeIs($browseLinks[0][1]) || $section === 'messages' || $section === 'campaigns');
+        && (request()->routeIs($browseLinks[0][1]) || $section === 'messages');
 @endphp
 @if(!$onlyCurrentPage)
 <aside id="workspace-secondary-navigation" class="mail-secondary" aria-label="{{ $secondaryTitle }} navigation" data-secondary-section="{{ $section }}">

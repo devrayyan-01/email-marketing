@@ -6,6 +6,10 @@ updated: 2026-12-29
 
 # Email Marketing Current State
 
+## 2026-12-29 Campaign navigation and journey tests
+
+Restored the Campaigns tree with stage shortcuts and Calendar on the same list. The toolbar supplies stage links when the tree is collapsed. Report links remain under Reports. Automation runs render the held count correctly and Simulation uses the shared lead picker. Edge checked campaign navigation, draft editing, responsive layouts and simulation. All nine QA journeys and eight templates passed read-only simulation. Two concurrent workers enrolled 100,000 runs and produced one alert per contested run. Outreach sequence 108 completed with two messages in local Mailpit and was paused. No external delivery or saved journey activation. See [test notes](../docs/qa-external-readiness.md) and [operating steps](../docs/marketing-operations.md#use-a-campaign-in-a-journey).
+
 ## 2026-12-29 Campaign controls and QA
 
 Owners and designated automation managers can inspect, pause and resume an individual campaign. Workspace and mailbox controls remain owner-only. See [operations](../docs/marketing-operations.md#choosing-what-to-pause). A regression test covers raw template text in campaign statuses. The local PostgreSQL suite passed 60 tests with 282 assertions. Edge exercised a draft pause and resume, sender-disabled preview, and six responsive pages across both themes. Synthetic Business records include e268949f and QA onboarding 4b1f5d73. No external delivery was enabled. Windows archive line endings previously removed backup and workspace activity programs from the external supervisor configuration. Startup now normalizes the file and Git preserves LF.

@@ -27,7 +27,11 @@
             aria-label="{{ $kind === 'team' ? 'Find teammates' : 'Find leads' }}"
             placeholder="{{ $kind === 'team' ? 'Add teammates by name or email' : 'Search leads by name or email' }}"
             aria-expanded="false" aria-controls="{{ $kind }}-choices"
-            @if($kind === 'single') name="email" value="{{ old('email') }}" @endif>
+            @if($kind === 'single' && !empty($selectLeadId)) required value="{{ $lead?->email }}"
+            @elseif($kind === 'single') name="email" value="{{ old('email') }}" @endif>
+        @if($kind === 'single' && !empty($selectLeadId))
+            <input type="hidden" name="subscriber_id" value="{{ $lead?->id }}">
+        @endif
         <button type="button" aria-label="Show options" class="wb-people-toggle"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
     </div>
     <div id="{{ $kind }}-choices" class="wb-people-panel" hidden>
