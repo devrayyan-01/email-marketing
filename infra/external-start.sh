@@ -17,5 +17,6 @@ runuser -u www-data -- php artisan migrate --force
 install -o www-data -g www-data -m 0400 /run/secrets/owner-password /run/initial-password
 runuser -u www-data -- php infra/owner.php
 unlink /run/initial-password
-sed -e '/^\[program:preview\]/,/^$/d' -e '/^command=php artisan queue:work /s/$/ --max-jobs=500 --max-time=3600 --memory=192/' infra/supervisord.conf > /run/external.conf
+# Normalize Windows archives before removing only the local mail preview block.
+sed -e 's/\r$//' -e '/^\[program:preview\]/,/^$/d' -e '/^command=php artisan queue:work /s/$/ --max-jobs=500 --max-time=3600 --memory=192/' infra/supervisord.conf > /run/external.conf
 exec supervisord -c /run/external.conf

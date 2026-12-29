@@ -51,6 +51,8 @@ $noAuth = in_array('--no-auth', $argv, true);
 $noTls = in_array('--no-tls', $argv, true);
 $lost = in_array('--lost', $argv, true);
 $reject = in_array('--reject', $argv, true);
+$interrupt = in_array('--interrupt', $argv, true);
+$recover = in_array('--recover', $argv, true);
 $recipient = 'reader@recipient.org';
 $from = 'news@sender.org';
 $policy = ['mode'=>'pilot','pilot'=>[$recipient],'workspaces'=>[1=>[
@@ -70,13 +72,28 @@ $factory = app(MailAdapterFactory::class);
 $mailer = $factory->adapter($service);
 $source = new Message(['workspace_id'=>1,'hash'=>bin2hex(random_bytes(20)),'recipient_email'=>$recipient]);
 $source->id = match (true) {
-    $noAuth => 25, $noTls => 26, $implicit => 24, $reject => 23, $lost => 22, $oauth => 21, default => 20,
+    $interrupt || $recover => 27, $noAuth => 25, $noTls => 26, $implicit => 24, $reject => 23, $lost => 22, $oauth => 21, default => 20,
 };
 $send = fn ($address) => $mailer->send($from,'QA',$address,'Test',new MessageTrackingOptions(),'<p>Local test</p>');
 try {
     $send('stranger@recipient.org');
     exit(3);
 } catch (DomainException) {}
+if ($recover) {
+    // This is a separate PHP process. No SMTP listener should be needed.
+    fclose($server);
+    $pending = App\Mail\SmtpHandoff::pending($source);
+    $attempt = $pending->value('attempt');
+    if (!$attempt) exit(14);
+    try {
+        OutreachSenderContext::withReplyTo('replies@sender.org', fn () => $send($recipient), $source);
+        exit(15);
+    } catch (DomainException $error) {
+        if (!str_contains($error->getMessage(), 'reconciliation') || $pending->value('attempt') !== $attempt) exit(16);
+    }
+    echo "PASS replacement PHP process kept the original hold and blocked a second SMTP submission\n";
+    exit(0);
+}
 // Never share the PostgreSQL session between the local mail fixture and the worker.
 if (DB::getDriverName() === 'pgsql') DB::disconnect();
 $pid = pcntl_fork();
@@ -131,6 +148,12 @@ DB::beginTransaction();
 try {
     $id = OutreachSenderContext::withReplyTo('replies@sender.org',fn () => $send($recipient),$source);
     if ($lost || $reject || $id !== MessageReference::id($source)) exit(8);
+    if ($interrupt) {
+        pcntl_waitpid($pid, $status);
+        if (!pcntl_wifexited($status) || pcntl_wexitstatus($status)) exit(17);
+        // End this disposable worker after SMTP acceptance, before the sent transaction commits.
+        exit(86);
+    }
 } catch (Symfony\Component\Mailer\Exception\TransportExceptionInterface $error) {
     if (!$lost && !$reject && !$noAuth && !$noTls) throw $error;
 } finally {

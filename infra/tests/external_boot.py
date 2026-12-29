@@ -1,4 +1,5 @@
 """Rehearse a fresh private boot with the locally cached PHP dependencies, no egress or published ports."""
+import argparse
 import subprocess
 import sys
 import tarfile
@@ -8,15 +9,20 @@ import uuid
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser()
+parser.add_argument('--image', default='email-marketing-local:backend')
+args = parser.parse_args()
+if not args.image.startswith('email-marketing-local:') or not args.image.split(':', 1)[1].replace('-', '').isalnum():
+    parser.error('Use a local marketing image tag')
 project = 'mailboot' + uuid.uuid4().hex[:12]
 with tempfile.TemporaryDirectory() as work:
     config = Path(work) / 'config'
     subprocess.run([sys.executable, str(root/'infra/prepare_external.py'), str(config),
                     'campaigns.sender.org', 'owner@sender.org'], check=True)
     spec = Path(work)/'private.yaml'
-    spec.write_text("""services:
+    spec.write_text(f"""services:
   backend:
-    image: email-marketing-local:backend
+    image: {args.image}
     networks: !override [private]
     extra_hosts: ["smtp.fixture.org=127.0.0.1"]
     restart: "no"
@@ -80,6 +86,11 @@ with tempfile.TemporaryDirectory() as work:
         app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php','--oauth')
         for scenario in ['--smtps', '--no-auth', '--no-tls', '--lost', '--reject']:
             app('env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php',scenario)
+        worker = ['env','ISOLATED_MAIL_FIXTURE=1','php','-d','openssl.cafile=/tmp/test-mail-ca.pem','infra/tests/external_smtp.php']
+        stopped = subprocess.run(compose+['exec','-T','backend',*worker,'--interrupt'], cwd=root)
+        if stopped.returncode != 86:
+            raise RuntimeError('SMTP fixture did not reach the interrupted handoff')
+        app(*worker, '--recover')
         app('php','infra/tests/delivery_policy.php')
         # This fixture builds its own minimal schema. Never use the application database.
         sql('CREATE DATABASE smtp_handoff_fixture OWNER marketing')
