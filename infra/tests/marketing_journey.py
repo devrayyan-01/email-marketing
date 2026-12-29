@@ -62,6 +62,7 @@ def main() -> None:
     parser.add_argument("--base", default="https://localhost:19443")
     parser.add_argument("--resume-existing", help="Continue a previously created list and template suffix")
     parser.add_argument("--confirmed", action="store_true", help="The resumed lead has already confirmed")
+    parser.add_argument("--workspace", choices=["Agency", "Business"], default="Agency")
     args = parser.parse_args()
     base = must_be_local(args.base)
     password = PASSWORD_FILE.read_text(encoding="utf-8").strip()
@@ -82,7 +83,10 @@ def main() -> None:
         page.locator('[name="password"]').fill(password)
         page.locator('button[type="submit"]').click()
         expect(page).not_to_have_url(re.compile(r"/login(?:\?|$)"))
-        assert page.get_by_text("Agency", exact=True).count(), "Expected the isolated Agency workspace"
+        expect(page.locator("main")).to_have_attribute("data-live-workspace", "1" if args.workspace == "Business" else "2")
+        expect(page.locator(".wb-switcher [aria-current=true]")).to_contain_text(args.workspace)
+        page.goto(base + "/operations")
+        expect(page.locator("main")).to_contain_text("External sending off")
         print("PASS owner sign-in on isolated QA stack")
 
         if not args.resume_existing:
@@ -148,7 +152,7 @@ def main() -> None:
         expect(form_row).to_be_visible()
         form_url = form_row.get_by_role("link", name="Open signup form").get_attribute("href")
         assert form_url
-        print(f"PASS signup form: {form_name} ({form_url})")
+        print(f"PASS signup form: {form_name}")
 
         if not args.confirmed:
             # Public signup occurs in a separate, unauthenticated browser context.

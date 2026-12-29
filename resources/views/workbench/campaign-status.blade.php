@@ -7,6 +7,9 @@
         <header class="wb-section-heading">
             <h2 id="campaign-status-name">{{ $campaign->name }}</h2>
             <div class="wb-action-group">
+                @if(\App\Http\Controllers\AutomationController::allowed(auth()->user()))
+                    <a class="btn btn-light" href="{{ route('sendportal.campaigns.controls.index', $campaign->id) }}">Controls</a>
+                @endif
                 <a class="btn btn-light" href="{{ route('sendportal.campaigns.tools.testing', $campaign->id) }}">Testing centre</a>
                 @if($campaign->draft)
                     <a class="btn btn-primary" href="{{ route('sendportal.campaigns.edit', $campaign->id) }}">Edit campaign</a>

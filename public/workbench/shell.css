@@ -155,7 +155,7 @@ body:has(.mail-workbench), body:has(.wb-login) {
     .mail-workbench .main-content {padding:.85rem}
     .mail-workbench .table-responsive {max-width:100%;overflow-x:auto}
 }
-@media (max-width:29rem) {
+@media (max-width:40rem) {
     .mail-workbench .wb-header h1 {
         white-space:normal;overflow-wrap:anywhere;
         font-size:clamp(.875rem,4vw,1.125rem);line-height:1.2;
@@ -166,6 +166,14 @@ body:has(.mail-workbench), body:has(.wb-login) {
         width:2.625rem;min-height:2.625rem;justify-content:center;padding:0;
     }
     .wb-header:not([data-dashboard-header]) .wb-switcher summary :is(span,i:last-child) {display:none}
+}
+@media (max-width:24rem) {
+    .mail-workbench .wb-header:not([data-dashboard-header]) {
+        flex-wrap:wrap;border-radius:1rem;
+    }
+    .mail-workbench .wb-header:not([data-dashboard-header]) h1 {
+        order:1;flex:1 0 100%;padding:.1rem .3rem .35rem;font-size:1rem;
+    }
 }
 .wb-login {min-height:100dvh;display:grid;place-items:center;padding:1.3rem;background:var(--ui-shell);color:var(--ui-text)}
 .wb-login .card {width:min(100%,25rem);padding:clamp(1.5rem,5vw,2.4rem)}

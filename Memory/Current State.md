@@ -6,6 +6,10 @@ updated: 2026-12-29
 
 # Email Marketing Current State
 
+## 2026-12-29 Campaign controls and QA
+
+Owners and designated automation managers can inspect, pause and resume an individual campaign. Workspace and mailbox controls remain owner-only. See [operations](../docs/marketing-operations.md#choosing-what-to-pause). A regression test covers raw template text in campaign statuses. The local PostgreSQL suite passed 60 tests with 282 assertions. Edge exercised a draft pause and resume, sender-disabled preview, and six responsive pages across both themes. Synthetic Business records include e268949f and QA onboarding 4b1f5d73. No external delivery was enabled. Windows archive line endings previously removed backup and workspace activity programs from the external supervisor configuration. Startup now normalizes the file and Git preserves LF.
+
 ## 2026-12-29 Owner controls and mailbox warm-up
 
 The owner can manage sending and mailbox limits from the sending control centre. Completed active UTC days of successful live campaign SMTP traffic replace elapsed days for the 25%, 50% and 100% stages. Existing mailboxes start at 25% on migration. Pause and usage survive restart. The shared shell uses the available width and a drawer up to 1024 px. Local PHP passed 57 tests with 244 assertions. Edge verified the owner controls and resizing on ten pages. See [operations](../docs/marketing-operations.md#mailbox-warm-up) and [QA evidence](../docs/qa-external-readiness.md). No external delivery or VPS configured.

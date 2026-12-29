@@ -2,7 +2,21 @@
 
 ## 29 December 2026
 
+### Campaign controls and local journeys
+
+- PHP 8.4.29 and PostgreSQL 16 passed 60 tests with 282 assertions. Coverage includes campaign-specific holds, owner and manager permissions, foreign workspaces, stale workspace submissions, the workspace stop, sender filtering and the campaign table?s rendered status.
+- In Edge, the Business owner opened Controls for a synthetic draft, paused it, verified the Paused badge, filtered by Delivered, resumed and confirmed the draft remained unsent. The initial check found a raw Blade directive in the status column. The corrected page displays Draft.
+- Run `py -3 infra/tests/responsive_records.py` on the seeded local QA app. The test covers light and dark mode at 1280, 768, 500, 390 and 320 px on six screens. It also checks the campaign actions menu, long subjects and simulated touch scrolling.
+- The Business journey used `marketing_journey.py --workspace Business` and created synthetic list, email template, signup form, confirmed lead and targeted draft records containing `e268949f`. The separate `QA onboarding 4b1f5d73` sequence delivered Welcome and Next steps once each to local Mailpit. No provider was connected.
+- The three-run navigation medians on the QA build with controls were 763 ms for Leads and 1,031 ms for Campaigns. Earlier measurements were 450 ms and 584 ms on this machine. Host load varied and the sample is small. Keep performance work open and compare under controlled conditions.
+
 The [automation fix](https://github.com/devrayyan-01/email-marketing/actions/runs/52365948591) passed CI on PHP 8.3, 8.4 and 8.5. Local PHPUnit passed 51 tests with 175 assertions. Before this change, resuming a three-day wait made it due immediately and could retry other leads' queued messages. Both cases now have regression tests.
+
+### Isolated startup and mail recovery
+
+The Windows Git archive reproduced a startup failure. Removing the preview service also removed the backup and workspace activity programs because the section delimiter contained a carriage return. The startup filter now normalizes line endings and Git preserves LF for the supervisor configuration. The same filter retained all six required programs on the failing file. A fresh private boot passed health and the live delivery block.
+
+The local TLS fixture interrupted a PHP sending process after acceptance and before completion. A replacement PHP process retained the original hold and refused to submit a second copy. This check uses a private relay. A supervised worker restart with real queue delays remains on the release checklist.
 
 ### Disposable browser run
 

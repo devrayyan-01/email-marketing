@@ -130,7 +130,9 @@
     // Reading geometry synchronously here forces layout before the table is prepared.
     const navObserver = new ResizeObserver(revealSection);
     navObserver.observe(mainNav);
-    document.fonts.ready.then(() => requestAnimationFrame(revealSection));
+    // Reading fonts.ready during parsing forces layout of every pending table.
+    // ResizeObserver covers the initial size, then late font swaps can move links.
+    document.fonts.addEventListener('loadingdone', () => requestAnimationFrame(revealSection));
     mobile.addEventListener('change', () => {
         render();
         revealSection();

@@ -32,6 +32,18 @@ Open **Automations** and select a journey. Open **Schedule & goal** to set worki
 - **Step results** shows recorded steps. Progression measures the share of runs reaching another recorded step after that step. A queued email step does not establish final delivery.
 - Publish changes with the option to keep existing paths running or hold those runs. Review alerts before releasing held runs.
 
+## Choosing what to pause
+
+| Scope | Where to open it | Who can use it | Effect |
+|---|---|---|---|
+| Workspace | Email services ? Sending control centre | Owner | Stop new submissions across the workspace. Use the same page to review the contact cap, delivery mode, health, queue and activity log. |
+| Mailbox | Email services ? Mailboxes ? Controls | Owner | Inspect messages from that address. Expand Mailbox controls to pause the mailbox, change limits or restart warm-up. |
+| Campaign | Campaigns ? Controls on the campaign row or details page | Owner and designated automation managers | Inspect this campaign?s delivery counts and messages, pause new submissions or resume eligible work. |
+
+Use **All senders** to leave the address filter. Two connections with the same From address share this view. Scheduled campaigns appear in the workspace and campaign queues because their final sender may change before dispatch.
+
+A campaign pause preserves its design and schedule. The list displays **Paused** until you resume. A draft stays a draft. Messages already being submitted may finish. Resuming makes held messages due for a fresh check. Workspace and mailbox pauses, recipient limits, opt-outs and server delivery restrictions still apply. Check the workspace activity log for the operator and time of each change.
+
 ## Sending incidents
 
 Use **Stop workspace sending** for an emergency. It blocks new submissions. A submission already in flight may finish. Check held messages, failed messages, the delivery timeline and the audit history before releasing the stop. Release allows pending work to resume under existing policy. It never enables live mode.

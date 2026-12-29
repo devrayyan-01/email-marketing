@@ -541,10 +541,11 @@
     let resizeTimer;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => { refresh(); fitPage(); }, 180);
+        // Resizing changes the available space, not the records or their controls.
+        resizeTimer = setTimeout(scheduleFit, 100);
     });
     refresh();
-    document.fonts.ready.then(scheduleFit);
+    document.fonts.addEventListener('loadingdone', scheduleFit);
     document.addEventListener('workspace:overview-updated', () => queueMicrotask(() => { refresh(); fitPage(); }));
     document.addEventListener('workspace:prepare-snapshot', () => {
         const search = document.activeElement;

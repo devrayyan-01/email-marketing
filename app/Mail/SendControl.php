@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use Sendportal\Base\Models\Campaign;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +29,11 @@ final class SendControl
         $settings = DB::table('workspace_send_controls')->where('workspace_id',$workspace)->first();
         if ($settings?->paused) {
             return ['reason'=>'workspace_paused','retry_at'=>$now->addMinutes(5)];
+        }
+        if (($message->source_type ?? null) === Campaign::class
+            && DB::table('campaign_send_pauses')->where('workspace_id', $workspace)
+                ->where('campaign_id', $message->source_id)->exists()) {
+            return ['reason'=>'campaign_paused','retry_at'=>$now->addMinutes(5)];
         }
         $profile = DB::table('lead_profiles')->where('workspace_id',$workspace)
             ->where('subscriber_id',$message->subscriber_id)->first(['daily_cap','merged_into_id']);

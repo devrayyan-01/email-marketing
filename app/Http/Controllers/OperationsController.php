@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\SendControl;
+use Sendportal\Base\Models\Campaign;
 use App\Mail\MailboxSafety;
 use Carbon\CarbonImmutable;
 use App\Services\CampaignWorkbench;
@@ -15,6 +16,53 @@ use Sendportal\Base\Facades\Sendportal;
 final class OperationsController
 {
     public function index(Request $request)
+    {
+        return $this->queue($request);
+    }
+
+    public function campaign(Request $request, int $id)
+    {
+        abort_unless(AutomationController::allowed($request->user()), 403);
+        $campaign = Campaign::where('workspace_id', Sendportal::currentWorkspaceId())->findOrFail($id);
+        return $this->queue($request, $campaign);
+    }
+
+    public function pauseCampaign(Request $request, int $id)
+    {
+        return $this->setCampaignPause($request, $id, true);
+    }
+
+    public function resumeCampaign(Request $request, int $id)
+    {
+        return $this->setCampaignPause($request, $id, false);
+    }
+
+    private function setCampaignPause(Request $request, int $id, bool $pause)
+    {
+        abort_unless(AutomationController::allowed($request->user()), 403);
+        $workspace = Sendportal::currentWorkspaceId();
+        abort_unless($request->integer('workspace_id') === $workspace, 409);
+        DB::transaction(function () use ($workspace, $id, $pause) {
+            Campaign::where('workspace_id', $workspace)->lockForUpdate()->findOrFail($id);
+            $scope = ['workspace_id'=>$workspace, 'campaign_id'=>$id];
+            if ($pause) {
+                DB::table('campaign_send_pauses')->insertOrIgnore($scope + ['paused_at'=>now('UTC')]);
+                return;
+            }
+            DB::table('campaign_send_pauses')->where($scope)->delete();
+            // Wake only this campaign's holds. The dispatcher rechecks every other limit.
+            DB::table('outreach_deferred_messages')->where('reason', 'campaign_paused')
+                ->whereIn('message_id', DB::table('sendportal_messages')->where('workspace_id', $workspace)
+                    ->where('source_type', Campaign::class)->where('source_id', $id)
+                    ->whereNull('sent_at')->select('id'))
+                ->update(['retry_at'=>now('UTC'), 'updated_at'=>now('UTC')]);
+        });
+        return back()->with('success', $pause
+            ? 'Campaign paused. Emails already being submitted may finish.'
+            : 'Campaign pause cleared. Queued emails still need to pass all sending checks.');
+    }
+
+    private function queue(Request $request, ?Campaign $campaign = null)
     {
         $workspace = Sendportal::currentWorkspaceId();
         $settings = DB::table('workspace_send_controls')->where('workspace_id',$workspace)->first();
@@ -32,20 +80,37 @@ final class OperationsController
                 when m.delivered_at is not null then 'delivered' when m.sent_at is not null then 'sent'
                 when h.attempt is not null then 'failed' when d.reason is not null then 'held'
                 when i.reason is not null then 'failed' else 'queued' end as state");
+        $scheduled = CampaignWorkbench::scheduled($workspace);
+        $sender = null;
+        if (!$campaign && $request->filled('mailbox')) {
+            $sender = DB::table('mailbox_connections')->where('workspace_id', $workspace)
+                ->where('id', $request->integer('mailbox'))->firstOrFail(['id', 'address']);
+            $base->whereRaw('lower(m.from_email) = ?', [strtolower($sender->address)]);
+            // Sender overrides are resolved at handoff. Scheduled campaigns have no message yet.
+            unset($states['scheduled']);
+            if ($state === 'scheduled') $state = 'queued';
+        }
+        if ($campaign) {
+            $base->where('m.source_type', Campaign::class)->where('m.source_id', $campaign->id);
+            $scheduled->whereKey($campaign->id);
+        }
         $messages = DB::query()->fromSub($base,'mail');
         $counts = (clone $messages)->selectRaw('state,count(*) as amount')->groupBy('state')->pluck('amount','state');
-        $sending = CampaignWorkbench::active($workspace)->count();
-        $scheduled = CampaignWorkbench::scheduled($workspace);
-        $counts['scheduled'] = (clone $scheduled)->count();
+        if (!$sender) $counts['scheduled'] = (clone $scheduled)->count();
         $items = ($state === 'scheduled' ? $scheduled->orderBy('scheduled_at')->select(['id','name','subject','scheduled_at'])
             : $messages->where('state',$state)->orderByDesc('id'))->paginate(100)->withQueryString();
+        if ($campaign) {
+            $pause = DB::table('campaign_send_pauses')->where('workspace_id', $workspace)
+                ->where('campaign_id', $campaign->id)->first();
+            return view('operations.index', compact('campaign','pause','settings','states','state','counts','items'));
+        }
+        $sending = CampaignWorkbench::active($workspace)->count();
         $mailboxes = DB::table('mailbox_connections')->where('workspace_id', $workspace)
-            ->orderBy('address')->orderBy('id')->get();
-        $mailbox = $request->filled('mailbox')
-            ? $mailboxes->firstWhere('id', $request->integer('mailbox')) : $mailboxes->first();
-        abort_if($request->filled('mailbox') && !$mailbox, 404);
+            ->orderBy('address')->orderBy('id')->get(['id','address','label','email_service_id',
+                'pause_reason','daily_limit','minute_limit','warmup_days','warmup_last_day','workspace_id']);
+        $mailbox = $sender ? $mailboxes->firstWhere('id', $sender->id) : $mailboxes->first();
         $limits = $mailbox ? app(MailboxSafety::class)->limits($mailbox, CarbonImmutable::now('UTC')) : null;
-        return view('operations.index',compact('settings','states','state','counts','items','sending','mailboxes','mailbox','limits'));
+        return view('operations.index',compact('settings','states','state','counts','items','sending','mailboxes','mailbox','limits','sender'));
     }
 
     public function stop(Request $request) { return $this->pause($request, true); }

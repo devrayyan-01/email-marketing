@@ -97,12 +97,15 @@ final class CampaignWorkbench
             ->where('step.workspace_id', $workspace)->where('form.workspace_id', $workspace)
             ->whereIn('step.campaign_id', $ids)
             ->pluck('step.campaign_id')->flip();
+        $paused = DB::table('campaign_send_pauses')->where('workspace_id', $workspace)
+            ->whereIn('campaign_id', $ids)->pluck('campaign_id')->flip();
         $campaignRows = [];
         foreach ($campaigns as $campaign) {
             $id = $campaign->id;
             $counts = $rowCounts->get($id);
             $sent = (int) ($counts->sent ?? 0);
             $campaignRows[$id] = [
+                'paused' => $paused->has($id),
                 // Same eligibility as Campaign::canBeCancelled, using the grouped counts
                 // instead of loading two message counts per sent draft.
                 'can_cancel' => $campaign->queued || $campaign->sending

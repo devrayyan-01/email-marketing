@@ -6,6 +6,10 @@ Work can continue locally. Keep external accounts disconnected and sending disab
 
 ## Completed on 29 December
 
+- [x] Add [campaign and sender controls](marketing-operations.md#choosing-what-to-pause). Owners and designated managers can pause individual campaigns. Workspace and mailbox changes remain owner-only. Verify the pause and return to draft in Edge.
+- [x] Exercise six screens in both themes at five widths, including long campaign text, keyboard actions and a simulated touch scroll. Add regression coverage for campaign statuses that showed template code.
+- [x] Rehearse list creation, template editing, signup confirmation and draft targeting in Business. In a separate test sequence, capture both messages locally.
+
 - [x] Add owner mailbox controls and delivery policy explanations to the sending control centre. Count completed active UTC days for warm-up and preserve pauses and current usage on restart. See [operator instructions](marketing-operations.md#mailbox-warm-up).
 - [x] Let wide pages use the available width, move navigation into a drawer through 1024 px and wrap phone headings. Verify the owner controls in Edge and run the expanded PHP suite (57 tests, 244 assertions).
 
@@ -30,12 +34,12 @@ Work can continue locally. Keep external accounts disconnected and sending disab
 ## Next development work, without external accounts
 
 1. **Campaigns and shared UI**
-   - [ ] Test very long names and subjects, high browser zoom, touch scrolling and narrow screens. Retain full text and keyboard access to actions.
+   - [ ] Check high browser zoom and physical touch devices. Keep the automated layout and keyboard checks passing.
    - [ ] Finish the app-wide light and dark theme review of buttons, tags, form labels, spacing, menus and empty states. Include owner, manager, member and reviewer views. Confirm each section has only its own navigation and report links activate Reports.
    - [ ] Reduce repeated layout work on Campaigns and Leads. Retest both pages with the seeded QA volume and identical browser conditions.
 
 2. **Automation and reliability**
-   - [ ] Rehearse the complete funnel on the rebuilt image using synthetic contacts and local mail capture. Check list targeting, signup confirmation, replies, follow-up stops, opt-outs, duplicate protection and separate signup and purchase counts.
+   - [ ] Join the separate local tests into one complete funnel. Check replies, follow-up stops, opt-outs, duplicate protection and separate signup and purchase counts.
    - [ ] Exercise real elapsed delays and restart workers during a pending send. Verify uncertain submissions stay blocked until reconciled and no recipient receives a duplicate.
 
 ## Deployment and live verification, when authorized

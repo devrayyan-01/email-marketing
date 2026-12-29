@@ -106,6 +106,8 @@
     if ($section === 'campaigns') {
         if ($id) {
             $browseLinks[0][3] = [['Campaign details', 'sendportal.campaigns.status', [$id], [
+                ...(\App\Http\Controllers\AutomationController::allowed(auth()->user())
+                    ? [['Campaign controls','sendportal.campaigns.controls.index',[$id]]] : []),
                 ['Versions','sendportal.campaigns.tools.versions',[$id]],
                 ['Team notes','sendportal.campaigns.tools.notes',[$id]],
                 ['Testing centre','sendportal.campaigns.tools.testing',[$id]],

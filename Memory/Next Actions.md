@@ -8,11 +8,11 @@ updated: 2026-12-29
 
 ## Resume from 29 December
 
-The [local QA app](https://localhost:19443) was upgraded to 1eb4765 after a backup. It retained 50,528 leads and 94 campaigns. The QA Compose override is `.local/qa-build-1eb4765.yaml`. The main installation was left unchanged.
+The [local QA app](https://localhost:19443) uses the backed-up, migrated build in `.local/qa-sending1229.yaml`. The Business test draft is campaign 326. Counts across QA were 50,529 leads and 97 campaigns. External sending was off. The main installation was left unchanged.
 
-1. Continue the responsive layout review in both themes, including long campaign names, zoom, touch scrolling and different workspace roles. Keep the existing design.
-2. Profile Campaigns and Leads against the [navigation baseline](../docs/qa-external-readiness.md#navigation-baseline).
-3. Rehearse the offline funnel and worker recovery using the [remaining implementation checklist](../docs/remaining-implementation.md).
+1. Repeat controlled Campaigns and Leads performance comparisons. The last three-run timings regressed. See [QA results](../docs/qa-external-readiness.md).
+2. Continue phone, high zoom and permissions review across roles. Keep owner-only sending and mailbox settings separate from campaign controls.
+3. Rehearse the joined funnel, longer waits and queue worker restart in the [release checklist](../docs/remaining-implementation.md).
 
 ## Before external delivery
 

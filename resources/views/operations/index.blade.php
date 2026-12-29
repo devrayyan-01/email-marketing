@@ -1,10 +1,36 @@
 @extends('sendportal::layouts.app')
-@section('title', 'Sending control centre')
-@section('heading', 'Sending control centre')
+@section('title', isset($campaign) ? 'Campaign controls' : 'Sending control centre')
+@section('heading', isset($campaign) ? 'Campaign controls' : 'Sending control centre')
 @section('content')
-@php($base='sendportal.email_services.operations.')
+@php
+    $scoped = isset($campaign);
+    $base = 'sendportal.email_services.operations.';
+    $control = 'sendportal.campaigns.controls.';
+@endphp
 <div class="wb-operations">
 @if($errors->any())<p class="alert alert-danger" role="alert">{{ $errors->first() }}</p>@endif
+@if($scoped)
+    <div class="wb-section-heading">
+        <h2>{{ $campaign->name }}</h2>
+        <div class="wb-action-group">
+            <a class="btn btn-light" href="{{ route('sendportal.campaigns.status', $campaign->id) }}">Campaign details</a>
+            <a class="btn btn-light" href="{{ route('sendportal.campaigns.reports.index', $campaign->id) }}">View report</a>
+            <form method="post" action="{{ route($control.($pause ? 'resume' : 'pause'), $campaign->id) }}">
+                @csrf
+                <input type="hidden" name="workspace_id" value="{{ $campaign->workspace_id }}">
+                <button class="btn {{ $pause ? 'btn-primary' : 'btn-light' }}">{{ $pause ? 'Resume campaign' : 'Pause campaign' }}</button>
+            </form>
+        </div>
+    </div>
+    <div class="wb-inline-actions mb-3" role="status">
+        @include('sendportal::campaigns.partials.status')
+        @if($pause)<span class="badge badge-warning">Sending paused</span>@endif
+        @if($settings?->paused)<span class="badge badge-warning">Workspace stop active</span>@endif
+        @if(!config('delivery.external'))<span class="text-muted">External sending off</span>@endif
+        @if($campaign->scheduled_at)<span>Scheduled for {{ $campaign->scheduled_at }} UTC</span>@endif
+    </div>
+    @if($pause)<p>New submissions are on hold. Resuming keeps the original schedule and all sending limits.</p>@endif
+@else
 <div class="wb-section-heading">
     <h2>{{ $settings?->paused ? 'Sending paused' : 'Delivery queue' }}</h2>
     <div class="wb-action-group">
@@ -54,22 +80,31 @@
 <form class="wb-inline-actions my-3" method="post" action="{{ route($base.'frequency') }}">
     @csrf
     <input type="hidden" name="workspace_id" value="{{ auth()->user()->currentWorkspaceId() }}">
-    <label class="mb-0" for="cap">Emails per lead in 24 hours</label>
+    <label class="mb-0" for="cap">Workspace limit per lead in 24 hours</label>
     <input type="number" class="form-control" name="cap" id="cap" min="1" max="500" value="{{ $settings?->daily_cap }}" placeholder="No default cap">
     <button class="btn btn-light">Save limit</button>
 </form>
+@endif
+@if(isset($sender))
+    <div class="wb-inline-actions mb-3">
+        <strong>Messages from {{ $sender->address }}</strong>
+        <a class="btn btn-light btn-sm" href="{{ route($base.'index', ['state'=>$state]) }}">All senders</a>
+    </div>
+@endif
 <nav class="nav nav-pills mb-3" aria-label="Delivery status">
     @foreach($states as $key=>$title)
-    <a class="nav-link {{ $state===$key ? 'active' : '' }}" href="{{ route($base.'index',['state'=>$key]) }}">{{ $title }} · {{ number_format($counts[$key]??0) }}</a>
+    <a class="nav-link {{ $state===$key ? 'active' : '' }}" href="{{ $scoped ? route($control.'index', ['id'=>$campaign->id, 'state'=>$key]) : route($base.'index',['state'=>$key,'mailbox'=>$sender?->id]) }}">{{ $title }} · {{ number_format($counts[$key]??0) }}</a>
     @endforeach
 </nav>
 <div class="table-responsive">
 <table class="table">
 @if($state==='scheduled')
-<thead><tr><th>Campaign</th><th>Subject</th><th>Scheduled for (UTC)</th></tr></thead>
+<thead><tr><th>Campaign</th><th>Subject</th><th>Scheduled for (UTC)</th>@unless($scoped)<th>Actions</th>@endunless</tr></thead>
 <tbody>@forelse($items as $row)
-<tr><td><a href="{{ route('sendportal.campaigns.status',$row->id) }}">{{ $row->name }}</a></td><td>{{ $row->subject }}</td><td>{{ $row->scheduled_at }}</td></tr>
-@empty<tr><td colspan="3">No scheduled campaigns.</td></tr>@endforelse</tbody>
+<tr><td><a href="{{ route('sendportal.campaigns.status',$row->id) }}">{{ $row->name }}</a></td><td>{{ $row->subject }}</td><td>{{ $row->scheduled_at }}</td>
+    @unless($scoped)<td><a class="btn btn-light btn-sm" href="{{ route($control.'index', $row->id) }}">Controls</a></td>@endunless
+</tr>
+@empty<tr><td colspan="{{ $scoped ? 3 : 4 }}">No scheduled campaigns.</td></tr>@endforelse</tbody>
 @else
 <thead><tr><th>Recipient</th><th>Subject</th><th>Last event (UTC)</th><th>Details</th><th>Next check (UTC)</th><th>Actions</th></tr></thead>
 <tbody>@forelse($items as $row)
@@ -81,7 +116,7 @@
     <td>
         @if($row->sent_at)
             <a href="{{ route('sendportal.messages.show',$row->id) }}" class="btn btn-light btn-sm">View email</a>
-        @elseif(!$settings?->paused && !$row->attempt && !$row->hold && $row->retryable && $row->queued_at)
+        @elseif(!$scoped && !$settings?->paused && !$row->attempt && !$row->hold && $row->retryable && $row->queued_at)
             <form method="post" action="{{ route($base.'retry',$row->id) }}">@csrf<button class="btn btn-light btn-sm">Queue retry</button></form>
         @endif
     </td>
