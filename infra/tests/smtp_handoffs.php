@@ -28,6 +28,41 @@ function verifyHandoff(bool $ok): void {
     if (!$ok) throw new LogicException('Failed at line '.debug_backtrace()[0]['line']);
 }
 
+function fixtureDispatcher(): array
+{
+    config(['outreach.daily_limit'=>100, 'outreach.minute_limit'=>100]);
+    $relay = new class extends RelayMessage {
+        public int $calls = 0;
+        public function __construct() {}
+        public function handle(string $mergedContent, MessageOptions $messageOptions, EmailService $emailService): string
+        {
+            $this->calls++;
+            $message = OutreachSenderContext::message();
+            SmtpHandoff::reserve($message);
+            return MessageReference::id($message);
+        }
+    };
+    $dispatcher = new DispatchSubscribedMessage(
+        new class extends MergeContentService {
+            public function __construct() {}
+            public function handle(Message $message): string { return 'Test'; }
+        },
+        new MergeSubjectService(),
+        new class extends ResolveEmailService {
+            public function __construct() {}
+            public function handle(Message $message): EmailService { return new EmailService(); }
+        },
+        $relay,
+        new MarkAsSent()
+    );
+    return [$dispatcher, $relay];
+}
+
+if (($argv[1] ?? '') === '--worker') {
+    require __DIR__.'/handoff_worker.php';
+    exit(runFixtureWorker());
+}
+
 if (DB::getDriverName() === 'sqlite') DB::statement('PRAGMA journal_mode=WAL');
 DB::statement('CREATE TABLE workspaces (id INTEGER PRIMARY KEY, delivery_mode TEXT)');
 DB::statement('CREATE TABLE sendportal_messages (id INTEGER PRIMARY KEY, workspace_id INTEGER, hash TEXT,
@@ -103,31 +138,7 @@ DB::statement('CREATE TABLE audience_consents (id INTEGER, workspace_id INTEGER,
 DB::statement('ALTER TABLE audience_welcome_deliveries ADD consent_id INTEGER');
 DB::statement('ALTER TABLE outreach_deferred_messages ADD reason TEXT');
 DB::table('sendportal_subscribers')->insert(['id'=>1,'workspace_id'=>1,'email'=>'person@example.test','outreach_only'=>false]);
-config(['outreach.daily_limit'=>100, 'outreach.minute_limit'=>100]);
-$relay = new class extends RelayMessage {
-    public int $calls = 0;
-    public function __construct() {}
-    public function handle(string $mergedContent, MessageOptions $messageOptions, EmailService $emailService): string
-    {
-        $this->calls++;
-        $message = OutreachSenderContext::message();
-        SmtpHandoff::reserve($message);
-        return MessageReference::id($message);
-    }
-};
-$dispatcher = new DispatchSubscribedMessage(
-    new class extends MergeContentService {
-        public function __construct() {}
-        public function handle(Message $message): string { return 'Test'; }
-    },
-    new MergeSubjectService(),
-    new class extends ResolveEmailService {
-        public function __construct() {}
-        public function handle(Message $message): EmailService { return new EmailService(); }
-    },
-    $relay,
-    new MarkAsSent()
-);
+[$dispatcher, $relay] = fixtureDispatcher();
 $draft = static fn ($id) => Message::create(['id'=>$id, 'workspace_id'=>1, 'subscriber_id'=>1,
     'recipient_email'=>'person@example.test', 'subject'=>'Test', 'from_name'=>'Fixture', 'from_email'=>'sender@example.test']);
 $normal = $draft(30);
@@ -141,3 +152,8 @@ DB::table('sendportal_subscribers')->update(['unsubscribed_at'=>now()]);
 verifyHandoff($dispatcher->handle($draft(32)) === null && $relay->calls === 1);
 verifyHandoff((int) DB::table('outreach_daily_usage')->sum('sent_count') === 2);
 echo "PASS PostgreSQL dispatch, atomic cleanup, duplicate job, unresolved handoff and opt-out with a fake relay\n";
+
+if (($argv[1] ?? '') === '--restart') {
+    require __DIR__.'/handoff_worker.php';
+    verifyWorkerRestart($draft(33), $uncertain);
+}

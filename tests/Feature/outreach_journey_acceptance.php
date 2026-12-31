@@ -115,7 +115,22 @@ try {
     $tick();
     checkJourney($messages($steps[0])->isEmpty(), 'Paused sequence enrolled leads');
     $controller->activate($sequence);
-    $tick();
+    // Simulate crossing a second boundary between starting the command and
+    // enrolling the list. Zero-delay introductions must queue on this pass.
+    $advancing = true;
+    DB::listen(static function ($query) use (&$advancing): void {
+        if ($advancing && str_contains($query->sql, 'outreach_sequences')) {
+            $advancing = false;
+            Illuminate\Support\Carbon::setTestNow();
+        }
+    });
+    Illuminate\Support\Carbon::setTestNow(now('UTC')->subSeconds(2));
+    try {
+        $tick();
+        checkJourney(!$advancing, 'The enrollment clock did not advance');
+    } finally {
+        Illuminate\Support\Carbon::setTestNow();
+    }
     checkJourney($messages($steps[0])->count() === 3, 'Initial enrollment or opt-out failed');
     $tag->subscribers()->attach($leads['no']->id);
     $tick();

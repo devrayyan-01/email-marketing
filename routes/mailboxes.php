@@ -13,6 +13,8 @@ Route::middleware(['auth', 'verified', RequireWorkspace::class, OwnsCurrentWorks
         Route::post('/', [MailboxController::class, 'store'])->name('store');
         Route::post('/{mailbox}/limits', [MailboxController::class, 'limits'])->whereNumber('mailbox')->name('limits');
         Route::post('/{mailbox}/restart', [MailboxController::class, 'restart'])->whereNumber('mailbox')->name('restart');
+        Route::post('/{mailbox}/warmup/start', [MailboxController::class, 'warmup'])->whereNumber('mailbox')->name('warmup.start');
+        Route::post('/{mailbox}/warmup/stop', [MailboxController::class, 'warmup'])->whereNumber('mailbox')->name('warmup.stop');
         Route::post('/{mailbox}/pause', [MailboxController::class, 'pause'])->name('pause');
         Route::post('/{mailbox}/resume', [MailboxController::class, 'resume'])->name('resume');
     });

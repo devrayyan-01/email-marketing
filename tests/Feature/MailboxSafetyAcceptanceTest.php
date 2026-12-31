@@ -88,6 +88,70 @@ class MailboxSafetyAcceptanceTest extends TestCase
         $this->assertSame(14, $safety->progress($mailbox(), $at->addDay())['completed']);
     }
 
+    public function test_stopping_warmup_freezes_new_credits_and_starting_keeps_existing_limits_and_holds(): void
+    {
+        [$workspace, $owner] = $this->createUserAndWorkspace();
+        $id = DB::table('mailbox_connections')->insertGetId([
+            'workspace_id' => $workspace->id, 'email_service_id' => 7, 'provider' => 'custom',
+            'address' => 'sender@example.org', 'label' => 'Sender', 'daily_limit' => 100, 'minute_limit' => 12,
+            'warmup_days' => 8, 'warmup_last_day' => '2026-10-09',
+        ]);
+        $get = fn () => DB::table('mailbox_connections')->find($id);
+        $payload = ['workspace_id' => $workspace->id];
+        $stop = route('mailboxes.warmup.stop', $id);
+        $start = route('mailboxes.warmup.start', $id);
+        [, $other] = $this->createUserAndWorkspace();
+        $this->actingAs($other)->post($stop, ['workspace_id' => $other->currentWorkspaceId()])->assertNotFound();
+        $this->actingAs($owner)->post($stop, [])->assertStatus(409);
+        $this->post($stop, $payload)->assertRedirect();
+        $this->get(route('mailboxes.index'))->assertOk()->assertSee('Start warm-up')->assertSee('8 of 14');
+        $this->get(route('sendportal.email_services.operations.index'))->assertOk()->assertSee('Start warm-up');
+        config(['delivery.external' => true]);
+        DB::table('workspaces')->where('id', $workspace->id)->update(['delivery_mode' => 'live']);
+        $safety = app(MailboxSafety::class);
+        $day = CarbonImmutable::parse('2026-10-11 12:00 UTC');
+        $credit = fn () => $safety->recordSubmission($workspace->id, 7, 'sender@example.org', $day);
+        $credit();
+        $this->assertSame(8, $get()->warmup_days);
+        $this->assertSame(['daily' => 50, 'minute' => 6], $safety->limits($get(), $day));
+        DB::table('mailbox_connections')->where('id', $id)->update(['pause_reason' => 'manual']);
+        $this->post($start, $payload)->assertRedirect();
+        $credit();
+        $this->assertSame('manual', $get()->pause_reason);
+        $this->assertSame(8, $get()->warmup_days);
+        DB::table('mailbox_connections')->where('id', $id)->update(['pause_reason' => null]);
+        $credit();
+        $this->post($stop, $payload)->assertRedirect();
+        $this->post($start, $payload)->assertRedirect();
+        $credit();
+        $this->assertSame(9, $get()->warmup_days);
+        $this->get(route('mailboxes.index'))->assertOk()->assertSee('Stop warm-up');
+    }
+
+    public function test_campaign_permissions_never_grant_mailbox_control(): void
+    {
+        [$workspace] = $this->createUserAndWorkspace();
+        $scope = ['workspace_id' => $workspace->id];
+        $id = DB::table('mailbox_connections')->insertGetId($scope + [
+            'email_service_id' => 7, 'provider' => 'custom', 'address' => 'sender@example.org',
+            'label' => 'Sender', 'warmup_days' => 8,
+        ]);
+        foreach ([['member', false], ['member', true], ['reviewer', false]] as [$role, $manager]) {
+            $user = \App\Models\User::factory()->create([
+                'current_workspace_id' => $workspace->id, 'email_verified_at' => now(),
+            ]);
+            DB::table('workspace_users')->insert($scope + [
+                'user_id' => $user->id, 'role' => $role, 'automation_manager' => $manager,
+            ]);
+            $this->actingAs($user);
+            foreach (['warmup.stop', 'warmup.start', 'restart'] as $action) {
+                // The reviewer policy rejects writes before the owner-only route guard.
+                $this->post(route('mailboxes.'.$action, $id), $scope)->assertStatus($role === 'reviewer' ? 403 : 404);
+            }
+        }
+        $this->assertSame(8, DB::table('mailbox_connections')->find($id)->warmup_days);
+    }
+
     public function test_restart_is_workspace_scoped_and_preserves_a_safety_pause(): void
     {
         [$workspace, $owner] = $this->createUserAndWorkspace();

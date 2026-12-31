@@ -6,6 +6,18 @@
         <link rel="preload" as="script" href="{{ asset('vendor/sendportal/js/'.$dependency) }}">
     @endforeach
     @include('workbench.styles')
+    @if(request()->routeIs('sendportal.campaigns.index', 'sendportal.subscribers.index'))
+        <script>
+            // Avoid laying out a partial table on every HTML parser yield. Reveal
+            // it before deferred scripts measure the rows, even if those scripts fail.
+            if (document.readyState === 'loading') {
+                document.addEventListener('readystatechange', () => {
+                    document.documentElement.classList.remove('wb-reading-list');
+                }, {once: true});
+                document.documentElement.classList.add('wb-reading-list');
+            }
+        </script>
+    @endif
     <script>
         // Apply the global selectors before the browser sees the first table row.
         if (window.PointerEvent && matchMedia('(hover: hover) and (pointer: fine)').matches &&

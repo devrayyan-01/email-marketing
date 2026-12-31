@@ -22,7 +22,6 @@ final class DispatchOutreachFollowups extends Command
 
     public function handle(ReplyState $replies): int
     {
-        $now = CarbonImmutable::now('UTC');
         $enroller = app(EnrollRecipients::class);
         $automations = DB::table('outreach_sequences')->where('active',true)->whereNotNull('audience_source_type')->lazyById(100);
         foreach ($automations as $sequence) {
@@ -34,6 +33,9 @@ final class DispatchOutreachFollowups extends Command
             }
         }
 
+        // New enrollments get their start time during the scan. Use a cutoff
+        // after that scan so an immediate introduction is due on this pass.
+        $now = CarbonImmutable::now('UTC');
         $due = DB::table('outreach_enrollments as enrollment')
             ->join('outreach_sequences as sequence', 'sequence.id', '=', 'enrollment.sequence_id')
             ->where('enrollment.status', 'active')->where('sequence.active', true)

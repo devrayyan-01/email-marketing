@@ -94,11 +94,25 @@ final class MailboxController extends Controller
         return back()->with('mailbox_changed', $mailbox)->with('success', 'Mailbox limits saved. Warm-up and safety holds still apply.');
     }
 
+    public function warmup(Request $request, int $mailbox): RedirectResponse
+    {
+        abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
+        $stop = $request->routeIs('mailboxes.warmup.stop');
+        abort_unless($this->owned($mailbox)->update([
+            'warmup_stopped' => $stop, 'updated_at' => now('UTC'),
+        ]), 404);
+
+        return back()->with('mailbox_changed', $mailbox)->with('success', $stop
+            ? 'Warm-up stopped. Earned days still count. Use Pause to stop mailbox delivery.'
+            : 'Warm-up started from saved progress. Delivery settings and safety holds are unchanged.');
+    }
+
     public function restart(Request $request, int $mailbox): RedirectResponse
     {
         abort_unless($request->integer('workspace_id') === Sendportal::currentWorkspaceId(), 409);
         abort_unless($this->owned($mailbox)->update([
-            'warmup_days' => 0, 'warmup_last_day' => null, 'ramp_started_at' => now('UTC'), 'updated_at' => now('UTC'),
+            'warmup_stopped' => false, 'warmup_days' => 0, 'warmup_last_day' => null,
+            'ramp_started_at' => now('UTC'), 'updated_at' => now('UTC'),
         ]), 404);
         return back()->with('mailbox_changed', $mailbox)->with('success', 'Warm-up restarted at 25%. Existing usage and holds still apply.');
     }

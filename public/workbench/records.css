@@ -1,6 +1,9 @@
 /* Only the panel uses its measured height. Avoid restyling every cell on resize. */
 @property --wb-table-space { syntax:"*"; inherits:false; }
 
+/* Keep the header visible while the server-rendered rows arrive. */
+.wb-reading-list :is(.campaign-list-scroll, .wb-lead-panel) > table > tbody {display:none}
+
 /* Keep navigation, section headings and pagination outside the scrolling records. */
 .mail-workbench .wb-page:has(> main table > thead) {
     --wb-table-header-gap:clamp(.5rem, .8vw, .75rem);
@@ -378,6 +381,7 @@ tr[data-sent-message] {cursor:pointer}
 .wb-list-page {display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(1.5rem,2.4vw,2.5rem);width:100%}
 .wb-list-section {width:100%;min-width:0}
 .wb-operations {container-type:inline-size}
+.wb-warmup-progress {display:block;width:min(100%,14rem);height:.5rem;margin:.35rem 0;accent-color:var(--ui-accent)}
 .wb-operations #cap {width:11rem}
 .wb-simulation-picker {display:flex;align-items:flex-start;gap:.75rem;flex-wrap:wrap;margin-block:1rem 1.5rem}
 .wb-simulation-picker .wb-people {flex:1 1 18rem;max-width:32rem;margin:0}

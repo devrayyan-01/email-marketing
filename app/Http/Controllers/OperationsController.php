@@ -107,7 +107,7 @@ final class OperationsController
         $sending = CampaignWorkbench::active($workspace)->count();
         $mailboxes = DB::table('mailbox_connections')->where('workspace_id', $workspace)
             ->orderBy('address')->orderBy('id')->get(['id','address','label','email_service_id',
-                'pause_reason','daily_limit','minute_limit','warmup_days','warmup_last_day','workspace_id']);
+                'pause_reason','daily_limit','minute_limit','warmup_days','warmup_last_day','warmup_stopped','workspace_id']);
         $mailbox = $sender ? $mailboxes->firstWhere('id', $sender->id) : $mailboxes->first();
         $limits = $mailbox ? app(MailboxSafety::class)->limits($mailbox, CarbonImmutable::now('UTC')) : null;
         return view('operations.index',compact('settings','states','state','counts','items','sending','mailboxes','mailbox','limits','sender'));

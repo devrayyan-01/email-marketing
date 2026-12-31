@@ -71,7 +71,7 @@ final class MailboxSafety
         $day = $now->utc()->toDateString();
         DB::table('mailbox_connections')->where('workspace_id', $workspace)
             ->where('email_service_id', $service)->where('address', strtolower(trim($address)))
-            ->whereNull('pause_reason')->where('warmup_days', '<', 14)
+            ->whereNull('pause_reason')->where('warmup_stopped', false)->where('warmup_days', '<', 14)
             ->where(fn ($query) => $query->whereNull('warmup_last_day')->orWhere('warmup_last_day', '<', $day))
             ->whereExists(fn ($query) => $query->selectRaw('1')->from('workspaces')
                 ->where('id', $workspace)->where('delivery_mode', 'live'))
